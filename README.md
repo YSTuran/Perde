@@ -2,7 +2,7 @@
 
 Perde, WhatsApp Web icin gunluk gizlilik ve ekran paylasimi korumasi saglamayi hedefleyen bir Chrome Manifest V3 eklentisidir.
 
-Bu depo su anda temel guvenlik iskeletini icerir:
+Bu depo şu anda temel güvenlik iskeletini ve Google Meet fizibilite prototipini içerir:
 
 - Popup'tan manuel sunum kilidi
 - Yalnizca kilitleyen Chrome klavye kisayolu
@@ -10,8 +10,13 @@ Bu depo su anda temel guvenlik iskeletini icerir:
 - Yeni veya yenilenen belgede durum dogrulanana kadar opak baslangic perdesi
 - Yanitsiz sekmeler icin acik dogrulama sonucu
 - Kilidi acmadan once ikinci kullanici onayi
+- Kullanıcı isteğiyle verilen Google Meet site izni
+- Meet ekran paylaşımı girişiminde otomatik kilit sinyali
+- Açık Meet sekmeleri için erken yükleme/yenileme doğrulaması
 
-Gunluk maskeleme profilleri, onayli mesaj gorunumu, PIN, hareketsizlik ve Meet/Zoom/Teams otomasyonu sonraki asamalardir.
+Google Meet desteği henüz ilk kare canlı testini geçmemiş bir fizibilite prototipidir. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Zoom/Teams otomasyonu sonraki aşamalardır.
+
+Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
 
 ## Gereksinimler
 

@@ -3,6 +3,21 @@ import {
   isProtectionState,
   nextProtectionState,
 } from "../shared/state.js";
+import {
+  isMeetPageUrl,
+  isMeetingSignal,
+  shouldLockForMeetingSignal,
+} from "../shared/meeting-signal.js";
+import {
+  disableMeetAfterPermissionRemoval,
+  forgetMeetBridge,
+  getMeetIntegrationStatus,
+  includesMeetOrigin,
+  markMeetBridgeReady,
+  reconcileMeetIntegration,
+  recordMeetEvent,
+  setMeetIntegrationEnabled,
+} from "./meet-integration.js";
 
 const STORAGE_KEY = "perde.protectionState";
 const WHATSAPP_URL_PATTERN = "https://web.whatsapp.com/*";
@@ -91,6 +106,14 @@ function isTrustedExtensionPage(sender: chrome.runtime.MessageSender): boolean {
   );
 }
 
+function isTrustedMeetContentScript(sender: chrome.runtime.MessageSender): boolean {
+  return (
+    sender.id === chrome.runtime.id &&
+    sender.tab?.id !== undefined &&
+    isMeetPageUrl(sender.url)
+  );
+}
+
 async function handleRequest(
   request: unknown,
   sender: chrome.runtime.MessageSender,
@@ -102,6 +125,52 @@ async function handleRequest(
   const message = request as Partial<RuntimeRequest>;
 
   if (message.kind === "GET_STATE") {
+    return { ok: true, state: await readState() };
+  }
+
+  if (message.kind === "GET_MEET_INTEGRATION") {
+    if (!isTrustedExtensionPage(sender)) {
+      return { ok: false, error: "Entegrasyon durumu yalnızca eklenti arayüzünde gösterilir." };
+    }
+
+    return { ok: true, meet: await getMeetIntegrationStatus() };
+  }
+
+  if (message.kind === "SET_MEET_INTEGRATION" && typeof message.enabled === "boolean") {
+    if (!isTrustedExtensionPage(sender)) {
+      return { ok: false, error: "Entegrasyonu yalnızca eklenti arayüzü değiştirebilir." };
+    }
+
+    return { ok: true, meet: await setMeetIntegrationEnabled(message.enabled) };
+  }
+
+  if (message.kind === "MEET_BRIDGE_READY") {
+    if (!isTrustedMeetContentScript(sender) || sender.tab?.id === undefined) {
+      return { ok: false, error: "Doğrulanmamış Meet köprüsü." };
+    }
+
+    await markMeetBridgeReady(sender.tab.id);
+    return { ok: true, meet: await getMeetIntegrationStatus() };
+  }
+
+  if (message.kind === "MEETING_SIGNAL" && isMeetingSignal(message.signal)) {
+    if (!isTrustedMeetContentScript(sender)) {
+      return { ok: false, error: "Doğrulanmamış toplantı sinyali." };
+    }
+
+    const meetStatus = await getMeetIntegrationStatus();
+    if (!meetStatus.enabled) {
+      return { ok: false, error: "Google Meet entegrasyonu kapalı." };
+    }
+
+    await recordMeetEvent(message.signal.type);
+
+    if (shouldLockForMeetingSignal(message.signal.type)) {
+      const state = await transitionTo("locked");
+      const verification = await broadcastState(state);
+      return { ok: true, state, verification };
+    }
+
     return { ok: true, state: await readState() };
   }
 
@@ -138,5 +207,22 @@ chrome.commands.onCommand.addListener((command) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   void readState().then(persistState).catch(() => undefined);
+  void reconcileMeetIntegration().catch(() => undefined);
 });
+
+chrome.runtime.onStartup.addListener(() => {
+  void reconcileMeetIntegration().catch(() => undefined);
+});
+
+chrome.permissions.onRemoved.addListener((permissions) => {
+  if (includesMeetOrigin(permissions.origins)) {
+    void disableMeetAfterPermissionRemoval().catch(() => undefined);
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void forgetMeetBridge(tabId).catch(() => undefined);
+});
+
+void reconcileMeetIntegration().catch(() => undefined);
 

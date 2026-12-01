@@ -19,7 +19,7 @@
       </header>
 
       <section class="card" aria-labelledby="presentationTitle">
-        <p class="eyebrow">İLK TEMEL SÜRÜM</p>
+        <p class="eyebrow">SUNUM KORUMASI</p>
         <h1 id="presentationTitle">Sunum kilidi</h1>
         <p id="summary" class="summary">
           WhatsApp Web sekmelerinin koruma durumu okunuyor.
@@ -38,12 +38,32 @@
         </button>
       </section>
 
+      <section class="card integration" aria-labelledby="meetTitle">
+        <div class="integration__heading">
+          <div>
+            <p class="eyebrow">FİZİBİLİTE</p>
+            <h2 id="meetTitle">Google Meet</h2>
+          </div>
+          <label class="switch" aria-label="Google Meet otomatik kilitleme">
+            <input id="meetToggle" type="checkbox" role="switch" disabled>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="integration__description">
+          Ekran paylaşımı istendiğinde WhatsApp sekmelerini kilitler. İptal veya bitiş kilidi açmaz.
+        </p>
+        <p id="meetStatus" class="integration__status" role="status" aria-live="polite">
+          Meet entegrasyonu kontrol ediliyor.
+        </p>
+      </section>
+
       <section class="scope" aria-labelledby="scopeTitle">
         <h2 id="scopeTitle">Bu sürümde</h2>
         <ul>
           <li>Manuel düğme ve yalnızca kilitleyen kısayol</li>
           <li>Yeni ve yenilenen WhatsApp sekmelerinde güvenli başlangıç</li>
           <li>Yanıtsız sekmeler için doğrulama uyarısı</li>
+          <li>İsteğe bağlı Google Meet paylaşım algılama prototipi</li>
         </ul>
       </section>
 

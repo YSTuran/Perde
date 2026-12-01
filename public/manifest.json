@@ -2,11 +2,12 @@
   "manifest_version": 3,
   "name": "Perde — WhatsApp Web Gizliliği",
   "short_name": "Perde",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "WhatsApp Web sekmelerini sunumdan önce opak bir perdeyle kilitler.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "tabs"],
+  "permissions": ["scripting", "storage", "tabs"],
   "host_permissions": ["https://web.whatsapp.com/*"],
+  "optional_host_permissions": ["https://meet.google.com/*"],
   "background": {
     "service_worker": "background/service-worker.js",
     "type": "module"

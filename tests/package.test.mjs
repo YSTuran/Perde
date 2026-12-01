@@ -15,6 +15,21 @@ test("built manifest registers the early WhatsApp protection", async () => {
   assert.deepEqual(whatsappScript.js, ["content/whatsapp.js"]);
 });
 
+test("built manifest keeps Google Meet access optional", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../dist/manifest.json", import.meta.url), "utf8"));
+
+  assert.ok(manifest.permissions.includes("scripting"));
+  assert.ok(!manifest.host_permissions.includes("https://meet.google.com/*"));
+  assert.deepEqual(manifest.optional_host_permissions, ["https://meet.google.com/*"]);
+
+  await assert.doesNotReject(
+    readFile(new URL("../dist/integrations/meet-main.js", import.meta.url), "utf8"),
+  );
+  await assert.doesNotReject(
+    readFile(new URL("../dist/integrations/meet-isolated.js", import.meta.url), "utf8"),
+  );
+});
+
 test("bootstrap CSS is fail-closed until an unlocked state is verified", async () => {
   const css = await readFile(new URL("../dist/content/whatsapp.css", import.meta.url), "utf8");
 

@@ -7,9 +7,15 @@ const feedback = getElement<HTMLParagraphElement>("feedback");
 const lockButton = getElement<HTMLButtonElement>("lockButton");
 const unlockButton = getElement<HTMLButtonElement>("unlockButton");
 const cancelUnlockButton = getElement<HTMLButtonElement>("cancelUnlockButton");
+const meetToggle = getElement<HTMLInputElement>("meetToggle");
+const meetStatus = getElement<HTMLParagraphElement>("meetStatus");
+
+const MEET_ORIGIN_PATTERN = "https://meet.google.com/*";
 
 let currentState: ProtectionState | null = null;
 let awaitingUnlockConfirmation = false;
+let currentMeetStatus: MeetIntegrationStatus | null = null;
+let meetBusy = false;
 
 function getElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -92,6 +98,135 @@ function isStateReply(value: unknown): value is Extract<RuntimeReply, { ok: true
   );
 }
 
+function isMeetReply(
+  value: unknown,
+): value is Extract<RuntimeReply, { ok: true; meet: MeetIntegrationStatus }> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "ok" in value &&
+    value.ok === true &&
+    "meet" in value
+  );
+}
+
+function describeMeetEvent(event: MeetLastEvent): string {
+  const time = new Intl.DateTimeFormat("tr-TR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(event.receivedAt);
+
+  const labels: Record<MeetingSignalType, string> = {
+    "capture-requested": "Paylaşım isteği algılandı",
+    "capture-started": "Ekran yakalama başladı",
+    "capture-error": "Paylaşım iptal edildi veya hata oluştu",
+    "capture-ended": "Ekran yakalama sona erdi",
+  };
+
+  return `${labels[event.type]} (${time}).`;
+}
+
+function renderMeetIntegration(): void {
+  meetToggle.disabled = meetBusy || currentMeetStatus === null;
+
+  if (meetBusy) {
+    meetStatus.className = "integration__status integration__status--warning";
+    meetStatus.textContent = "Meet izni ve içerik betikleri güncelleniyor...";
+    return;
+  }
+
+  if (!currentMeetStatus) {
+    meetToggle.checked = false;
+    meetStatus.className = "integration__status integration__status--warning";
+    meetStatus.textContent = "Meet entegrasyonu doğrulanamadı.";
+    return;
+  }
+
+  meetToggle.checked = currentMeetStatus.enabled;
+
+  if (currentMeetStatus.reloadRequired) {
+    meetStatus.className = "integration__status integration__status--warning";
+    meetStatus.textContent =
+      "Açık Meet sekmesi erken yükleme betiğini doğrulamadı. Paylaşmadan önce Meet sekmesini yenileyin.";
+    return;
+  }
+
+  if (currentMeetStatus.enabled && currentMeetStatus.scriptsRegistered) {
+    const lastEvent = currentMeetStatus.lastEvent
+      ? ` ${describeMeetEvent(currentMeetStatus.lastEvent)}`
+      : "";
+    meetStatus.className = "integration__status integration__status--success";
+    meetStatus.textContent =
+      `Sinyal köprüsü hazır. İlk kare güvenliği henüz canlı test edilmedi.${lastEvent}`;
+    return;
+  }
+
+  meetStatus.className = "integration__status";
+  meetStatus.textContent = currentMeetStatus.permissionGranted
+    ? "Otomasyon kapalı. Meet site izni verilmiş; anahtarı açarak yeniden etkinleştirebilirsiniz."
+    : "Kapalı. Anahtarı açtığınızda yalnızca meet.google.com için izin istenir.";
+}
+
+async function refreshMeetIntegration(): Promise<void> {
+  try {
+    const reply: unknown = await chrome.runtime.sendMessage({
+      kind: "GET_MEET_INTEGRATION",
+    } satisfies RuntimeRequest);
+
+    if (!isMeetReply(reply)) {
+      throw new Error("Unexpected response");
+    }
+
+    currentMeetStatus = reply.meet;
+  } catch {
+    currentMeetStatus = null;
+  }
+
+  renderMeetIntegration();
+}
+
+async function updateMeetIntegration(enabled: boolean): Promise<void> {
+  meetBusy = true;
+  renderMeetIntegration();
+
+  try {
+    if (enabled) {
+      const permissionGranted = await chrome.permissions.request({
+        origins: [MEET_ORIGIN_PATTERN],
+      });
+
+      if (!permissionGranted) {
+        feedback.textContent = "Google Meet izni verilmedi. Manuel kilit kullanılmaya devam edebilir.";
+        await refreshMeetIntegration();
+        return;
+      }
+    }
+
+    const reply: unknown = await chrome.runtime.sendMessage({
+      kind: "SET_MEET_INTEGRATION",
+      enabled,
+    } satisfies RuntimeRequest);
+
+    if (!isMeetReply(reply)) {
+      throw new Error("Unexpected response");
+    }
+
+    currentMeetStatus = reply.meet;
+
+    if (!enabled) {
+      await chrome.permissions.remove({ origins: [MEET_ORIGIN_PATTERN] });
+      await refreshMeetIntegration();
+    }
+  } catch {
+    feedback.textContent = "Meet entegrasyonu güncellenemedi. Manuel kilidi kullanın.";
+    await refreshMeetIntegration();
+  } finally {
+    meetBusy = false;
+    renderMeetIntegration();
+  }
+}
+
 async function setMode(mode: ProtectionMode): Promise<void> {
   setBusy(mode === "locked" ? "Kilit uygulanıyor" : "Kilit açılıyor");
 
@@ -150,5 +285,9 @@ cancelUnlockButton.addEventListener("click", () => {
   render();
 });
 
-void refreshState();
+meetToggle.addEventListener("change", () => {
+  void updateMeetIntegration(meetToggle.checked);
+});
+
+void Promise.all([refreshState(), refreshMeetIntegration()]);
 
