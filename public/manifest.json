@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Perde — WhatsApp Web Gizliliği",
+  "short_name": "Perde",
+  "version": "0.1.0",
+  "description": "WhatsApp Web sekmelerini sunumdan önce opak bir perdeyle kilitler.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Perde",
+    "default_popup": "popup/popup.html"
+  },
+  "commands": {
+    "lock-presentation": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "Command+Shift+L"
+      },
+      "description": "Tüm WhatsApp Web sekmelerini kilitle"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "css": ["content/whatsapp.css"],
+      "js": ["content/whatsapp.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}
+

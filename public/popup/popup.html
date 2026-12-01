@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Perde</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">P</span>
+          <strong>Perde</strong>
+        </div>
+        <span id="statusBadge" class="status status--pending" role="status" aria-live="polite">
+          Kontrol ediliyor
+        </span>
+      </header>
+
+      <section class="card" aria-labelledby="presentationTitle">
+        <p class="eyebrow">İLK TEMEL SÜRÜM</p>
+        <h1 id="presentationTitle">Sunum kilidi</h1>
+        <p id="summary" class="summary">
+          WhatsApp Web sekmelerinin koruma durumu okunuyor.
+        </p>
+
+        <div id="verification" class="verification" hidden></div>
+
+        <button id="lockButton" class="button button--primary" type="button" disabled>
+          Sunumu kilitle
+        </button>
+        <button id="unlockButton" class="button button--secondary" type="button" hidden disabled>
+          Kilidi aç
+        </button>
+        <button id="cancelUnlockButton" class="button button--text" type="button" hidden>
+          Vazgeç
+        </button>
+      </section>
+
+      <section class="scope" aria-labelledby="scopeTitle">
+        <h2 id="scopeTitle">Bu sürümde</h2>
+        <ul>
+          <li>Manuel düğme ve yalnızca kilitleyen kısayol</li>
+          <li>Yeni ve yenilenen WhatsApp sekmelerinde güvenli başlangıç</li>
+          <li>Yanıtsız sekmeler için doğrulama uyarısı</li>
+        </ul>
+      </section>
+
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
+

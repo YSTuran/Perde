@@ -1,0 +1,30 @@
+/*
+ * Fail-closed bootstrap cover.
+ * The selector intentionally does not depend on WhatsApp's DOM or class names.
+ * It disappears only after the content script receives a verified unlocked state.
+ */
+:root:not([data-perde-state="unlocked"])::before {
+  content: "Perde koruması doğrulanıyor...";
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  padding: 32px !important;
+  background: #18322d !important;
+  color: #fffcf6 !important;
+  font: 700 18px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  text-align: center !important;
+  pointer-events: auto !important;
+  cursor: default !important;
+}
+
+:root[data-perde-state="locked"]::before {
+  content: "";
+}
+
+:root:not([data-perde-state="unlocked"]) {
+  overflow: hidden !important;
+}
+
