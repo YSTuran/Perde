@@ -6,7 +6,6 @@ import {
 import {
   isMeetPageUrl,
   isMeetingSignal,
-  shouldLockForMeetingSignal,
 } from "../shared/meeting-signal.js";
 import {
   disableMeetAfterPermissionRemoval,
@@ -15,12 +14,13 @@ import {
   includesMeetOrigin,
   markMeetBridgeReady,
   reconcileMeetIntegration,
-  recordMeetEvent,
   setMeetIntegrationEnabled,
 } from "./meet-integration.js";
+import { deliverProtectionState } from "./lock-delivery.js";
+import { handleMeetingSignal } from "./meeting-handler.js";
+import { getMeetDiagnostics, clearMeetDiagnostics } from "./meet-diagnostics.js";
 
 const STORAGE_KEY = "perde.protectionState";
-const WHATSAPP_URL_PATTERN = "https://web.whatsapp.com/*";
 
 let transitionTail: Promise<void> = Promise.resolve();
 
@@ -54,47 +54,8 @@ function transitionTo(mode: ProtectionMode): Promise<ProtectionState> {
   return transition;
 }
 
-function isStateAppliedReply(value: unknown, revision: number): value is StateAppliedReply {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-
-  const candidate = value as Partial<StateAppliedReply>;
-  return candidate.applied === true && candidate.revision === revision;
-}
-
 async function broadcastState(state: ProtectionState): Promise<VerificationResult> {
-  const tabs = await chrome.tabs.query({ url: WHATSAPP_URL_PATTERN });
-
-  const results = await Promise.all(
-    tabs.map(async (tab) => {
-      if (tab.id === undefined) {
-        return { tabId: -1, verified: false };
-      }
-
-      try {
-        const reply: unknown = await chrome.tabs.sendMessage(tab.id, {
-          kind: "APPLY_STATE",
-          state,
-        } satisfies RuntimeRequest);
-
-        return {
-          tabId: tab.id,
-          verified: isStateAppliedReply(reply, state.revision),
-        };
-      } catch {
-        return { tabId: tab.id, verified: false };
-      }
-    }),
-  );
-
-  return {
-    totalTabs: tabs.length,
-    verifiedTabs: results.filter((result) => result.verified).length,
-    failedTabIds: results
-      .filter((result) => !result.verified && result.tabId >= 0)
-      .map((result) => result.tabId),
-  };
+  return (await deliverProtectionState(state)).verification;
 }
 
 function isTrustedExtensionPage(sender: chrome.runtime.MessageSender): boolean {
@@ -128,6 +89,14 @@ async function handleRequest(
     return { ok: true, state: await readState() };
   }
 
+  if (message.kind === "GET_MEET_DIAGNOSTICS" || message.kind === "CLEAR_MEET_DIAGNOSTICS") {
+    if (!isTrustedExtensionPage(sender)) {
+      return { ok: false, error: "Ölçümler yalnızca eklenti arayüzünden yönetilebilir." };
+    }
+    if (message.kind === "CLEAR_MEET_DIAGNOSTICS") await clearMeetDiagnostics();
+    return { ok: true, diagnostics: await getMeetDiagnostics() };
+  }
+
   if (message.kind === "GET_MEET_INTEGRATION") {
     if (!isTrustedExtensionPage(sender)) {
       return { ok: false, error: "Entegrasyon durumu yalnızca eklenti arayüzünde gösterilir." };
@@ -158,20 +127,9 @@ async function handleRequest(
       return { ok: false, error: "Doğrulanmamış toplantı sinyali." };
     }
 
-    const meetStatus = await getMeetIntegrationStatus();
-    if (!meetStatus.enabled) {
-      return { ok: false, error: "Google Meet entegrasyonu kapalı." };
-    }
-
-    await recordMeetEvent(message.signal.type);
-
-    if (shouldLockForMeetingSignal(message.signal.type)) {
-      const state = await transitionTo("locked");
-      const verification = await broadcastState(state);
-      return { ok: true, state, verification };
-    }
-
-    return { ok: true, state: await readState() };
+    return handleMeetingSignal(message.signal, {
+      lock: () => transitionTo("locked"), readState,
+    });
   }
 
   if (

@@ -13,6 +13,7 @@ Bu depo şu anda temel güvenlik iskeletini ve Google Meet fizibilite prototipin
 - Kullanıcı isteğiyle verilen Google Meet site izni
 - Meet ekran paylaşımı girişiminde otomatik kilit sinyali
 - Açık Meet sekmeleri için erken yükleme/yenileme doğrulaması
+- Paylaşım isteğinde sadeleştirilmiş kilit yolu ve oturumluk zamanlama ölçümleri
 
 Google Meet desteği henüz ilk kare canlı testini geçmemiş bir fizibilite prototipidir. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Zoom/Teams otomasyonu sonraki aşamalardır.
 
@@ -59,5 +60,7 @@ npm test
 
 ## Guvenlik siniri
 
-Bu ilk surum yalnizca WhatsApp Web sayfasini kapatir. Isletim sistemi bildirimlerini, sesi, baska Chrome profillerini, yerel WhatsApp uygulamasini veya toplantida gorunen Chrome arac cubugunu gizlemez. Toplanti otomasyonu henuz uygulanmamistir; sunumdan once manuel kilit kullanilmalidir.
+Bu sürüm yalnızca WhatsApp Web sayfasını kapatır. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
+
+`0.2.1` güncellemesinden sonra uzantıyı yeniden yükleyip hem WhatsApp hem Meet sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** alanı son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
 

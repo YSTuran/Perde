@@ -55,6 +55,18 @@
         <p id="meetStatus" class="integration__status" role="status" aria-live="polite">
           Meet entegrasyonu kontrol ediliyor.
         </p>
+        <details id="meetDiagnostics" class="diagnostics">
+          <summary>Test ölçümleri</summary>
+          <p class="integration__description">
+            Son 30 olay bu tarayıcı oturumunda tutulur. Mesaj, toplantı adresi veya görüntü kaydedilmez.
+            DOM yanıtı, görüntünün çizildiği ya da izleyiciye ulaştığı an değildir.
+          </p>
+          <div class="diagnostics__actions">
+            <button id="refreshTimingButton" class="button button--secondary" type="button">Yenile</button>
+            <button id="clearTimingButton" class="button button--secondary" type="button">Temizle</button>
+          </div>
+          <pre id="meetTimingReport" class="diagnostics__report" tabindex="0" aria-label="Meet zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
+        </details>
       </section>
 
       <section class="scope" aria-labelledby="scopeTitle">

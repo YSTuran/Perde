@@ -24,6 +24,23 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+.diagnostics { margin-top: 12px; }
+.diagnostics summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+.diagnostics summary:focus-visible,
+.diagnostics__report:focus-visible { outline: 3px solid #30a187; outline-offset: 3px; }
+.diagnostics__actions { display: flex; gap: 8px; }
+.diagnostics__report {
+  margin: 10px 0 0;
+  padding: 10px;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid #dce5dc;
+  border-radius: 9px;
+  font: 11px/1.5 ui-monospace, Consolas, monospace;
+}
+
 .shell {
   padding: 18px;
 }

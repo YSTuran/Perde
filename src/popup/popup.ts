@@ -1,4 +1,4 @@
-export {};
+import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
 
 const statusBadge = getElement<HTMLSpanElement>("statusBadge");
 const summary = getElement<HTMLParagraphElement>("summary");
@@ -9,6 +9,10 @@ const unlockButton = getElement<HTMLButtonElement>("unlockButton");
 const cancelUnlockButton = getElement<HTMLButtonElement>("cancelUnlockButton");
 const meetToggle = getElement<HTMLInputElement>("meetToggle");
 const meetStatus = getElement<HTMLParagraphElement>("meetStatus");
+const meetDiagnostics = getElement<HTMLDetailsElement>("meetDiagnostics");
+const timingReport = getElement<HTMLPreElement>("meetTimingReport");
+const refreshTimingButton = getElement<HTMLButtonElement>("refreshTimingButton");
+const clearTimingButton = getElement<HTMLButtonElement>("clearTimingButton");
 
 const MEET_ORIGIN_PATTERN = "https://meet.google.com/*";
 
@@ -16,6 +20,27 @@ let currentState: ProtectionState | null = null;
 let awaitingUnlockConfirmation = false;
 let currentMeetStatus: MeetIntegrationStatus | null = null;
 let meetBusy = false;
+let diagnosticsBusy = false;
+
+async function refreshDiagnostics(clear = false): Promise<void> {
+  if (diagnosticsBusy) return;
+  diagnosticsBusy = true;
+  refreshTimingButton.disabled = true;
+  clearTimingButton.disabled = true;
+  try {
+    const reply: RuntimeReply = await chrome.runtime.sendMessage({
+      kind: clear ? "CLEAR_MEET_DIAGNOSTICS" : "GET_MEET_DIAGNOSTICS",
+    } satisfies RuntimeRequest);
+    if (!reply.ok || !("diagnostics" in reply)) throw new Error("Missing diagnostics");
+    timingReport.textContent = formatMeetTimingReport(reply.diagnostics.records);
+  } catch {
+    timingReport.textContent = "Ölçümler okunamadı. Manuel kilidi kontrol edin.";
+  } finally {
+    diagnosticsBusy = false;
+    refreshTimingButton.disabled = false;
+    clearTimingButton.disabled = false;
+  }
+}
 
 function getElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -290,4 +315,10 @@ meetToggle.addEventListener("change", () => {
 });
 
 void Promise.all([refreshState(), refreshMeetIntegration()]);
+
+meetDiagnostics.addEventListener("toggle", () => {
+  if (meetDiagnostics.open) void refreshDiagnostics();
+});
+refreshTimingButton.addEventListener("click", () => { void refreshDiagnostics(); });
+clearTimingButton.addEventListener("click", () => { void refreshDiagnostics(true); });
 

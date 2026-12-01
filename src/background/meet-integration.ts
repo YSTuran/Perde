@@ -38,6 +38,13 @@ async function hasMeetPermission(): Promise<boolean> {
   return chrome.permissions.contains({ origins: [MEET_ORIGIN_PATTERN] });
 }
 
+// Keep the share-request path independent of UI status and diagnostic storage.
+// Do not cache permission grants: an old document may still send after revocation.
+export async function isMeetIntegrationEnabled(): Promise<boolean> {
+  const [enabled, permitted] = await Promise.all([readEnabledSetting(), hasMeetPermission()]);
+  return enabled && permitted;
+}
+
 async function getRegisteredScriptIds(): Promise<Set<string>> {
   const scripts = await chrome.scripting.getRegisteredContentScripts({ ids: [...SCRIPT_IDS] });
   return new Set(scripts.map((script) => script.id));
@@ -117,9 +124,18 @@ export async function forgetMeetBridge(tabId: number): Promise<void> {
   }
 }
 
-export async function recordMeetEvent(type: MeetingSignalType): Promise<void> {
-  const lastEvent: MeetLastEvent = { type, receivedAt: Date.now() };
-  await chrome.storage.session.set({ [LAST_EVENT_STORAGE_KEY]: lastEvent });
+let eventWriteTail: Promise<void> = Promise.resolve();
+
+export function recordMeetEvent(type: MeetingSignalType, receivedAt = Date.now()): Promise<void> {
+  const write = eventWriteTail.then(async () => {
+    const previous = await readLastEvent();
+    // A slow request acknowledgement must not overwrite a later cancel/end event.
+    if (!previous || previous.receivedAt <= receivedAt) {
+      await chrome.storage.session.set({ [LAST_EVENT_STORAGE_KEY]: { type, receivedAt } });
+    }
+  });
+  eventWriteTail = write.catch(() => undefined);
+  return write;
 }
 
 export async function getMeetIntegrationStatus(): Promise<MeetIntegrationStatus> {

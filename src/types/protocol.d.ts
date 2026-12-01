@@ -10,6 +10,9 @@ interface ProtectionState {
 interface StateAppliedReply {
   applied: true;
   revision: number;
+  mode: ProtectionMode;
+  documentToken: string;
+  appliedAt: number;
 }
 
 interface VerificationResult {
@@ -37,6 +40,30 @@ interface MeetLastEvent {
   receivedAt: number;
 }
 
+interface MeetTimingRecord {
+  id: string;
+  type: MeetingSignalType;
+  receivedAt: number;
+  sourceOccurredAt: number;
+  authorizationMs: number;
+  outcome: "verified" | "partial" | "no-tabs" | "observed" | "failed";
+  persistedAt?: number;
+  persistenceMs?: number;
+  dispatchStartedAt?: number;
+  verificationFinishedAt?: number;
+  firstDomAppliedAt?: number;
+  lastDomAppliedAt?: number;
+  firstAckMs?: number;
+  lastAckMs?: number;
+  deliveryMs?: number;
+  totalTabs?: number;
+  verifiedTabs?: number;
+}
+
+interface MeetDiagnostics {
+  records: MeetTimingRecord[];
+}
+
 interface MeetIntegrationStatus {
   enabled: boolean;
   permissionGranted: boolean;
@@ -52,6 +79,8 @@ type RuntimeRequest =
   | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode }
   | { kind: "APPLY_STATE"; state: ProtectionState }
   | { kind: "GET_MEET_INTEGRATION" }
+  | { kind: "GET_MEET_DIAGNOSTICS" }
+  | { kind: "CLEAR_MEET_DIAGNOSTICS" }
   | { kind: "SET_MEET_INTEGRATION"; enabled: boolean }
   | { kind: "MEET_BRIDGE_READY" }
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
@@ -60,5 +89,6 @@ type RuntimeReply =
   | { ok: true; state: ProtectionState; verification?: VerificationResult }
   | { ok: true; acknowledgement: StateAppliedReply }
   | { ok: true; meet: MeetIntegrationStatus }
+  | { ok: true; diagnostics: MeetDiagnostics }
   | { ok: false; error: string };
 

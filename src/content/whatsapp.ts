@@ -1,5 +1,7 @@
 (() => {
   const OVERLAY_HOST_ID = "perde-protection-root";
+  const documentToken = crypto.randomUUID();
+  let lastAppliedAt = 0;
   let appliedRevision = -1;
   let activeMode: ProtectionMode | "booting" = "booting";
   let overlayHost: HTMLDivElement | null = null;
@@ -108,7 +110,10 @@
 
   function applyState(state: ProtectionState): StateAppliedReply {
     if (state.revision < appliedRevision) {
-      return { applied: true, revision: appliedRevision };
+      return {
+        applied: true, revision: appliedRevision, mode: activeMode as ProtectionMode,
+        documentToken, appliedAt: lastAppliedAt,
+      };
     }
 
     appliedRevision = state.revision;
@@ -122,7 +127,9 @@
     setWhatsAppInteractionBlocked(locked);
     watchBodyLifecycle();
 
-    return { applied: true, revision: state.revision };
+    // DOM completion only, not a paint/compositor/receiver-frame confirmation.
+    lastAppliedAt = Date.now();
+    return { applied: true, revision: state.revision, mode: state.mode, documentToken, appliedAt: lastAppliedAt };
   }
 
   chrome.runtime.onMessage.addListener((request: unknown, _sender, sendResponse) => {
