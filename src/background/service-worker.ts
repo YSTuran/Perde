@@ -15,10 +15,12 @@ import {
   markMeetBridgeReady,
   reconcileMeetIntegration,
   setMeetIntegrationEnabled,
+  setMeetJoinLockEnabled,
 } from "./meet-integration.js";
 import { deliverProtectionState } from "./lock-delivery.js";
 import { handleMeetingSignal } from "./meeting-handler.js";
 import { getMeetDiagnostics, clearMeetDiagnostics } from "./meet-diagnostics.js";
+import { forgetJoinDocument } from "./meet-join-once.js";
 
 const STORAGE_KEY = "perde.protectionState";
 
@@ -71,6 +73,8 @@ function isTrustedMeetContentScript(sender: chrome.runtime.MessageSender): boole
   return (
     sender.id === chrome.runtime.id &&
     sender.tab?.id !== undefined &&
+    sender.frameId === 0 &&
+    (sender.documentLifecycle === undefined || sender.documentLifecycle === "active") &&
     isMeetPageUrl(sender.url)
   );
 }
@@ -113,6 +117,13 @@ async function handleRequest(
     return { ok: true, meet: await setMeetIntegrationEnabled(message.enabled) };
   }
 
+  if (message.kind === "SET_MEET_JOIN_LOCK" && typeof message.enabled === "boolean") {
+    if (!isTrustedExtensionPage(sender)) {
+      return { ok: false, error: "Katılım kilidini yalnızca eklenti arayüzü değiştirebilir." };
+    }
+    return { ok: true, meet: await setMeetJoinLockEnabled(message.enabled) };
+  }
+
   if (message.kind === "MEET_BRIDGE_READY") {
     if (!isTrustedMeetContentScript(sender) || sender.tab?.id === undefined) {
       return { ok: false, error: "Doğrulanmamış Meet köprüsü." };
@@ -129,7 +140,8 @@ async function handleRequest(
 
     return handleMeetingSignal(message.signal, {
       lock: () => transitionTo("locked"), readState,
-    });
+    }, sender.tab?.id !== undefined && sender.documentId
+      ? { tabId: sender.tab.id, documentId: sender.documentId } : undefined);
   }
 
   if (
@@ -180,6 +192,7 @@ chrome.permissions.onRemoved.addListener((permissions) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   void forgetMeetBridge(tabId).catch(() => undefined);
+  void forgetJoinDocument(tabId).catch(() => undefined);
 });
 
 void reconcileMeetIntegration().catch(() => undefined);

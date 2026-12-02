@@ -116,6 +116,13 @@ button:focus-visible {
   margin-top: 13px;
 }
 
+.join-options { margin-top: 14px; border-top: 1px solid #dce5dc; padding-top: 13px; }
+.join-options--disabled { opacity: .65; }
+.join-options__label { display: flex; gap: 9px; align-items: flex-start; font-size: 12px; font-weight: 700; cursor: pointer; }
+.join-options__label input { margin: 1px 0 0; accent-color: #125748; width: 16px; height: 16px; flex-shrink: 0; }
+.join-options__label input:focus-visible { outline: 3px solid #30a187; outline-offset: 3px; }
+.join-options__label input:disabled { cursor: not-allowed; }
+
 .integration__heading,
 .switch {
   display: flex;

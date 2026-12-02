@@ -16,7 +16,7 @@ Bu çalışma, Perde'nin Google Meet Web üzerindeki kendi ekran paylaşımı gi
 ## Hazırlık
 
 1. `npm test` çalıştırın.
-2. Chrome `chrome://extensions` sayfasında Perde'yi yeniden yükleyin; sürümün `0.2.1` olduğunu doğrulayın.
+2. Chrome `chrome://extensions` sayfasında Perde'yi yeniden yükleyin; sürümün `0.3.0` olduğunu doğrulayın.
 3. Mevcut **WhatsApp Web ve Meet sekmelerini yenileyin**. WhatsApp içerik betiğinin eski sürümü yeni DOM onayını göndermez ve doğrulanmamış sayılır. Sentetik konuşma verisi kullanın.
 4. Perde popup'ında **Google Meet** anahtarını açıp yalnızca Meet site iznini onaylayın.
 5. Meet sekmesi daha önceden açıksa popup'ın yenileme uyarısını izleyip sekmeyi yenileyin.
@@ -89,7 +89,7 @@ Raporlama tablosu (ölçümleri uydurmadan doldurun):
 | 2 | | | | | | | | | | |
 | 3 | | | | | | | | | | |
 
-Bu sürüm için gerçek Chrome gecikmeleri ve izleyici kareleri henüz ölçülmedi. Otomatik testler yapay olarak geciktirilen depolama/izin/sekme yanıtlarını kullanır; ilk kare kabul kanıtı oluşturmaz.
+0.2.1 ölçüm altyapısı hazırlanırken gerçek Chrome gecikmeleri ve izleyici kareleri henüz ölçülmemişti. Daha sonraki kullanıcı ölçümleri aşağıdaki 0.3.1 canlı sonuçları bölümündedir. Otomatik testler yapay olarak geciktirilen depolama/izin/sekme yanıtlarını kullanır; ilk kare kabul kanıtı oluşturmaz.
 
 Teknik dayanaklar: [Chrome oturum depolaması](https://developer.chrome.com/docs/extensions/reference/api/storage#storage_areas), [sekmeye mesaj gönderme](https://developer.chrome.com/docs/extensions/reference/api/tabs#method-sendMessage), [ekran yakalama ve kullanıcı etkileşimi](https://www.w3.org/TR/screen-capture/#dom-mediadevices-getdisplaymedia). Orijinal ekran yakalama çağrısına asenkron bekleme eklenmemiştir.
 
@@ -99,4 +99,64 @@ Teknik dayanaklar: [Chrome oturum depolaması](https://developer.chrome.com/docs
 - `MediaStreamTrack` `ended` olayı her uygulama içi durdurma yolunu kapsamayabilir. Bu nedenle bitiş sinyali kilit açmaz.
 - Meet çağrıyı farklı bir çerçeveye veya yeni bir uygulama akışına taşırsa popup “hazır” görünse bile gerçek paylaşım olayı algılanmayabilir. Canlı tekrar testi gerekir.
 - Bu prototip Google Meet Web içindir; Meet dışındaki sayfalar ve masaüstü toplantı uygulamaları kapsanmaz.
+
+## 0.3.0 — toplantıya katılım kilidi
+
+**Google Meet → Toplantıya katılırken de kilitle** varsayılan kapalıdır. Ana seçenek kapalıyken pasiftir ama tercihi saklanır. Ayar mevcut görüşmede açılırsa katılım tanınır tanınmaz bir kez kilitlenir. Her iki anahtarı kapatmak veya görüşmeden ayrılmak kilidi açmaz. Paylaşım isteğindeki kilit bu seçenekten bağımsız kalır.
+
+Katılım gözlemcisi isolated-world içinde, normal Meet oda yolunda görünür TR/EN “görüşmeden ayrıl” kontrolü ve en az bir mikrofon/kamera/sunum kontrolünü birlikte arar. Ana sayfa ve katılma/kamera hazırlık ekranı kilitlemez. Tanınmayan yol, dil veya kontrollerde katılım varsayılmaz. URL/kod yalnızca belge içinde yol değişimini ayırt etmek için geçici olarak kullanılır; worker'a gönderilmez, depolanmaz. Sohbet ve katılımcı listesi taranmaz.
+
+Yalnızca DOM'da kontrolün kaybolması yeni katılım oluşturmaz. Tanınmış katılım ekranından sonra en az 600 ms süren olumlu hazırlık/yeniden katılma belirtisi veya farklı oda yolu yeni bir katılıma izin verir. Bu, araç çubuğu yeniden çizilirken kullanıcının manuel açtığı kilidin tekrar uygulanmasını önler. Belgenin yenilenmesi yeni bir katılım sayılır. Normal paylaşımda kullanılan sayfa mesaj köprüsü `meeting-joined` olayını kabul etmez; bu olay yalnızca isolated gözlemciden gelebilir.
+
+Aynı katılım olayı worker'a tekrar ulaşırsa, belge/sekme ve geçici katılım kimliğiyle oturum belleğinde tekilleştirilir. Bu kayıt worker uyanınca korunur; sekme kapanınca silinir. Toplantı bağlantısı, kodu veya katılımcı bilgisi içermez. Son 64 katılım kimliği tutulur. Kilit/izin hatası veya eksik sekme yanıtında gözlemci “doğrulanamadı” gösterir; aynı katılımda tekrar tekrar kilit denemesi yapmaz. Manuel kilit kullanılabilir. Bu sürümde oturuma ait bu bilgi bir kimlik doğrulama mekanizması değildir.
+
+**Durumu denetle** açık Meet belgelerini sorgular. “Katılım algılandı ve erken kilit uygulandı” geçmişteki tek seferlik işlemi belirtir; güncel kilit durumu üst bölümde gösterilir. Gözlemci yanıt vermiyorsa Meet sekmesini yenileyin; kontroller tanınmıyorsa veya kilit doğrulanamıyorsa manuel kilidi kontrol edin. Yeni gözlemci, yalnızca uzantıyı yeniden yüklemekle önceden açık Meet belgesine eklenmez; Meet sekmesi de yenilenmelidir.
+
+### Canlı kabul deneyi
+
+1. Uzantıyı ve WhatsApp/Meet sekmelerini yenileyin. Sürüm `0.3.1` olmalı. Google Meet anahtarını ve alt katılım anahtarını açın.
+2. WhatsApp kilidini kaldırın. Meet ana sayfasında ve kamera hazırlık ekranında WhatsApp açık kalmalı.
+3. Görüşmeye katılın. Ekran paylaşımına basmadan WhatsApp kilitlenmeli. **Durumu denetle** sonucu ve **Test ölçümleri → Toplantıya katılım** olayını kontrol edin.
+4. Görüşmede kalırken kilidi manuel açın. Mikrofon/kamera değişimi, sohbet panelinin açılıp kapanması ve sıradan DOM değişiklikleri yeniden kilitlememeli. Yeni ekran paylaşımı isteği ise yine kilitlemeli.
+5. Görüşmeden çıkın; perde kendiliğinden kalkmamalı. Kilidi manuel açıp yeniden katılın; yeni katılım bir kez kilitlemeli.
+6. Katılım alt seçeneğini kapatıp yeni görüşmeye katılın; katılım kilitlememeli, paylaşım isteği kilitlemeli. Görüşme devam ederken alt seçeneği açın; mevcut tanınan katılım bir kez kilitlenmeli.
+7. Ana Meet anahtarını kapatın; alt seçenek seçimini koruyarak pasif görünmeli, mevcut perde korunmalı. Ana anahtarı yeniden açın; gerektiğinde Meet'i yenileyin.
+8. Aynı katılımda worker uyuyup uyandıktan sonra bir arayüz değişikliği yapın. Manuel açılmış kilit tekrar uygulanmamalı. İki ayrı Meet sekmesindeki katılımlar ise bağımsız değerlendirilir.
+9. Katılmadan doğrudan sunma akışında mevcut paylaşım isteği algılama çalışmalı; bu yol için katılım öncesi koruma iddia edilmez.
+10. Son olarak, katılımda kilitlenmiş WhatsApp sekmesini doğrulayın; paylaşım önizlemesini ve ikinci cihazdaki alıcı kaydını inceleyin.
+
+Bu adaptör sentetik TR/EN kontrol örnekleriyle test edilmiştir. Canlı DOM ve hesap/katılım türleri kullanıcı deneyiyle doğrulanmadan evrensel Meet desteği iddia edilmez. Katılım kontrolü tanınmıyorsa **Durumu denetle** mesajını ve arayüz dilini not edin; gerçek sohbet veya toplantı bağlantısı paylaşmayın.
+
+## 0.3.1 — Türkçe katılım algılama ve durum denetimi düzeltmesi
+
+Kullanıcının canlı Meet arayüzünde bildirdiği “Görüşmeden çık” etiketi önceki listede yoktu; “Görüşmeden ayrıl” ile birlikte artık desteklenir. Görünür mikrofon/kamera/sunum kontrolüyle birlikte bulunması hâlâ zorunludur. Hazırlık ekranı, gizli çıkış düğmesi veya tek başına çıkış düğmesi katılım sayılmaz.
+
+Denetleme düğmesi işlem sürerken “Denetleniyor…” yazar ve tekrar tıklamayı engeller. Aynı sonuç dönse de bitiş saati gösterilir. Gözlemci denetimin tetiklediği veya sürmekte olan kilit yanıtını en fazla 2 saniye bekler; daha uzun sürerse “kilit yanıtı bekleniyor” gösterir. Worker'ın gözlemci yanıt süresi sınırı 3 saniyedir. Popup'taki durum isteklerinin her biri 5 saniyede zaman aşımına uğrar ve düğme yeniden kullanılabilir hâle gelir. Kilit durumu, Meet denetiminden sonra okunur.
+
+Denetim mesajları artık yanıt vermeyen/etkin olmayan gözlemciyi, tanınmayan kontrolleri, beklenen kilidi ve başarısız kilit doğrulamasını ayırır. Ham düğme metinleri veya toplantı bilgileri kaydedilmez. Manuel açmadan sonra aynı katılım için yeniden kilit gönderilmez.
+
+Yeni metin, geciken yanıt, hata/zaman aşımı ve popup olay akışı otomatik testlerle doğrulanmıştır. 0.3.1 derlemesinde 52 otomatik test geçmiştir. Kullanıcının düzeltme sonrası canlı sonuçları aşağıdadır; bu sonuçlar yukarıdaki bütün ortam ve akışların test edildiği anlamına gelmez.
+
+### 2 Aralık 2026 — kullanıcı tarafından bildirilen canlı kabul sonuçları
+
+Türkçe Meet arayüzünde “Görüşmeden çık” düğmesiyle katılım algılama düzeltmesinden sonra kullanıcı, toplantıya girişte otomatik kilitlenmeyi birkaç kez tekrarladığını ve sorun görmediğini bildirdi. Paylaşılan ölçümlerde beş katılımın tamamı sorgulanan 1/1 WhatsApp sekmesinden DOM onayı aldı. Aşağıdaki saatler kayıtların UTC saatleridir.
+
+| Katılım zamanı (UTC) | Sinyal → worker | Sinyal → son DOM uygulaması | DOM onayı |
+|---|---|---|---|
+| 08:24:48.216 | yaklaşık 1 ms | yaklaşık 3 ms | 1/1 |
+| 08:26:05.477 | yaklaşık 1 ms | yaklaşık 3 ms | 1/1 |
+| 08:26:37.270 | yaklaşık 1 ms | yaklaşık 4 ms | 1/1 |
+| 08:27:35.902 | yaklaşık 1 ms | yaklaşık 4 ms | 1/1 |
+| 08:28:40.811 | yaklaşık 1 ms | yaklaşık 4 ms | 1/1 |
+
+Aynı kayıtlarda 08:25:09.241 UTC paylaşım isteği için sinyal → worker yaklaşık 361 ms, sinyal → son DOM uygulaması yaklaşık 393 ms ve DOM onayı 1/1 idi. 08:25:12.087 UTC iptal/hata olayında kilit değişmedi. Katılımda önceden kilitlemenin yararı, paylaşım isteği geldiğinde perdenin zaten uygulanmış olmasıdır.
+
+Kullanıcı ayrıca aşağıdaki kontrolleri yaptığını ve herhangi bir sorunla karşılaşmadığını doğruladı:
+
+- Toplantıda kilidi manuel açtıktan sonra mikrofon/kamera değişimi yeniden kilitlemiyor.
+- Kilit açıkken toplantıdan çıkıp yeniden katılmak tekrar kilitliyor.
+- Katılımda otomatik kilitlendikten sonra paylaşım seçicisinde önceki kısa WhatsApp görünmesi yaşanmıyor.
+- **Durumu denetle** tamamlanma saatini ve güncel sonucu gösteriyor.
+
+Bu kapsamda 0.3.1 katılım kilidi düzeltmesinin kullanıcı kabul kontrolleri tamamlandı. Kanıt, kullanıcı gözlemi ve paylaşılan yerel zamanlama kayıtlarıdır; asistan tarafından bağımsız canlı tarayıcı testi yapılmadı. Süreler katılım sinyalinin üretilmesinden sonrasını ölçer; katılma düğmesine basılmasından itibaren geçen toplam süreyi veya izleyiciye ulaşan kareyi ölçmez. Bu denemeler için worker'ın sıcak/soğuk durumu ve tüm paylaşım kaynakları ayrı ayrı raporlanmadı; izleyici kaydının kare kare incelemesiyle sıfır sızıntı kabulü çıkarılmaz.
 

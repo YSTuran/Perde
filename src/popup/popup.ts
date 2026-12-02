@@ -9,6 +9,11 @@ const unlockButton = getElement<HTMLButtonElement>("unlockButton");
 const cancelUnlockButton = getElement<HTMLButtonElement>("cancelUnlockButton");
 const meetToggle = getElement<HTMLInputElement>("meetToggle");
 const meetStatus = getElement<HTMLParagraphElement>("meetStatus");
+const meetJoinToggle = getElement<HTMLInputElement>("meetJoinToggle");
+const meetJoinOptions = getElement<HTMLDivElement>("meetJoinOptions");
+const meetJoinStatus = getElement<HTMLParagraphElement>("meetJoinStatus");
+const refreshJoinButton = getElement<HTMLButtonElement>("refreshJoinButton");
+const joinCheckFeedback = getElement<HTMLParagraphElement>("joinCheckFeedback");
 const meetDiagnostics = getElement<HTMLDetailsElement>("meetDiagnostics");
 const timingReport = getElement<HTMLPreElement>("meetTimingReport");
 const refreshTimingButton = getElement<HTMLButtonElement>("refreshTimingButton");
@@ -20,7 +25,20 @@ let currentState: ProtectionState | null = null;
 let awaitingUnlockConfirmation = false;
 let currentMeetStatus: MeetIntegrationStatus | null = null;
 let meetBusy = false;
+let joinCheckBusy = false;
 let diagnosticsBusy = false;
+
+async function requestStatus(kind: "GET_MEET_INTEGRATION" | "GET_STATE"): Promise<unknown> {
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      chrome.runtime.sendMessage({ kind } satisfies RuntimeRequest),
+      new Promise<never>((_, reject) => {
+        deadline = setTimeout(() => reject(new Error("Status timed out")), 5000);
+      }),
+    ]);
+  } finally { clearTimeout(deadline); }
+}
 
 async function refreshDiagnostics(clear = false): Promise<void> {
   if (diagnosticsBusy) return;
@@ -143,6 +161,7 @@ function describeMeetEvent(event: MeetLastEvent): string {
   }).format(event.receivedAt);
 
   const labels: Record<MeetingSignalType, string> = {
+    "meeting-joined": "Toplantıya katılım algılandı",
     "capture-requested": "Paylaşım isteği algılandı",
     "capture-started": "Ekran yakalama başladı",
     "capture-error": "Paylaşım iptal edildi veya hata oluştu",
@@ -153,7 +172,8 @@ function describeMeetEvent(event: MeetLastEvent): string {
 }
 
 function renderMeetIntegration(): void {
-  meetToggle.disabled = meetBusy || currentMeetStatus === null;
+  meetToggle.disabled = meetBusy || joinCheckBusy || currentMeetStatus === null;
+  renderJoinOption();
 
   if (meetBusy) {
     meetStatus.className = "integration__status integration__status--warning";
@@ -193,22 +213,95 @@ function renderMeetIntegration(): void {
     : "Kapalı. Anahtarı açtığınızda yalnızca meet.google.com için izin istenir.";
 }
 
-async function refreshMeetIntegration(): Promise<void> {
+function renderJoinOption(): void {
+  const active = currentMeetStatus?.enabled === true;
+  meetJoinToggle.checked = currentMeetStatus?.lockOnJoin === true;
+  meetJoinToggle.disabled = meetBusy || joinCheckBusy || !active;
+  meetJoinOptions.classList.toggle("join-options--disabled", !active);
+  refreshJoinButton.disabled = meetBusy || joinCheckBusy || (currentMeetStatus !== null && !active);
+  refreshJoinButton.textContent = joinCheckBusy ? "Denetleniyor…" : "Durumu denetle";
+  refreshJoinButton.setAttribute("aria-busy", String(joinCheckBusy));
+  meetJoinStatus.className = "integration__status";
+  if (!active) {
+    meetJoinStatus.textContent = "Google Meet otomatik koruması açıldığında kullanılabilir. Tercihiniz saklanır.";
+  } else if (!currentMeetStatus?.lockOnJoin) {
+    meetJoinStatus.textContent = "Kapalı. WhatsApp yalnızca paylaşım isteğinde otomatik kilitlenir.";
+  } else if (currentMeetStatus.reloadRequired || !currentMeetStatus.scriptsRegistered) {
+    meetJoinStatus.className += " integration__status--warning";
+    meetJoinStatus.textContent = "Katılım gözlemcisi doğrulanamadı. Meet sekmesini yenileyip durumu denetleyin.";
+  } else if (currentMeetStatus.joinDetection.unverifiedTabs > 0) {
+    meetJoinStatus.className += " integration__status--warning";
+    const result = currentMeetStatus.joinDetection;
+    const messages: string[] = [];
+    if (result.unavailableTabs > 0) messages.push(`${result.unavailableTabs} Meet sekmesinde katılım gözlemcisi yanıt vermedi veya etkin değil. Meet sekmesini yenileyin.`);
+    if (result.unknownTabs > 0) messages.push(`${result.unknownTabs} Meet sekmesinde görüşme kontrolleri tanınamadı. Katıldıysanız manuel kilidi kullanın.`);
+    if (result.pendingTabs > 0) messages.push(`${result.pendingTabs} sekmede katılım algılandı; kilit yanıtı bekleniyor. Biraz sonra tekrar denetleyin.`);
+    if (result.failedTabs > 0) messages.push(`${result.failedTabs} sekmede katılım algılandı ancak WhatsApp kilidi doğrulanamadı. Manuel kilidi kontrol edin.`);
+    meetJoinStatus.textContent = messages.join(" ") || "Katılım doğrulanamadı. Meet sekmesini yenileyip tekrar denetleyin.";
+  } else if (currentMeetStatus.joinDetection.joinedTabs > 0) {
+    meetJoinStatus.textContent = `${currentMeetStatus.joinDetection.joinedTabs} sekmede katılım algılandı ve erken kilit uygulandı. Güncel kilit durumu üstte gösterilir.`;
+  } else {
+    meetJoinStatus.textContent = "Açık. Toplantıya katılım bekleniyor; hazırlık ekranında kilitlenmez.";
+  }
+}
+
+async function checkJoinStatus(): Promise<void> {
+  if (joinCheckBusy || meetBusy) return;
+  joinCheckBusy = true;
+  joinCheckFeedback.textContent = "Meet katılımı ve WhatsApp kilidi denetleniyor…";
+  renderMeetIntegration();
+  try {
+    const meetOk = await refreshMeetIntegration();
+    // Checking Meet may itself trigger the join lock. Read state afterwards.
+    const stateOk = await refreshState();
+    joinCheckFeedback.textContent = meetOk && stateOk
+      ? `Denetim tamamlandı (${new Intl.DateTimeFormat("tr-TR", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+      }).format(Date.now())}). Sonuç yukarıda gösteriliyor.`
+      : "Denetim tamamlanamadı. Tekrar deneyin; sürerse uzantıyı ve Meet sekmesini yenileyin.";
+  } finally {
+    joinCheckBusy = false;
+    renderMeetIntegration();
+  }
+}
+
+async function updateJoinOption(enabled: boolean): Promise<void> {
+  meetBusy = true;
+  renderMeetIntegration();
   try {
     const reply: unknown = await chrome.runtime.sendMessage({
-      kind: "GET_MEET_INTEGRATION",
+      kind: "SET_MEET_JOIN_LOCK", enabled,
     } satisfies RuntimeRequest);
+    if (!isMeetReply(reply)) throw new Error("Join setting failed");
+    currentMeetStatus = reply.meet;
+    feedback.textContent = enabled
+      ? "Katılım kilidi açıldı. Zaten görüşmedeyseniz, tanındığında bir kez kilit uygulanır." : "Katılım kilidi kapatıldı; mevcut perde korunur.";
+    await refreshState();
+  } catch {
+    feedback.textContent = "Katılım ayarı kaydedilemedi. Meet durumunu denetleyin.";
+    await refreshMeetIntegration();
+  } finally {
+    meetBusy = false;
+    renderMeetIntegration();
+  }
+}
+
+async function refreshMeetIntegration(): Promise<boolean> {
+  try {
+    const reply = await requestStatus("GET_MEET_INTEGRATION");
 
     if (!isMeetReply(reply)) {
       throw new Error("Unexpected response");
     }
 
     currentMeetStatus = reply.meet;
+    return true;
   } catch {
     currentMeetStatus = null;
+    return false;
+  } finally {
+    renderMeetIntegration();
   }
-
-  renderMeetIntegration();
 }
 
 async function updateMeetIntegration(enabled: boolean): Promise<void> {
@@ -274,20 +367,22 @@ async function setMode(mode: ProtectionMode): Promise<void> {
   }
 }
 
-async function refreshState(): Promise<void> {
+async function refreshState(): Promise<boolean> {
   try {
-    const reply: unknown = await chrome.runtime.sendMessage({ kind: "GET_STATE" } satisfies RuntimeRequest);
+    const reply = await requestStatus("GET_STATE");
     if (!isStateReply(reply)) {
       throw new Error("Unexpected response");
     }
 
     currentState = reply.state;
     render();
+    return true;
   } catch {
     currentState = null;
     setBusy("Durum bilinmiyor");
     statusBadge.className = "status status--warning";
     feedback.textContent = "Koruma durumu okunamadı. Paylaşıma başlamayın.";
+    return false;
   }
 }
 
@@ -314,7 +409,12 @@ meetToggle.addEventListener("change", () => {
   void updateMeetIntegration(meetToggle.checked);
 });
 
-void Promise.all([refreshState(), refreshMeetIntegration()]);
+meetJoinToggle.addEventListener("change", () => { void updateJoinOption(meetJoinToggle.checked); });
+refreshJoinButton.addEventListener("click", () => {
+  void checkJoinStatus();
+});
+
+void refreshMeetIntegration().then(() => refreshState());
 
 meetDiagnostics.addEventListener("toggle", () => {
   if (meetDiagnostics.open) void refreshDiagnostics();

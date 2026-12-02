@@ -14,8 +14,9 @@ Bu depo şu anda temel güvenlik iskeletini ve Google Meet fizibilite prototipin
 - Meet ekran paylaşımı girişiminde otomatik kilit sinyali
 - Açık Meet sekmeleri için erken yükleme/yenileme doğrulaması
 - Paylaşım isteğinde sadeleştirilmiş kilit yolu ve oturumluk zamanlama ölçümleri
+- Google Meet altında varsayılan kapalı “Toplantıya katılırken de kilitle” seçeneği
 
-Google Meet desteği henüz ilk kare canlı testini geçmemiş bir fizibilite prototipidir. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Zoom/Teams otomasyonu sonraki aşamalardır.
+Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Zoom/Teams otomasyonu sonraki aşamalardır.
 
 Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
 
@@ -62,5 +63,11 @@ npm test
 
 Bu sürüm yalnızca WhatsApp Web sayfasını kapatır. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.2.1` güncellemesinden sonra uzantıyı yeniden yükleyip hem WhatsApp hem Meet sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** alanı son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.3.1` güncellemesinden sonra uzantıyı yeniden yükleyip hem WhatsApp hem Meet sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** alanı son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+
+**Toplantıya katılırken de kilitle** yalnızca Google Meet otomatik koruması açıkken etkinleştirilebilir. Ana seçenek kapatılırsa alt tercih saklanır ve mevcut perde korunur. Katılım, TR/EN arayüzde görünür görüşmeden ayrılma ve görüşme araçları üzerinden algılanır; ana sayfa ve kamera hazırlığı katılım sayılmaz. Bilinmeyen arayüzlerde **Durumu denetle** katılımın doğrulanamadığını bildirir. Katılım kilidi her katılımda bir kez uygulanır; manuel açmadan sonra aynı katılımın arayüz değişiklikleri tekrar kilitlemez. Paylaşım isteği yine kilitler.
+
+Katılım seçeneği görüşme sırasında açılırsa tanınan mevcut katılım için de bir kez kilit uygulanır. Sayfa yenileme veya toplantıdan çıkıp yeniden katılma yeni bir katılım sayılır. Kullanıcının paylaştığı beş canlı katılım kaydının tamamında 1/1 WhatsApp sekmesi DOM onayı vermiş, sinyalden son DOM uygulamasına kadar yaklaşık 3–4 ms ölçülmüştür. Ayrıntılı sonuçlar ve test kapsamı fizibilite yönergesindedir.
+
+`0.3.1`, kullanıcının canlı arayüzde bildirdiği **Görüşmeden çık** metnini de tanır. **Durumu denetle** ilerlemeyi ve tamamlanma saatini gösterir; katılım gözlemcisinin yanıt vermemesi, kontrollerin tanınmaması, kilidin beklenmesi ve doğrulanamaması ayrı bildirilir. Denetim kilit yanıtını sınırlı süre bekler, ardından güncel koruma durumunu okur. Kullanıcı, katılım kilidini, manuel açmadan sonra tekrar kilitlenmemeyi, yeniden katılımda kilitlenmeyi, erken kilitli paylaşım önizlemesini ve denetleme düğmesini sorunsuz denediğini doğrulamıştır.
 

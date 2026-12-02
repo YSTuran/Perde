@@ -55,6 +55,20 @@
         <p id="meetStatus" class="integration__status" role="status" aria-live="polite">
           Meet entegrasyonu kontrol ediliyor.
         </p>
+        <div id="meetJoinOptions" class="join-options join-options--disabled">
+          <label class="join-options__label" for="meetJoinToggle">
+            <input id="meetJoinToggle" type="checkbox" disabled aria-describedby="meetJoinDescription">
+            <span>Toplantıya katılırken de kilitle</span>
+          </label>
+          <p id="meetJoinDescription" class="integration__description">
+            Katılım algılandığında WhatsApp'ı erkenden kilitler. Her katılımda bir kez uygulanır.
+          </p>
+          <p id="meetJoinStatus" class="integration__status" role="status" aria-live="polite">
+            Google Meet otomatik koruması açıldığında kullanılabilir.
+          </p>
+          <button id="refreshJoinButton" class="button button--text" type="button" disabled>Durumu denetle</button>
+          <p id="joinCheckFeedback" class="integration__description" role="status" aria-live="polite"></p>
+        </div>
         <details id="meetDiagnostics" class="diagnostics">
           <summary>Test ölçümleri</summary>
           <p class="integration__description">
@@ -76,6 +90,7 @@
           <li>Yeni ve yenilenen WhatsApp sekmelerinde güvenli başlangıç</li>
           <li>Yanıtsız sekmeler için doğrulama uyarısı</li>
           <li>İsteğe bağlı Google Meet paylaşım algılama prototipi</li>
+          <li>Meet altında isteğe bağlı katılım kilidi</li>
         </ul>
       </section>
 

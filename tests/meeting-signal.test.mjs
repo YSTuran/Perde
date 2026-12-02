@@ -26,7 +26,8 @@ test("rejects malformed or foreign meeting signals", () => {
   assert.equal(isMeetingSignal({ ...validSignal, meetingUrl: "https://meet.google.com/private" }), true);
 });
 
-test("only request and started signals can apply the lock", () => {
+test("join, request and started signals can apply the lock; error/end cannot", () => {
+  assert.equal(shouldLockForMeetingSignal("meeting-joined"), true);
   assert.equal(shouldLockForMeetingSignal("capture-requested"), true);
   assert.equal(shouldLockForMeetingSignal("capture-started"), true);
   assert.equal(shouldLockForMeetingSignal("capture-error"), false);

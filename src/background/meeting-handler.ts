@@ -2,6 +2,7 @@ import { shouldLockForMeetingSignal } from "../shared/meeting-signal.js";
 import { isMeetIntegrationEnabled, recordMeetEvent } from "./meet-integration.js";
 import { deliverProtectionState } from "./lock-delivery.js";
 import { diagnosticsGeneration, recordMeetTiming } from "./meet-diagnostics.js";
+import { lockOnceForJoin, type JoinDocument } from "./meet-join-once.js";
 
 interface StateOperations {
   lock(): Promise<ProtectionState>;
@@ -9,11 +10,15 @@ interface StateOperations {
 }
 
 // Caller must authenticate sender and validate the signal before entering here.
-export async function handleMeetingSignal(signal: MeetingSignal, operations: StateOperations): Promise<RuntimeReply> {
+export async function handleMeetingSignal(
+  signal: MeetingSignal, operations: StateOperations, document?: JoinDocument,
+): Promise<RuntimeReply> {
   const started = performance.now();
   const receivedAt = Date.now();
   const generation = diagnosticsGeneration();
-  if (!(await isMeetIntegrationEnabled())) {
+  const isJoin = signal.type === "meeting-joined";
+  if (isJoin && !document) return { ok: false, error: "Katılım belgesi doğrulanamadı." };
+  if (!(await isMeetIntegrationEnabled(isJoin))) {
     return { ok: false, error: "Google Meet entegrasyonu kapalı veya izin kaldırılmış." };
   }
 
@@ -28,7 +33,10 @@ export async function handleMeetingSignal(signal: MeetingSignal, operations: Sta
     if (shouldLockForMeetingSignal(signal.type)) {
       const persistenceStart = performance.now();
       // Persist before delivery so new/restored documents also start locked.
-      const state = await operations.lock();
+      const state = isJoin && document
+        ? await lockOnceForJoin(document, signal.attemptId, () => operations.lock())
+        : await operations.lock();
+      if (!state) return { ok: true, state: await operations.readState() };
       timing.persistenceMs = performance.now() - persistenceStart;
       timing.persistedAt = Date.now();
       const delivery = await deliverProtectionState(state);

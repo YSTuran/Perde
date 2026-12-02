@@ -22,6 +22,7 @@ interface VerificationResult {
 }
 
 type MeetingSignalType =
+  | "meeting-joined"
   | "capture-requested"
   | "capture-started"
   | "capture-error"
@@ -66,12 +67,23 @@ interface MeetDiagnostics {
 
 interface MeetIntegrationStatus {
   enabled: boolean;
+  lockOnJoin: boolean;
+  joinDetection: {
+    joinedTabs: number; outsideTabs: number; unverifiedTabs: number;
+    unavailableTabs: number; unknownTabs: number; pendingTabs: number; failedTabs: number;
+  };
   permissionGranted: boolean;
   scriptsRegistered: boolean;
   openMeetTabs: number;
   readyMeetTabs: number;
   reloadRequired: boolean;
   lastEvent?: MeetLastEvent;
+}
+
+interface MeetJoinStatus {
+  version: 1;
+  presence: "joined" | "outside" | "unknown" | "disabled";
+  lock: "idle" | "pending" | "applied" | "unverified";
 }
 
 type RuntimeRequest =
@@ -82,6 +94,8 @@ type RuntimeRequest =
   | { kind: "GET_MEET_DIAGNOSTICS" }
   | { kind: "CLEAR_MEET_DIAGNOSTICS" }
   | { kind: "SET_MEET_INTEGRATION"; enabled: boolean }
+  | { kind: "SET_MEET_JOIN_LOCK"; enabled: boolean }
+  | { kind: "GET_MEET_JOIN_STATUS" }
   | { kind: "MEET_BRIDGE_READY" }
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
@@ -90,5 +104,6 @@ type RuntimeReply =
   | { ok: true; acknowledgement: StateAppliedReply }
   | { ok: true; meet: MeetIntegrationStatus }
   | { ok: true; diagnostics: MeetDiagnostics }
+  | { ok: true; joinStatus: MeetJoinStatus }
   | { ok: false; error: string };
 

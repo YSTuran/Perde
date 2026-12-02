@@ -1,6 +1,7 @@
 import { MEET_ORIGIN_PATTERN } from "../shared/meeting-signal.js";
 
 const ENABLED_STORAGE_KEY = "perde.integrations.meet.enabled";
+const JOIN_LOCK_KEY = "perde.integrations.meet.lockOnJoin";
 const READY_TABS_STORAGE_KEY = "perde.integrations.meet.readyTabs";
 const LAST_EVENT_STORAGE_KEY = "perde.integrations.meet.lastEvent";
 
@@ -10,7 +11,7 @@ const SCRIPT_DEFINITIONS: chrome.scripting.RegisteredContentScript[] = [
   {
     id: SCRIPT_IDS[0],
     matches: [MEET_ORIGIN_PATTERN],
-    js: ["integrations/meet-isolated.js"],
+    js: ["integrations/meet-isolated.js", "integrations/meet-join.js"],
     runAt: "document_start",
     persistAcrossSessions: true,
     world: "ISOLATED",
@@ -40,9 +41,24 @@ async function hasMeetPermission(): Promise<boolean> {
 
 // Keep the share-request path independent of UI status and diagnostic storage.
 // Do not cache permission grants: an old document may still send after revocation.
-export async function isMeetIntegrationEnabled(): Promise<boolean> {
-  const [enabled, permitted] = await Promise.all([readEnabledSetting(), hasMeetPermission()]);
-  return enabled && permitted;
+export async function isMeetIntegrationEnabled(requireJoinLock = false): Promise<boolean> {
+  const [enabled, permitted, joinEnabled] = await Promise.all([
+    readEnabledSetting(), hasMeetPermission(),
+    requireJoinLock ? readJoinLockSetting() : Promise.resolve(true),
+  ]);
+  return enabled && permitted && joinEnabled;
+}
+
+async function readJoinLockSetting(): Promise<boolean> {
+  return (await chrome.storage.local.get(JOIN_LOCK_KEY))[JOIN_LOCK_KEY] === true;
+}
+
+export async function setMeetJoinLockEnabled(enabled: boolean): Promise<MeetIntegrationStatus> {
+  if (enabled && !(await isMeetIntegrationEnabled())) {
+    throw new Error("Önce Google Meet otomatik korumasını açın.");
+  }
+  await chrome.storage.local.set({ [JOIN_LOCK_KEY]: enabled });
+  return getMeetIntegrationStatus();
 }
 
 async function getRegisteredScriptIds(): Promise<Set<string>> {
@@ -57,6 +73,9 @@ async function registerMeetScripts(): Promise<void> {
   if (missingScripts.length > 0) {
     await chrome.scripting.registerContentScripts(missingScripts);
   }
+  // Existing installations must also receive the additional join observer on reload.
+  const existing = SCRIPT_DEFINITIONS.filter((script) => registeredIds.has(script.id));
+  if (existing.length) await chrome.scripting.updateContentScripts(existing);
 }
 
 async function unregisterMeetScripts(): Promise<void> {
@@ -98,7 +117,7 @@ async function readLastEvent(): Promise<MeetLastEvent | undefined> {
 
   const event = candidate as Partial<MeetLastEvent>;
   if (
-    (event.type === "capture-requested" ||
+    (event.type === "meeting-joined" || event.type === "capture-requested" ||
       event.type === "capture-started" ||
       event.type === "capture-error" ||
       event.type === "capture-ended") &&
@@ -139,7 +158,7 @@ export function recordMeetEvent(type: MeetingSignalType, receivedAt = Date.now()
 }
 
 export async function getMeetIntegrationStatus(): Promise<MeetIntegrationStatus> {
-  const [enabledSetting, permissionGranted, registeredIds, openTabIds, readyTabIds, lastEvent] =
+  const [enabledSetting, permissionGranted, registeredIds, openTabIds, readyTabIds, lastEvent, lockOnJoin] =
     await Promise.all([
       readEnabledSetting(),
       hasMeetPermission(),
@@ -147,12 +166,17 @@ export async function getMeetIntegrationStatus(): Promise<MeetIntegrationStatus>
       getOpenMeetTabIds(),
       readReadyTabIds(),
       readLastEvent(),
+      readJoinLockSetting(),
     ]);
 
   const enabled = enabledSetting && permissionGranted;
   const readyMeetTabs = openTabIds.filter((tabId) => readyTabIds.has(tabId)).length;
   const status: MeetIntegrationStatus = {
     enabled,
+    lockOnJoin,
+    joinDetection: enabled && lockOnJoin ? await probeJoinDetection(openTabIds)
+      : { joinedTabs: 0, outsideTabs: 0, unverifiedTabs: 0,
+        unavailableTabs: 0, unknownTabs: 0, pendingTabs: 0, failedTabs: 0 },
     permissionGranted,
     scriptsRegistered: SCRIPT_IDS.every((id) => registeredIds.has(id)),
     openMeetTabs: openTabIds.length,
@@ -165,6 +189,35 @@ export async function getMeetIntegrationStatus(): Promise<MeetIntegrationStatus>
   }
 
   return status;
+}
+
+async function probeJoinDetection(tabIds: number[]): Promise<MeetIntegrationStatus["joinDetection"]> {
+  const results = await Promise.all(tabIds.map(async (tabId) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const reply: RuntimeReply = await Promise.race([
+        chrome.tabs.sendMessage(tabId, { kind: "GET_MEET_JOIN_STATUS" } satisfies RuntimeRequest, { frameId: 0 }),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("No observer")), 3000); }),
+      ]);
+      if (!reply?.ok || !("joinStatus" in reply) || reply.joinStatus.version !== 1) return "unavailable";
+      const { presence, lock } = reply.joinStatus;
+      if (presence === "outside") return "outside";
+      if (presence === "disabled") return "unavailable";
+      if (presence !== "joined") return "unknown";
+      if (lock === "applied") return "joined";
+      return lock === "pending" ? "pending" : "failed";
+    } catch { return "unavailable"; }
+    finally { clearTimeout(timer); }
+  }));
+  return {
+    joinedTabs: results.filter((result) => result === "joined").length,
+    outsideTabs: results.filter((result) => result === "outside").length,
+    unverifiedTabs: results.filter((result) => result !== "joined" && result !== "outside").length,
+    unavailableTabs: results.filter((result) => result === "unavailable").length,
+    unknownTabs: results.filter((result) => result === "unknown").length,
+    pendingTabs: results.filter((result) => result === "pending").length,
+    failedTabs: results.filter((result) => result === "failed").length,
+  };
 }
 
 export async function setMeetIntegrationEnabled(enabled: boolean): Promise<MeetIntegrationStatus> {

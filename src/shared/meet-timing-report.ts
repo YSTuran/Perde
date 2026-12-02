@@ -1,4 +1,5 @@
 const EVENT_LABELS: Record<MeetingSignalType, string> = {
+  "meeting-joined": "Toplantıya katılım",
   "capture-requested": "Paylaşım isteği",
   "capture-started": "Yakalama başladı",
   "capture-error": "İptal / hata",

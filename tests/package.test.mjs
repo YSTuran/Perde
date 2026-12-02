@@ -28,6 +28,9 @@ test("built manifest keeps Google Meet access optional", async () => {
   await assert.doesNotReject(
     readFile(new URL("../dist/integrations/meet-isolated.js", import.meta.url), "utf8"),
   );
+  await assert.doesNotReject(
+    readFile(new URL("../dist/integrations/meet-join.js", import.meta.url), "utf8"),
+  );
 });
 
 test("bootstrap CSS is fail-closed until an unlocked state is verified", async () => {

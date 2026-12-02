@@ -2,6 +2,7 @@ export const MEET_ORIGIN = "https://meet.google.com";
 export const MEET_ORIGIN_PATTERN = `${MEET_ORIGIN}/*`;
 
 const SIGNAL_TYPES: ReadonlySet<MeetingSignalType> = new Set([
+  "meeting-joined",
   "capture-requested",
   "capture-started",
   "capture-error",
@@ -30,7 +31,7 @@ export function isMeetingSignal(value: unknown): value is MeetingSignal {
 }
 
 export function shouldLockForMeetingSignal(type: MeetingSignalType): boolean {
-  return type === "capture-requested" || type === "capture-started";
+  return type === "meeting-joined" || type === "capture-requested" || type === "capture-started";
 }
 
 export function isMeetPageUrl(url: string | undefined): boolean {

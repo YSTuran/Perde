@@ -14,7 +14,7 @@ function sanitize(value: unknown): MeetTimingRecord | null {
   if (typeof value !== "object" || value === null) return null;
   const candidate = value as Partial<MeetTimingRecord>;
   if (typeof candidate.id !== "string" || !/^[a-f0-9-]{36}$/.test(candidate.id) ||
-    !["capture-requested", "capture-started", "capture-error", "capture-ended"].includes(candidate.type ?? "") ||
+    !["meeting-joined", "capture-requested", "capture-started", "capture-error", "capture-ended"].includes(candidate.type ?? "") ||
     !["verified", "partial", "no-tabs", "observed", "failed"].includes(candidate.outcome ?? "") ||
     ![candidate.receivedAt, candidate.sourceOccurredAt, candidate.authorizationMs].every(
       (entry) => typeof entry === "number" && Number.isFinite(entry) && entry >= 0,
