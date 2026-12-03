@@ -3,6 +3,8 @@ import { isMeetIntegrationEnabled, recordMeetEvent } from "./meet-integration.js
 import { deliverProtectionState } from "./lock-delivery.js";
 import { diagnosticsGeneration, recordMeetTiming } from "./meet-diagnostics.js";
 import { lockOnceForJoin, type JoinDocument } from "./meet-join-once.js";
+import { isZoomIntegrationEnabled, recordZoomEvent } from "./zoom-integration.js";
+import { diagnosticsGeneration as zoomGeneration, recordZoomTiming } from "./zoom-diagnostics.js";
 
 interface StateOperations {
   lock(): Promise<ProtectionState>;
@@ -15,11 +17,12 @@ export async function handleMeetingSignal(
 ): Promise<RuntimeReply> {
   const started = performance.now();
   const receivedAt = Date.now();
-  const generation = diagnosticsGeneration();
+  const zoom = signal.platform === "zoom";
+  const generation = zoom ? zoomGeneration() : diagnosticsGeneration();
   const isJoin = signal.type === "meeting-joined";
   if (isJoin && !document) return { ok: false, error: "Katılım belgesi doğrulanamadı." };
-  if (!(await isMeetIntegrationEnabled(isJoin))) {
-    return { ok: false, error: "Google Meet entegrasyonu kapalı veya izin kaldırılmış." };
+  if (!(await (zoom ? isZoomIntegrationEnabled(isJoin) : isMeetIntegrationEnabled(isJoin)))) {
+    return { ok: false, error: "Toplantı entegrasyonu kapalı veya izin kaldırılmış." };
   }
 
   const timing: MeetTimingRecord = {
@@ -28,13 +31,14 @@ export async function handleMeetingSignal(
     authorizationMs: performance.now() - started,
     outcome: "observed",
   };
+  if (zoom) timing.sourceFrame = document?.frameId ? "child" : "top";
 
   try {
     if (shouldLockForMeetingSignal(signal.type)) {
       const persistenceStart = performance.now();
       // Persist before delivery so new/restored documents also start locked.
       const state = isJoin && document
-        ? await lockOnceForJoin(document, signal.attemptId, () => operations.lock())
+        ? await lockOnceForJoin(document, signal.attemptId, () => operations.lock(), signal.platform)
         : await operations.lock();
       if (!state) return { ok: true, state: await operations.readState() };
       timing.persistenceMs = performance.now() - persistenceStart;
@@ -55,8 +59,8 @@ export async function handleMeetingSignal(
   } finally {
     // These writes run only AFTER lock delivery. Diagnostic failures cannot stop a lock.
     await Promise.allSettled([
-      recordMeetTiming(timing, generation),
-      recordMeetEvent(signal.type, receivedAt),
+      zoom ? recordZoomTiming(timing, generation) : recordMeetTiming(timing, generation),
+      zoom ? recordZoomEvent(signal.type, receivedAt) : recordMeetEvent(signal.type, receivedAt),
     ]);
   }
 }

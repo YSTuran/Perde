@@ -32,6 +32,7 @@ export function formatMeetTimingReport(records: MeetTimingRecord[]): string {
       `Sinyal → worker: ${approximateDelta(record.receivedAt, record.sourceOccurredAt)}`,
       `Yetki kontrolü: ${ms(record.authorizationMs)}`,
     ];
+    if (record.sourceFrame) lines.push(`Sinyal kaynağı: ${record.sourceFrame === "top" ? "ana belge" : "alt çerçeve"}`);
     if (record.totalTabs !== undefined) lines.push(`DOM onayı: ${record.verifiedTabs}/${record.totalTabs} sekme`);
     if (record.persistenceMs !== undefined) lines.push(`Kilit durumu kaydı: ${ms(record.persistenceMs)}`);
     if (record.deliveryMs !== undefined) lines.push(

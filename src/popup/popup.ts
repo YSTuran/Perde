@@ -1,4 +1,5 @@
 import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
+import { initZoomPanel } from "./zoom-panel.js";
 
 const statusBadge = getElement<HTMLSpanElement>("statusBadge");
 const summary = getElement<HTMLParagraphElement>("summary");
@@ -415,6 +416,7 @@ refreshJoinButton.addEventListener("click", () => {
 });
 
 void refreshMeetIntegration().then(() => refreshState());
+initZoomPanel(refreshState);
 
 meetDiagnostics.addEventListener("toggle", () => {
   if (meetDiagnostics.open) void refreshDiagnostics();

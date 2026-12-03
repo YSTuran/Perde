@@ -2,7 +2,7 @@
 
 Perde, WhatsApp Web icin gunluk gizlilik ve ekran paylasimi korumasi saglamayi hedefleyen bir Chrome Manifest V3 eklentisidir.
 
-Bu depo şu anda temel güvenlik iskeletini ve Google Meet fizibilite prototipini içerir:
+Bu depo şu anda temel güvenlik iskeletini, Google Meet ve Zoom Web fizibilite prototiplerini içerir:
 
 - Popup'tan manuel sunum kilidi
 - Yalnizca kilitleyen Chrome klavye kisayolu
@@ -15,10 +15,12 @@ Bu depo şu anda temel güvenlik iskeletini ve Google Meet fizibilite prototipin
 - Açık Meet sekmeleri için erken yükleme/yenileme doğrulaması
 - Paylaşım isteğinde sadeleştirilmiş kilit yolu ve oturumluk zamanlama ölçümleri
 - Google Meet altında varsayılan kapalı “Toplantıya katılırken de kilitle” seçeneği
+- Zoom Web için ayrı isteğe bağlı izin, paylaşım kilidi, katılım alt seçeneği ve test ölçümleri
 
-Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Zoom/Teams otomasyonu sonraki aşamalardır.
+Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web prototipi otomatik testlerden geçmiştir; gerçek Zoom toplantısındaki davranışı henüz doğrulanmamıştır. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Teams Web otomasyonu sonraki aşamalardır.
 
 Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
+Zoom Web kapsamı, izin gerekçesi ve canlı deneme adımları [`docs/zoom-feasibility.md`](docs/zoom-feasibility.md) dosyasındadır.
 
 ## Gereksinimler
 
@@ -63,7 +65,9 @@ npm test
 
 Bu sürüm yalnızca WhatsApp Web sayfasını kapatır. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.3.1` güncellemesinden sonra uzantıyı yeniden yükleyip hem WhatsApp hem Meet sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** alanı son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.4.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet ve Zoom Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** ve **Zoom Web → Zoom test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+
+**Zoom Web** varsayılan kapalıdır. Açıldığında yalnızca `zoom.us` ve alt alanları için isteğe bağlı izin istenir; Meet izni ve ayarları değişmez. İlk izin verildikten sonra önceden açık Zoom Web sekmesini yenileyin. Katılım alt seçeneği tanınan görüşmede bir kez kilitler; manuel açmadan sonra aynı katılım yeniden kilitlemez. Paylaşım isteği tekrar kilitler; iptal ve bitiş perdeyi açmaz. Bu otomasyon Zoom masaüstü uygulamasını kapsamaz.
 
 **Toplantıya katılırken de kilitle** yalnızca Google Meet otomatik koruması açıkken etkinleştirilebilir. Ana seçenek kapatılırsa alt tercih saklanır ve mevcut perde korunur. Katılım, TR/EN arayüzde görünür görüşmeden ayrılma ve görüşme araçları üzerinden algılanır; ana sayfa ve kamera hazırlığı katılım sayılmaz. Bilinmeyen arayüzlerde **Durumu denetle** katılımın doğrulanamadığını bildirir. Katılım kilidi her katılımda bir kez uygulanır; manuel açmadan sonra aynı katılımın arayüz değişiklikleri tekrar kilitlemez. Paylaşım isteği yine kilitler.
 

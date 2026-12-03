@@ -1,4 +1,5 @@
 type ProtectionMode = "unlocked" | "locked";
+type MeetingPlatform = "meet" | "zoom";
 
 interface ProtectionState {
   schemaVersion: 1;
@@ -30,7 +31,7 @@ type MeetingSignalType =
 
 interface MeetingSignal {
   version: 1;
-  platform: "meet";
+  platform: MeetingPlatform;
   type: MeetingSignalType;
   attemptId: string;
   occurredAt: number;
@@ -59,6 +60,7 @@ interface MeetTimingRecord {
   deliveryMs?: number;
   totalTabs?: number;
   verifiedTabs?: number;
+  sourceFrame?: "top" | "child";
 }
 
 interface MeetDiagnostics {
@@ -86,6 +88,13 @@ interface MeetJoinStatus {
   lock: "idle" | "pending" | "applied" | "unverified";
 }
 
+interface ZoomIntegrationStatus extends Omit<MeetIntegrationStatus, "openMeetTabs" | "readyMeetTabs"> {
+  openZoomTabs: number;
+  readyZoomTabs: number;
+  readyFrames: number;
+  childFrames: number;
+}
+
 type RuntimeRequest =
   | { kind: "GET_STATE" }
   | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode }
@@ -97,12 +106,23 @@ type RuntimeRequest =
   | { kind: "SET_MEET_JOIN_LOCK"; enabled: boolean }
   | { kind: "GET_MEET_JOIN_STATUS" }
   | { kind: "MEET_BRIDGE_READY" }
+  | { kind: "GET_ZOOM_INTEGRATION" }
+  | { kind: "SET_ZOOM_INTEGRATION"; enabled: boolean }
+  | { kind: "SET_ZOOM_JOIN_LOCK"; enabled: boolean }
+  | { kind: "GET_ZOOM_JOIN_STATUS" }
+  | { kind: "GET_ZOOM_BRIDGE_STATUS" }
+  | { kind: "ZOOM_BRIDGE_READY" }
+  | { kind: "GET_ZOOM_DIAGNOSTICS" }
+  | { kind: "CLEAR_ZOOM_DIAGNOSTICS" }
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
   | { ok: true; state: ProtectionState; verification?: VerificationResult }
   | { ok: true; acknowledgement: StateAppliedReply }
   | { ok: true; meet: MeetIntegrationStatus }
+  | { ok: true; zoom: ZoomIntegrationStatus }
+  | { ok: true; bridgeRegistered: true }
+  | { ok: true; bridgeStatus: { version: 1; ready: boolean } }
   | { ok: true; diagnostics: MeetDiagnostics }
   | { ok: true; joinStatus: MeetJoinStatus }
   | { ok: false; error: string };

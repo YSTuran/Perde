@@ -83,6 +83,37 @@
         </details>
       </section>
 
+      <section class="card integration" aria-labelledby="zoomTitle">
+        <div class="integration__heading">
+          <div><p class="eyebrow">FİZİBİLİTE</p><h2 id="zoomTitle">Zoom Web</h2></div>
+          <label class="switch" aria-label="Zoom Web otomatik kilitleme">
+            <input id="zoomToggle" type="checkbox" role="switch" disabled>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="integration__description">Tarayıcıdaki Zoom paylaşım isteğinde WhatsApp'ı kilitler. İptal ve bitiş perdeyi açmaz. Zoom masaüstü uygulamasını algılamaz.</p>
+        <p id="zoomStatus" class="integration__status" role="status" aria-live="polite">Zoom durumu okunuyor.</p>
+        <div id="zoomJoinOptions" class="join-options join-options--disabled">
+          <label class="join-options__label" for="zoomJoinToggle">
+            <input id="zoomJoinToggle" type="checkbox" disabled aria-describedby="zoomJoinDescription">
+            <span>Toplantıya katılırken de kilitle</span>
+          </label>
+          <p id="zoomJoinDescription" class="integration__description">Görüşme kontrolleri tanındığında bir kez kilitler. Katılım algılama deneyseldir.</p>
+          <p id="zoomJoinStatus" class="integration__status" role="status" aria-live="polite">Zoom otomatik koruması açıkken kullanılabilir.</p>
+        </div>
+        <button id="refreshZoomButton" class="button button--text" type="button">Durumu denetle</button>
+        <p id="zoomFeedback" class="integration__description" role="status" aria-live="polite"></p>
+        <details id="zoomDiagnostics" class="diagnostics">
+          <summary>Zoom test ölçümleri</summary>
+          <p class="integration__description">Son 30 Zoom olayı bu tarayıcı oturumunda tutulur. Toplantı bağlantısı, kişi bilgisi, görüntü veya ses kaydedilmez.</p>
+          <div class="diagnostics__actions">
+            <button id="refreshZoomTimingButton" class="button button--secondary" type="button">Yenile</button>
+            <button id="clearZoomTimingButton" class="button button--secondary" type="button">Temizle</button>
+          </div>
+          <pre id="zoomTimingReport" class="diagnostics__report" tabindex="0" aria-label="Zoom zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
+        </details>
+      </section>
+
       <section class="scope" aria-labelledby="scopeTitle">
         <h2 id="scopeTitle">Bu sürümde</h2>
         <ul>
@@ -91,6 +122,7 @@
           <li>Yanıtsız sekmeler için doğrulama uyarısı</li>
           <li>İsteğe bağlı Google Meet paylaşım algılama prototipi</li>
           <li>Meet altında isteğe bağlı katılım kilidi</li>
+          <li>Zoom Web için ayrı paylaşım ve katılım prototipi</li>
         </ul>
       </section>
 

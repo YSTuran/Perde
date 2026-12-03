@@ -17,7 +17,7 @@ export function isMeetingSignal(value: unknown): value is MeetingSignal {
   const candidate = value as Partial<MeetingSignal>;
   return (
     candidate.version === 1 &&
-    candidate.platform === "meet" &&
+    (candidate.platform === "meet" || candidate.platform === "zoom") &&
     typeof candidate.type === "string" &&
     SIGNAL_TYPES.has(candidate.type as MeetingSignalType) &&
     typeof candidate.attemptId === "string" &&

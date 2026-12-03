@@ -1,13 +1,16 @@
-export interface JoinDocument { tabId: number; documentId: string }
-const PREFIX = "perde.meet.joinOnce.";
+export interface JoinDocument { tabId: number; documentId: string; frameId?: number }
+function storageKey(tabId: number, platform: MeetingPlatform, frameId = 0): string {
+  return platform === "meet" ? `perde.meet.joinOnce.${tabId}` : `perde.zoom.joinOnce.${tabId}.${frameId}`;
+}
 let tail: Promise<void> = Promise.resolve();
 
 // Session storage survives worker suspension; neither URLs nor meeting codes are stored.
 export function lockOnceForJoin(
   document: JoinDocument, episodeId: string, lock: () => Promise<ProtectionState>,
+  platform: MeetingPlatform = "meet",
 ): Promise<ProtectionState | null> {
   const action = tail.then(async () => {
-    const key = `${PREFIX}${document.tabId}`;
+    const key = storageKey(document.tabId, platform, document.frameId);
     const value = (await chrome.storage.session.get(key))[key] as
       { documentId?: unknown; episodes?: unknown } | undefined;
     const episodes = value?.documentId === document.documentId && Array.isArray(value.episodes)
@@ -23,8 +26,8 @@ export function lockOnceForJoin(
   return action;
 }
 
-export function forgetJoinDocument(tabId: number): Promise<void> {
-  const clear = tail.then(() => chrome.storage.session.remove(`${PREFIX}${tabId}`));
+export function forgetJoinDocument(tabId: number, platform: MeetingPlatform = "meet", frameId = 0): Promise<void> {
+  const clear = tail.then(() => chrome.storage.session.remove(storageKey(tabId, platform, frameId)));
   tail = clear.catch(() => undefined);
   return clear;
 }

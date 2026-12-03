@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 // Run the built popup against its actual markup IDs; only the unrelated report
 // formatter is stubbed, so clicks exercise the real request/render lifecycle.
 const code = (await readFile(new URL("../dist/popup/popup.js", import.meta.url), "utf8"))
-  .replace(/^import .*meet-timing-report.js.*;\r?\n/m, "");
+  .replace(/^import .*;\r?\n/gm, "");
 const html = await readFile(new URL("../dist/popup/popup.html", import.meta.url), "utf8");
 const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
 const meet = () => ({
@@ -36,7 +36,7 @@ async function setup() {
     chrome: { runtime: { sendMessage: (message) => {
       requests.push(message.kind); return h.respond(message);
     } } },
-    Intl, Date, formatMeetTimingReport: () => "",
+    Intl, Date, formatMeetTimingReport: () => "", initZoomPanel: () => {},
     setTimeout: (fn) => { const id = ++serial; timers.set(id, fn); return id; },
     clearTimeout: (id) => timers.delete(id),
   });

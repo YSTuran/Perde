@@ -21,6 +21,10 @@ import { deliverProtectionState } from "./lock-delivery.js";
 import { handleMeetingSignal } from "./meeting-handler.js";
 import { getMeetDiagnostics, clearMeetDiagnostics } from "./meet-diagnostics.js";
 import { forgetJoinDocument } from "./meet-join-once.js";
+import { isTrustedZoomContentScript } from "../shared/zoom.js";
+import { getZoomIntegrationStatus, setZoomIntegrationEnabled, setZoomJoinLockEnabled,
+  reconcileZoomIntegration, markZoomBridgeReady, forgetZoomBridge, isZoomIntegrationEnabled } from "./zoom-integration.js";
+import { getZoomDiagnostics, clearZoomDiagnostics } from "./zoom-diagnostics.js";
 
 const STORAGE_KEY = "perde.protectionState";
 
@@ -89,6 +93,27 @@ async function handleRequest(
 
   const message = request as Partial<RuntimeRequest>;
 
+  if (message.kind === "GET_ZOOM_INTEGRATION" || message.kind === "SET_ZOOM_INTEGRATION" ||
+    message.kind === "SET_ZOOM_JOIN_LOCK" || message.kind === "GET_ZOOM_DIAGNOSTICS" || message.kind === "CLEAR_ZOOM_DIAGNOSTICS") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Zoom ayarları yalnızca eklenti arayüzünden yönetilebilir." };
+    if (message.kind === "GET_ZOOM_DIAGNOSTICS" || message.kind === "CLEAR_ZOOM_DIAGNOSTICS") {
+      if (message.kind === "CLEAR_ZOOM_DIAGNOSTICS") await clearZoomDiagnostics();
+      return { ok: true, diagnostics: await getZoomDiagnostics() };
+    }
+    if (message.kind === "GET_ZOOM_INTEGRATION") return { ok: true, zoom: await getZoomIntegrationStatus() };
+    if (!("enabled" in message) || typeof message.enabled !== "boolean") return { ok: false, error: "Geçersiz Zoom ayarı." };
+    return { ok: true, zoom: message.kind === "SET_ZOOM_INTEGRATION"
+      ? await setZoomIntegrationEnabled(message.enabled) : await setZoomJoinLockEnabled(message.enabled) };
+  }
+
+  if (message.kind === "ZOOM_BRIDGE_READY") {
+    if (!isTrustedZoomContentScript(sender) || !(await isZoomIntegrationEnabled())) {
+      return { ok: false, error: "Doğrulanmamış Zoom köprüsü." };
+    }
+    await markZoomBridgeReady({ tabId: sender.tab!.id!, frameId: sender.frameId!, documentId: sender.documentId! });
+    return { ok: true, bridgeRegistered: true };
+  }
+
   if (message.kind === "GET_STATE") {
     return { ok: true, state: await readState() };
   }
@@ -134,14 +159,14 @@ async function handleRequest(
   }
 
   if (message.kind === "MEETING_SIGNAL" && isMeetingSignal(message.signal)) {
-    if (!isTrustedMeetContentScript(sender)) {
+    if (!(message.signal.platform === "meet" ? isTrustedMeetContentScript(sender) : isTrustedZoomContentScript(sender, true))) {
       return { ok: false, error: "Doğrulanmamış toplantı sinyali." };
     }
 
     return handleMeetingSignal(message.signal, {
       lock: () => transitionTo("locked"), readState,
     }, sender.tab?.id !== undefined && sender.documentId
-      ? { tabId: sender.tab.id, documentId: sender.documentId } : undefined);
+      ? { tabId: sender.tab.id, documentId: sender.documentId, frameId: sender.frameId ?? 0 } : undefined);
   }
 
   if (
@@ -178,22 +203,28 @@ chrome.commands.onCommand.addListener((command) => {
 chrome.runtime.onInstalled.addListener(() => {
   void readState().then(persistState).catch(() => undefined);
   void reconcileMeetIntegration().catch(() => undefined);
+  void reconcileZoomIntegration().catch(() => undefined);
 });
 
 chrome.runtime.onStartup.addListener(() => {
   void reconcileMeetIntegration().catch(() => undefined);
+  void reconcileZoomIntegration().catch(() => undefined);
 });
 
 chrome.permissions.onRemoved.addListener((permissions) => {
+  // Recheck the exact optional grant, including partial/replaced host grants.
+  void reconcileZoomIntegration().catch(() => undefined);
   if (includesMeetOrigin(permissions.origins)) {
     void disableMeetAfterPermissionRemoval().catch(() => undefined);
   }
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  void forgetZoomBridge(tabId).catch(() => undefined);
   void forgetMeetBridge(tabId).catch(() => undefined);
   void forgetJoinDocument(tabId).catch(() => undefined);
 });
 
 void reconcileMeetIntegration().catch(() => undefined);
+void reconcileZoomIntegration().catch(() => undefined);
 
