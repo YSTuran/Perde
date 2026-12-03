@@ -2,7 +2,7 @@
   const MAIN_KEY = "perde.integrations.zoom.enabled";
   const JOIN_KEY = "perde.integrations.zoom.lockOnJoin";
   const LEAVE = ["leave", "leave meeting", "end", "end meeting", "end meeting for all",
-    "ayril", "cik", "toplantidan ayril", "toplantidan cik", "sonlandir", "toplantiyi sonlandir"];
+    "ayril", "cik", "toplantidan ayril", "toplantidan cik", "bitis", "sonlandir", "toplantiyi sonlandir"];
   const TOOLS = ["audio", "video", "mute", "unmute", "mute my audio", "unmute my audio",
     "start video", "stop video", "start my video", "stop my video", "ses", "sesi kapat", "sesi ac",
     "mikrofonu kapat", "mikrofonu ac", "videoyu baslat", "videoyu durdur"];

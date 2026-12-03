@@ -17,7 +17,7 @@ Bu depo şu anda temel güvenlik iskeletini, Google Meet ve Zoom Web fizibilite 
 - Google Meet altında varsayılan kapalı “Toplantıya katılırken de kilitle” seçeneği
 - Zoom Web için ayrı isteğe bağlı izin, paylaşım kilidi, katılım alt seçeneği ve test ölçümleri
 
-Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web prototipi otomatik testlerden geçmiştir; gerçek Zoom toplantısındaki davranışı henüz doğrulanmamıştır. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Teams Web otomasyonu sonraki aşamalardır.
+Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Teams Web otomasyonu sonraki aşamalardır.
 
 Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
 Zoom Web kapsamı, izin gerekçesi ve canlı deneme adımları [`docs/zoom-feasibility.md`](docs/zoom-feasibility.md) dosyasındadır.
@@ -65,7 +65,9 @@ npm test
 
 Bu sürüm yalnızca WhatsApp Web sayfasını kapatır. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.4.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet ve Zoom Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** ve **Zoom Web → Zoom test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.4.1` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet ve Zoom Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** ve **Zoom Web → Zoom test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+
+`0.4.1`, Zoom'un Türkçe arayüzünde kullanıcı tarafından bildirilen **Bitiş** düğmesini katılım algılayıcısına ekler. Bu metnin düğme açıklaması veya görünür metin olarak kullanılması test edilmiştir. 73 otomatik test geçmiştir. Kullanıcı düzeltme sonrası toplantıya girişte kilitlenmeyi tekrarlı olarak gözlemlemiştir; başarılı ve onaysız denemeler fizibilite notlarında ayrı tutulur.
 
 **Zoom Web** varsayılan kapalıdır. Açıldığında yalnızca `zoom.us` ve alt alanları için isteğe bağlı izin istenir; Meet izni ve ayarları değişmez. İlk izin verildikten sonra önceden açık Zoom Web sekmesini yenileyin. Katılım alt seçeneği tanınan görüşmede bir kez kilitler; manuel açmadan sonra aynı katılım yeniden kilitlemez. Paylaşım isteği tekrar kilitler; iptal ve bitiş perdeyi açmaz. Bu otomasyon Zoom masaüstü uygulamasını kapsamaz.
 

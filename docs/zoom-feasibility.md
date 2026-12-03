@@ -1,8 +1,8 @@
-# Zoom Web fizibilitesi — 0.4.0
+# Zoom Web fizibilitesi — 0.4.1
 
 ## Durum
 
-2 Aralık 2026: Zoom Web prototipi derlendi. Mevcut Meet ve kilit testleriyle birlikte 72 otomatik test geçti. Gerçek Zoom toplantısında paylaşım çağrısının kaynağı, katılım kontrolleri ve izleyiciye giden ilk kare henüz doğrulanmadı. Sentetik testler canlı kabul kanıtı değildir.
+2 Aralık 2026: 0.4.0 prototipi derlendi ve 72 otomatik test geçti. 3 Aralık'ta kullanıcı, Zoom alt çerçevesinden paylaşım sinyallerinin geldiğini gösteren kayıtları paylaştı. Katılım kontrolleri tanınmadığı için erken kilit çalışmadı; kullanıcının bildirdiği “Bitiş” düğmesi algılayıcıda eksikti. 0.4.1 bu metni tanır ve 73 otomatik testten geçmiştir. Düzeltme sonrasında üç canlı katılım sinyali kaydedildi; son ikisinde 1/1 WhatsApp DOM onayı geldi. İlkinde kullanıcı perdeyi gördüğünü bildirdi ancak DOM onayı alınamadı. İzleyicide ilk kare koruması henüz doğrulanmadı.
 
 ## Çalışma biçimi
 
@@ -35,7 +35,7 @@ Orijinal getDisplayMedia çağrısı worker yanıtını beklemez. Alıcı, argü
 
 ## İlk canlı deneme
 
-1. `chrome://extensions` üzerinden Perde'yi yeniden yükleyin; sürüm **0.4.0** olmalı. WhatsApp ve önceden açık Meet/Zoom sekmelerini yenileyin.
+1. `chrome://extensions` üzerinden Perde'yi yeniden yükleyin; sürüm **0.4.1** olmalı. WhatsApp ve önceden açık Meet/Zoom sekmelerini yenileyin.
 2. Popup'ta **Zoom Web** anahtarını açıp Zoom site iznini verin. İzin verildikten sonra açık Zoom Web sekmesini bir kez daha yenileyin. [Zoom Web App](https://app.zoom.us/wc) üzerinden tarayıcıda toplantıya katılın.
 3. Önce katılım alt seçeneğini kapalı tutun. WhatsApp kilidini manuel açın; **Zoom test ölçümleri → Temizle** yapıp popup'ı kapatın.
 4. Zoom'un kendi ekran paylaşım düğmesine basın. WhatsApp kilitlenmeli. Seçiciyi iptal ettiğinizde perde korunmalı. Ölçümlerde **Paylaşım isteği**, ardından **İptal / hata** beklenir.
@@ -52,16 +52,47 @@ Katılım tanınmazsa ekrandaki uyarıyı, arayüz dilini ve çıkış/ses/payla
 
 | Akış | Durum |
 |---|---|
-| Normal tarayıcı katılımı, paylaşım isteği | Canlı test bekliyor |
+| Paylaşım isteği ve çağrı kaynağı | Kullanıcı denemesinde alt çerçeveden üç istek, her birinde 1/1 DOM onayı |
 | Ev sahibi / katılımcı rolleri | Canlı test bekliyor |
 | Hazırlık ve bekleme odasında yanlış kilit olmaması | Canlı test bekliyor |
-| Katılımda önceden kilit ve manuel açmanın korunması | Canlı test bekliyor |
+| Katılımda önceden kilit | 0.4.1 sonrası üç katılım algılandı; ikisi 1/1 DOM onaylı, ilkinde perde gözlendi ancak onay alınamadı |
+| Zoom'da manuel açmadan sonra tekrar kilitlenmeme | Otomatik test geçti; canlı sonuç ayrıca bildirilmedi |
 | Sekme / pencere / tüm ekran paylaşımı | Canlı test bekliyor |
-| İptal, tarayıcıdan ve Zoom'dan durdurma | Canlı test bekliyor |
+| İptal, tarayıcıdan ve Zoom'dan durdurma | Paylaşılan iki iptal ve bir bitiş kaydında kilit değişmedi; tüm durdurma yolları ayrı doğrulanmadı |
 | Meet ile eşzamanlı kullanım | Canlı test bekliyor |
 | İzleyici kaydında ilk kare dahil sıfır sızıntı | Canlı test bekliyor |
 
 Test raporunda Chrome/OS sürümü, dil, rol, paylaşım kaynağı ve worker sıcak/soğuk durumu belirtilmelidir. İlk kare kabulünde sentetik WhatsApp içeriği ve ikinci cihaz kaydı kullanılır; desteklenecek her kaynak için en az üç tekrar ve kare kare inceleme gerekir. Sonuç alınmadan Zoom desteği doğrulanmış veya mağazaya hazır olarak ilan edilmez.
+
+## 3 Aralık 2026 — kullanıcı ölçümleri ve katılım düzeltmesi
+
+Kayıtlardaki üç paylaşım isteği de alt çerçeveden geldi. Saatler kayıtlardaki UTC saatidir; süreler sinyalin üretilmesinden sonrasını ölçer.
+
+| Paylaşım isteği (UTC) | Sinyal → worker | Sinyal → son DOM uygulaması | DOM onayı |
+|---|---|---|---|
+| 06:10:39.791 | yaklaşık 454 ms | yaklaşık 471 ms | 1/1 |
+| 06:26:20.101 | yaklaşık 327 ms | yaklaşık 339 ms | 1/1 |
+| 06:28:29.827 | yaklaşık 400 ms | yaklaşık 413 ms | 1/1 |
+
+06:28:34.731 UTC yakalama başlangıcında da 1/1 DOM onayı ve yaklaşık 58 ms sinyal → son DOM uygulaması ölçüldü. 06:10:54.452 ve 06:26:24.528 iptal/hata olaylarında, ayrıca 06:28:38.067 yakalama bitişinde kilit değişmedi.
+
+Kullanıcı, önceden kilit uygulanmadan açılan paylaşım seçicisinde WhatsApp'ın kısa süre göründüğünü bildirdi. Katılım alt seçeneği açıkken ise “görüşme kontrolleri tanınamadı” uyarısı aldı ve WhatsApp açık kaldı. Bildirilen çıkış kontrolü **Bitiş**, 0.4.0 eşleştirme listesinde bulunmuyordu.
+
+0.4.1'de bu karşılık eklendi. Testler aria-label, görünür metin ve title üzerinden eşleşmeyi, gizli/eksik kontrol kümelerinin katılım sayılmamasını ve aynı katılımda tekrar kilit gönderilmemesini kapsar. Ses ve paylaşım kontrollerinin test örnekleri sentetiktir; kullanıcı bu iki metni henüz ayrıca bildirmedi.
+
+### 0.4.1 sonrası katılım tekrarları
+
+Kullanıcı düzeltmeden sonra birkaç denemede düzgün çalıştığını gözlemlediğini bildirdi ve aşağıdaki katılım kayıtlarını paylaştı. Üçünün de sinyal kaynağı alt çerçeve, sinyal → worker süresi yaklaşık 1 ms idi. Saatler UTC'dir.
+
+| Katılım zamanı | DOM onayı | Sinyal → son DOM uygulaması | Sonuç |
+|---|---|---|---|
+| 06:42:44.083 | 0/1 | Ölçülemedi | Geçerli sekme onayı alınamadı; kullanıcı perdeyi gördüğünü ayrıca bildirdi |
+| 06:43:31.307 | 1/1 | yaklaşık 5 ms | Sorgulanan WhatsApp sekmesi DOM onayı verdi |
+| 06:44:18.274 | 1/1 | yaklaşık 4 ms | Sorgulanan WhatsApp sekmesi DOM onayı verdi |
+
+İlk denemede kilit durumu kaydedildi; yayın doğrulaması yaklaşık 2 ms içinde onaysız tamamlandı. Kodun normal yanıt bekleme sınırı 1500 ms olduğundan bu kayıt uzun bir zaman aşımına işaret etmiyor. Kullanıcının perdeyi görmesi ile worker'ın geçerli belge/revizyon yanıtı alması ayrı gözlemlerdir. Mevcut kayıt, mesaj kanalı hatası, kullanılamayan sekme veya geçersiz yanıt nedenlerini ayıramıyor; kesin neden belirlenmedi.
+
+“Bitiş” düzeltmesi kullanıcının denediği arayüzde katılım sinyalini üretmiş ve iki sonraki denemede perde uygulaması doğrulanmıştır. İlk 0/1 kaydı başarılı DOM onayı olarak sayılmaz. Bu sonuçlar tüm Zoom rollerini, paylaşım kaynaklarını veya izleyiciye ulaşan ilk kareyi doğrulamaz.
 
 ## Teknik dayanaklar
 
@@ -69,4 +100,4 @@ Test raporunda Chrome/OS sürümü, dil, rol, paylaşım kaynağı ve worker sı
 - [Zoom Web App mikrofon, kamera ve ekran paylaşımı izinleri](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0078476)
 - [Tarayıcıdan katılma bağlantısı](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0067293)
 
-Bu kaynaklar web uygulamasının kullanım akışını tarif eder. İçerik betiğimizin gerçek çağrı çerçevesine eriştiği ve kontrolleri tanıdığı canlı deneyle doğrulanacaktır.
+Bu kaynaklar web uygulamasının kullanım akışını tarif eder. Gerçek çağrı kaynağı ve düzeltme sonrası katılım sinyali kullanıcının denemesinde alt çerçeve olarak gözlenmiştir; doğrulanan kapsam yukarıdaki kayıtlarla sınırlıdır.

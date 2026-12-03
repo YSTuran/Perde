@@ -11,7 +11,7 @@ const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve();
 function button(label, options = {}) {
   return {
     textContent: options.text ?? "",
-    getAttribute: (name) => name === "aria-label" ? label : null,
+    getAttribute: (name) => name === "aria-label" ? label : name === "title" ? options.title ?? null : null,
     closest: () => options.hidden ? {} : null,
     getClientRects: () => options.noRect ? [] : [{}],
     style: { display: "block", visibility: "visible", opacity: "1", ...options.style },
@@ -86,6 +86,19 @@ test("Zoom participant/host and TR toolbar fixtures lock once per recognized par
   }
 });
 
+test("reported Turkish Bitiş control is recognized through aria-label, visible text or title", async () => {
+  for (const exit of [button("Bitiş"), button(null, { text: "Bitiş" }), button(null, { title: "Bitiş" })]) {
+    const controls = [exit, button("Ses"), button("Paylaş")];
+    const h = await setup({ buttons: controls });
+    assert.equal(h.events.length, 1);
+    assert.equal(h.events[0].signal.type, "meeting-joined");
+    assert.equal((await h.status()).lock, "applied");
+    await h.setControls(controls);
+    await h.status();
+    assert.equal(h.events.length, 1, "checking or redrawing must not undo a subsequent manual unlock");
+  }
+});
+
 test("Zoom app home, prejoin, waiting room and incomplete/hidden toolbars cannot claim participation", async () => {
   const home = await setup({ path: "/", buttons: guest() });
   assert.equal(home.events.length, 0);
@@ -95,6 +108,10 @@ test("Zoom app home, prejoin, waiting room and incomplete/hidden toolbars cannot
     [button("Leave"), button("Participants")], // Incomplete toolbar.
     [button("Leave", { hidden: true }), button("Audio"), button("Participants")],
     [button("Leave", { style: { opacity: "0" } }), button("Video"), button("Share")],
+    [button("Bitiş")],
+    [button("Bitiş"), button("Ses")],
+    [button("Bitiş"), button("Paylaş")],
+    [button("Bitiş", { hidden: true }), button("Ses"), button("Paylaş")],
   ]) {
     const h = await setup({ buttons: controls });
     assert.equal(h.events.length, 0);
