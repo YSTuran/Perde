@@ -1,6 +1,6 @@
 export interface JoinDocument { tabId: number; documentId: string; frameId?: number }
 function storageKey(tabId: number, platform: MeetingPlatform, frameId = 0): string {
-  return platform === "meet" ? `perde.meet.joinOnce.${tabId}` : `perde.zoom.joinOnce.${tabId}.${frameId}`;
+  return platform === "meet" ? `perde.meet.joinOnce.${tabId}` : `perde.${platform}.joinOnce.${tabId}.${frameId}`;
 }
 let tail: Promise<void> = Promise.resolve();
 

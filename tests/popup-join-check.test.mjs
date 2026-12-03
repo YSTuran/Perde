@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 
 // Run the built popup against its actual markup IDs; only the unrelated report
-// formatter is stubbed, so clicks exercise the real request/render lifecycle.
+// formatter and other platform panels are stubbed; clicks exercise the Meet lifecycle.
 const code = (await readFile(new URL("../dist/popup/popup.js", import.meta.url), "utf8"))
   .replace(/^import .*;\r?\n/gm, "");
 const html = await readFile(new URL("../dist/popup/popup.html", import.meta.url), "utf8");
@@ -36,7 +36,7 @@ async function setup() {
     chrome: { runtime: { sendMessage: (message) => {
       requests.push(message.kind); return h.respond(message);
     } } },
-    Intl, Date, formatMeetTimingReport: () => "", initZoomPanel: () => {},
+    Intl, Date, formatMeetTimingReport: () => "", initZoomPanel: () => {}, initTeamsPanel: () => {},
     setTimeout: (fn) => { const id = ++serial; timers.set(id, fn); return id; },
     clearTimeout: (id) => timers.delete(id),
   });

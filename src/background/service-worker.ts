@@ -25,6 +25,10 @@ import { isTrustedZoomContentScript } from "../shared/zoom.js";
 import { getZoomIntegrationStatus, setZoomIntegrationEnabled, setZoomJoinLockEnabled,
   reconcileZoomIntegration, markZoomBridgeReady, forgetZoomBridge, isZoomIntegrationEnabled } from "./zoom-integration.js";
 import { getZoomDiagnostics, clearZoomDiagnostics } from "./zoom-diagnostics.js";
+import { isTrustedTeamsContentScript } from "../shared/teams.js";
+import { getTeamsIntegrationStatus, setTeamsIntegrationEnabled, setTeamsJoinLockEnabled,
+  reconcileTeamsIntegration, markTeamsBridgeReady, forgetTeamsBridge, isTeamsIntegrationEnabled } from "./teams-integration.js";
+import { getTeamsDiagnostics, clearTeamsDiagnostics } from "./teams-diagnostics.js";
 
 const STORAGE_KEY = "perde.protectionState";
 
@@ -114,6 +118,27 @@ async function handleRequest(
     return { ok: true, bridgeRegistered: true };
   }
 
+  if (message.kind === "GET_TEAMS_INTEGRATION" || message.kind === "SET_TEAMS_INTEGRATION" ||
+    message.kind === "SET_TEAMS_JOIN_LOCK" || message.kind === "GET_TEAMS_DIAGNOSTICS" || message.kind === "CLEAR_TEAMS_DIAGNOSTICS") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Teams ayarları yalnızca eklenti arayüzünden yönetilebilir." };
+    if (message.kind === "GET_TEAMS_DIAGNOSTICS" || message.kind === "CLEAR_TEAMS_DIAGNOSTICS") {
+      if (message.kind === "CLEAR_TEAMS_DIAGNOSTICS") await clearTeamsDiagnostics();
+      return { ok: true, diagnostics: await getTeamsDiagnostics() };
+    }
+    if (message.kind === "GET_TEAMS_INTEGRATION") return { ok: true, teams: await getTeamsIntegrationStatus() };
+    if (!("enabled" in message) || typeof message.enabled !== "boolean") return { ok: false, error: "Geçersiz Teams ayarı." };
+    return { ok: true, teams: message.kind === "SET_TEAMS_INTEGRATION"
+      ? await setTeamsIntegrationEnabled(message.enabled) : await setTeamsJoinLockEnabled(message.enabled) };
+  }
+
+  if (message.kind === "TEAMS_BRIDGE_READY") {
+    if (!isTrustedTeamsContentScript(sender) || !(await isTeamsIntegrationEnabled())) {
+      return { ok: false, error: "Doğrulanmamış Teams köprüsü." };
+    }
+    await markTeamsBridgeReady({ tabId: sender.tab!.id!, frameId: sender.frameId!, documentId: sender.documentId! });
+    return { ok: true, bridgeRegistered: true };
+  }
+
   if (message.kind === "GET_STATE") {
     return { ok: true, state: await readState() };
   }
@@ -159,7 +184,10 @@ async function handleRequest(
   }
 
   if (message.kind === "MEETING_SIGNAL" && isMeetingSignal(message.signal)) {
-    if (!(message.signal.platform === "meet" ? isTrustedMeetContentScript(sender) : isTrustedZoomContentScript(sender, true))) {
+    const trusted = message.signal.platform === "meet" ? isTrustedMeetContentScript(sender)
+      : message.signal.platform === "zoom" ? isTrustedZoomContentScript(sender, true)
+      : isTrustedTeamsContentScript(sender);
+    if (!trusted) {
       return { ok: false, error: "Doğrulanmamış toplantı sinyali." };
     }
 
@@ -204,16 +232,19 @@ chrome.runtime.onInstalled.addListener(() => {
   void readState().then(persistState).catch(() => undefined);
   void reconcileMeetIntegration().catch(() => undefined);
   void reconcileZoomIntegration().catch(() => undefined);
+  void reconcileTeamsIntegration().catch(() => undefined);
 });
 
 chrome.runtime.onStartup.addListener(() => {
   void reconcileMeetIntegration().catch(() => undefined);
   void reconcileZoomIntegration().catch(() => undefined);
+  void reconcileTeamsIntegration().catch(() => undefined);
 });
 
 chrome.permissions.onRemoved.addListener((permissions) => {
   // Recheck the exact optional grant, including partial/replaced host grants.
   void reconcileZoomIntegration().catch(() => undefined);
+  void reconcileTeamsIntegration().catch(() => undefined);
   if (includesMeetOrigin(permissions.origins)) {
     void disableMeetAfterPermissionRemoval().catch(() => undefined);
   }
@@ -221,10 +252,12 @@ chrome.permissions.onRemoved.addListener((permissions) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   void forgetZoomBridge(tabId).catch(() => undefined);
+  void forgetTeamsBridge(tabId).catch(() => undefined);
   void forgetMeetBridge(tabId).catch(() => undefined);
   void forgetJoinDocument(tabId).catch(() => undefined);
 });
 
 void reconcileMeetIntegration().catch(() => undefined);
 void reconcileZoomIntegration().catch(() => undefined);
+void reconcileTeamsIntegration().catch(() => undefined);
 

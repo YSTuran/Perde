@@ -2,7 +2,7 @@
 
 Perde, WhatsApp Web icin gunluk gizlilik ve ekran paylasimi korumasi saglamayi hedefleyen bir Chrome Manifest V3 eklentisidir.
 
-Bu depo şu anda temel güvenlik iskeletini, Google Meet ve Zoom Web fizibilite prototiplerini içerir:
+Bu depo şu anda temel güvenlik iskeletini, Google Meet, Zoom Web ve Teams Web fizibilite prototiplerini içerir:
 
 - Popup'tan manuel sunum kilidi
 - Yalnizca kilitleyen Chrome klavye kisayolu
@@ -16,11 +16,13 @@ Bu depo şu anda temel güvenlik iskeletini, Google Meet ve Zoom Web fizibilite 
 - Paylaşım isteğinde sadeleştirilmiş kilit yolu ve oturumluk zamanlama ölçümleri
 - Google Meet altında varsayılan kapalı “Toplantıya katılırken de kilitle” seçeneği
 - Zoom Web için ayrı isteğe bağlı izin, paylaşım kilidi, katılım alt seçeneği ve test ölçümleri
+- Teams Web için bağımsız site izni, paylaşım/katılım kilidi ve ayrı test ölçümleri
 
-Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN, hareketsizlik ve Teams Web otomasyonu sonraki aşamalardır.
+Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Teams Web'in 3 Aralık'taki ilk canlı denemesinde ana belgeden bir katılım ve iki paylaşım döngüsü gözlenmiştir. Beş kilit olayının tamamında 1/1 DOM onayı alınmış, katılımda yaklaşık 7 ms ölçülmüş ve iki paylaşım bitişinde kilit değişmemiştir. Günlük maskeleme profilleri, onaylı mesaj görünümü, PIN ve hareketsizlik sonraki aşamalardır.
 
 Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
 Zoom Web kapsamı, izin gerekçesi ve canlı deneme adımları [`docs/zoom-feasibility.md`](docs/zoom-feasibility.md) dosyasındadır.
+Teams Web için aynı bilgiler [`docs/teams-feasibility.md`](docs/teams-feasibility.md) dosyasındadır.
 
 ## Gereksinimler
 
@@ -65,7 +67,9 @@ npm test
 
 Bu sürüm yalnızca WhatsApp Web sayfasını kapatır. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.4.1` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet ve Zoom Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri** ve **Zoom Web → Zoom test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.5.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+
+`0.5.0`, Teams Web prototipini ve kullanıcının bildirdiği **Ayrıl** düğmesini ekler. Derleme ve 97 otomatik test geçmiştir. İlk canlı denemede katılım ve iki paylaşım döngüsü DOM onayıyla gözlenmiştir; izleyici görüntüsü ve ilk kare koruması henüz doğrulanmamıştır. Teams anahtarı açıldığında yalnızca `teams.microsoft.com`, `teams.live.com` ve `teams.cloud.microsoft` için izin istenir. İlk izin sonrasında Teams sekmesini yenileyin. Katılım alt seçeneği aynı görüşmede bir kez kilitler; paylaşım isteği yeniden kilitler, ayrılma ve bitiş perdeyi açmaz. Teams masaüstü uygulaması kapsam dışındadır.
 
 `0.4.1`, Zoom'un Türkçe arayüzünde kullanıcı tarafından bildirilen **Bitiş** düğmesini katılım algılayıcısına ekler. Bu metnin düğme açıklaması veya görünür metin olarak kullanılması test edilmiştir. 73 otomatik test geçmiştir. Kullanıcı düzeltme sonrası toplantıya girişte kilitlenmeyi tekrarlı olarak gözlemlemiştir; başarılı ve onaysız denemeler fizibilite notlarında ayrı tutulur.
 

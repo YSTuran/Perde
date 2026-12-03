@@ -20,7 +20,8 @@ test("built manifest keeps Google Meet access optional", async () => {
 
   assert.ok(manifest.permissions.includes("scripting"));
   assert.ok(!manifest.host_permissions.includes("https://meet.google.com/*"));
-  assert.deepEqual(manifest.optional_host_permissions, ["https://meet.google.com/*", "https://*.zoom.us/*"]);
+  assert.deepEqual(manifest.optional_host_permissions, ["https://meet.google.com/*", "https://*.zoom.us/*",
+    "https://teams.microsoft.com/*", "https://teams.live.com/*", "https://teams.cloud.microsoft/*"]);
 
   await assert.doesNotReject(
     readFile(new URL("../dist/integrations/meet-main.js", import.meta.url), "utf8"),
@@ -53,6 +54,27 @@ test("Zoom remains optional and the installable package includes all Zoom script
   const html = await readFile(new URL("../dist/popup/popup.html", import.meta.url), "utf8");
   for (const id of ["zoomToggle", "zoomJoinToggle", "refreshZoomButton", "zoomTimingReport"])
     assert.ok(html.includes('id="' + id + '"'));
-  assert.equal(manifest.version, "0.4.1");
+  assert.equal(manifest.version, "0.5.0");
 });
 
+test("Teams stays optional and its scripts and unique popup controls ship in the installable package", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../dist/manifest.json", import.meta.url), "utf8"));
+  const expected = ["https://teams.microsoft.com/*", "https://teams.live.com/*", "https://teams.cloud.microsoft/*"];
+  for (const host of expected) assert.ok(manifest.optional_host_permissions.includes(host));
+  assert.deepEqual(manifest.host_permissions, ["https://web.whatsapp.com/*"]);
+  assert.ok(!JSON.stringify(manifest.content_scripts).includes("teams."));
+  for (const file of ["integrations/teams-main.js", "integrations/teams-isolated.js", "integrations/teams-join.js",
+    "background/teams-integration.js", "background/teams-diagnostics.js", "popup/teams-panel.js", "shared/teams.js"]) {
+    await assert.doesNotReject(readFile(new URL("../dist/" + file, import.meta.url), "utf8"));
+  }
+  const html = await readFile(new URL("../dist/popup/popup.html", import.meta.url), "utf8");
+  const ids = [...html.matchAll(/id="([^"]+)"/g)].map(([, id]) => id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ["teamsToggle", "teamsJoinToggle", "refreshTeamsButton", "teamsTimingReport"])
+    assert.ok(ids.includes(id));
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  const lock = JSON.parse(await readFile(new URL("../package-lock.json", import.meta.url), "utf8"));
+  assert.equal(manifest.version, pkg.version);
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[""].version, pkg.version);
+});

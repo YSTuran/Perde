@@ -1,5 +1,5 @@
 type ProtectionMode = "unlocked" | "locked";
-type MeetingPlatform = "meet" | "zoom";
+type MeetingPlatform = "meet" | "zoom" | "teams";
 
 interface ProtectionState {
   schemaVersion: 1;
@@ -95,6 +95,11 @@ interface ZoomIntegrationStatus extends Omit<MeetIntegrationStatus, "openMeetTab
   childFrames: number;
 }
 
+interface TeamsIntegrationStatus extends Omit<ZoomIntegrationStatus, "openZoomTabs" | "readyZoomTabs"> {
+  openTeamsTabs: number;
+  readyTeamsTabs: number;
+}
+
 type RuntimeRequest =
   | { kind: "GET_STATE" }
   | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode }
@@ -114,6 +119,14 @@ type RuntimeRequest =
   | { kind: "ZOOM_BRIDGE_READY" }
   | { kind: "GET_ZOOM_DIAGNOSTICS" }
   | { kind: "CLEAR_ZOOM_DIAGNOSTICS" }
+  | { kind: "GET_TEAMS_INTEGRATION" }
+  | { kind: "SET_TEAMS_INTEGRATION"; enabled: boolean }
+  | { kind: "SET_TEAMS_JOIN_LOCK"; enabled: boolean }
+  | { kind: "GET_TEAMS_JOIN_STATUS" }
+  | { kind: "GET_TEAMS_BRIDGE_STATUS" }
+  | { kind: "TEAMS_BRIDGE_READY" }
+  | { kind: "GET_TEAMS_DIAGNOSTICS" }
+  | { kind: "CLEAR_TEAMS_DIAGNOSTICS" }
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
@@ -121,6 +134,7 @@ type RuntimeReply =
   | { ok: true; acknowledgement: StateAppliedReply }
   | { ok: true; meet: MeetIntegrationStatus }
   | { ok: true; zoom: ZoomIntegrationStatus }
+  | { ok: true; teams: TeamsIntegrationStatus }
   | { ok: true; bridgeRegistered: true }
   | { ok: true; bridgeStatus: { version: 1; ready: boolean } }
   | { ok: true; diagnostics: MeetDiagnostics }

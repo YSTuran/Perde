@@ -5,6 +5,14 @@ import { diagnosticsGeneration, recordMeetTiming } from "./meet-diagnostics.js";
 import { lockOnceForJoin, type JoinDocument } from "./meet-join-once.js";
 import { isZoomIntegrationEnabled, recordZoomEvent } from "./zoom-integration.js";
 import { diagnosticsGeneration as zoomGeneration, recordZoomTiming } from "./zoom-diagnostics.js";
+import { isTeamsIntegrationEnabled, recordTeamsEvent } from "./teams-integration.js";
+import { diagnosticsGeneration as teamsGeneration, recordTeamsTiming } from "./teams-diagnostics.js";
+
+const integrations = {
+  meet: { enabled: isMeetIntegrationEnabled, generation: diagnosticsGeneration, timing: recordMeetTiming, event: recordMeetEvent },
+  zoom: { enabled: isZoomIntegrationEnabled, generation: zoomGeneration, timing: recordZoomTiming, event: recordZoomEvent },
+  teams: { enabled: isTeamsIntegrationEnabled, generation: teamsGeneration, timing: recordTeamsTiming, event: recordTeamsEvent },
+};
 
 interface StateOperations {
   lock(): Promise<ProtectionState>;
@@ -17,11 +25,11 @@ export async function handleMeetingSignal(
 ): Promise<RuntimeReply> {
   const started = performance.now();
   const receivedAt = Date.now();
-  const zoom = signal.platform === "zoom";
-  const generation = zoom ? zoomGeneration() : diagnosticsGeneration();
+  const integration = integrations[signal.platform];
+  const generation = integration.generation();
   const isJoin = signal.type === "meeting-joined";
   if (isJoin && !document) return { ok: false, error: "Katılım belgesi doğrulanamadı." };
-  if (!(await (zoom ? isZoomIntegrationEnabled(isJoin) : isMeetIntegrationEnabled(isJoin)))) {
+  if (!(await integration.enabled(isJoin))) {
     return { ok: false, error: "Toplantı entegrasyonu kapalı veya izin kaldırılmış." };
   }
 
@@ -31,7 +39,7 @@ export async function handleMeetingSignal(
     authorizationMs: performance.now() - started,
     outcome: "observed",
   };
-  if (zoom) timing.sourceFrame = document?.frameId ? "child" : "top";
+  if (signal.platform !== "meet") timing.sourceFrame = document?.frameId ? "child" : "top";
 
   try {
     if (shouldLockForMeetingSignal(signal.type)) {
@@ -59,8 +67,8 @@ export async function handleMeetingSignal(
   } finally {
     // These writes run only AFTER lock delivery. Diagnostic failures cannot stop a lock.
     await Promise.allSettled([
-      zoom ? recordZoomTiming(timing, generation) : recordMeetTiming(timing, generation),
-      zoom ? recordZoomEvent(signal.type, receivedAt) : recordMeetEvent(signal.type, receivedAt),
+      integration.timing(timing, generation),
+      integration.event(signal.type, receivedAt),
     ]);
   }
 }

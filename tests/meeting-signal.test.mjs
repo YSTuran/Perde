@@ -21,7 +21,8 @@ test("accepts a structurally valid Meet signal", () => {
 
 test("rejects malformed or foreign meeting signals", () => {
   assert.equal(isMeetingSignal({ ...validSignal, platform: "zoom" }), true);
-  assert.equal(isMeetingSignal({ ...validSignal, platform: "teams" }), false);
+  assert.equal(isMeetingSignal({ ...validSignal, platform: "teams" }), true);
+  assert.equal(isMeetingSignal({ ...validSignal, platform: "other" }), false);
   assert.equal(isMeetingSignal({ ...validSignal, attemptId: "short" }), false);
   assert.equal(isMeetingSignal({ ...validSignal, type: "unlock" }), false);
   assert.equal(isMeetingSignal({ ...validSignal, meetingUrl: "https://meet.google.com/private" }), true);
