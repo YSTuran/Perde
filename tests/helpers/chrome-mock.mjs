@@ -14,10 +14,12 @@ export function installChromeMock() {
     async remove(key) { calls.push(`${name}.remove`); delete values[key]; },
   });
   const chrome = {
+    alarms: { async create() {}, async clear() { return true; }, onAlarm: { addListener() {} } },
     storage: { local: area("local", local), session: area("session", session) },
     permissions: { async contains() { calls.push("permission"); return true; } },
     scripting: { async getRegisteredContentScripts() { throw new Error("UI query entered lock path"); } },
     tabs: {
+      onUpdated: { addListener() {} },
       async query(query) {
         calls.push("tabs.query");
         if (query.url !== "https://web.whatsapp.com/*") throw new Error("Unrelated tab query");

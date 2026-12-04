@@ -17,7 +17,6 @@ import {
   setMeetIntegrationEnabled,
   setMeetJoinLockEnabled,
 } from "./meet-integration.js";
-import { deliverProtectionState } from "./lock-delivery.js";
 import { handleMeetingSignal } from "./meeting-handler.js";
 import { getMeetDiagnostics, clearMeetDiagnostics } from "./meet-diagnostics.js";
 import { forgetJoinDocument } from "./meet-join-once.js";
@@ -29,6 +28,9 @@ import { isTrustedTeamsContentScript } from "../shared/teams.js";
 import { getTeamsIntegrationStatus, setTeamsIntegrationEnabled, setTeamsJoinLockEnabled,
   reconcileTeamsIntegration, markTeamsBridgeReady, forgetTeamsBridge, isTeamsIntegrationEnabled } from "./teams-integration.js";
 import { getTeamsDiagnostics, clearTeamsDiagnostics } from "./teams-diagnostics.js";
+
+import { PresentationController, PRESENTATION_ALARM } from "./presentation.js";
+import { isWhatsAppUrl } from "../shared/presentation.js";
 
 const STORAGE_KEY = "perde.protectionState";
 
@@ -44,10 +46,11 @@ async function persistState(state: ProtectionState): Promise<void> {
   await chrome.storage.local.set({ [STORAGE_KEY]: state });
 }
 
-function transitionTo(mode: ProtectionMode): Promise<ProtectionState> {
+function transitionTo(mode: ProtectionMode, force = false): Promise<ProtectionState> {
   const transition = transitionTail.then(async () => {
     const current = await readState();
-    const next = nextProtectionState(current, mode);
+    const next = force ? { ...current, mode, revision: current.revision + 1, updatedAt: Date.now() }
+      : nextProtectionState(current, mode);
 
     if (next !== current) {
       await persistState(next);
@@ -65,7 +68,7 @@ function transitionTo(mode: ProtectionMode): Promise<ProtectionState> {
 }
 
 async function broadcastState(state: ProtectionState): Promise<VerificationResult> {
-  return (await deliverProtectionState(state)).verification;
+  return (await presentation.deliver(state)).verification;
 }
 
 function isTrustedExtensionPage(sender: chrome.runtime.MessageSender): boolean {
@@ -85,6 +88,19 @@ function isTrustedMeetContentScript(sender: chrome.runtime.MessageSender): boole
     (sender.documentLifecycle === undefined || sender.documentLifecycle === "active") &&
     isMeetPageUrl(sender.url)
   );
+}
+
+const presentation = new PresentationController({ readState, transition: transitionTo });
+let protectionTail: Promise<void> = Promise.resolve();
+function serializeProtection<T>(action: () => Promise<T>): Promise<T> {
+  const next = protectionTail.then(action);
+  protectionTail = next.then(() => undefined, () => undefined);
+  return next;
+}
+function trustedWhatsApp(sender: chrome.runtime.MessageSender): boolean {
+  return sender.id === chrome.runtime.id && sender.tab?.id !== undefined && sender.frameId === 0 &&
+    isWhatsAppUrl(sender.url) && isWhatsAppUrl(sender.tab.url) &&
+    (sender.documentLifecycle === undefined || sender.documentLifecycle === "active");
 }
 
 async function handleRequest(
@@ -140,6 +156,47 @@ async function handleRequest(
   }
 
   if (message.kind === "GET_STATE") {
+    if (isTrustedExtensionPage(sender)) return serializeProtection(async () => {
+      const status = await presentation.status();
+      return { ok: true, state: await readState(), presentation: status };
+    });
+    return { ok: true, state: await readState() };
+  }
+
+  if (message.kind === "GET_PRESENTATION_STATUS" || message.kind === "GET_PRESENTATION_TARGETS" ||
+    message.kind === "READ_PRESENTATION_SELECTION" || message.kind === "PREVIEW_PRESENTATION" ||
+    message.kind === "APPROVE_PRESENTATION" || message.kind === "CLEAR_PRESENTATION") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Metin işlemleri yalnızca eklenti menüsünden yapılabilir." };
+    return serializeProtection(async (): Promise<RuntimeReply> => {
+      try {
+        switch (message.kind) {
+          case "GET_PRESENTATION_STATUS": return { ok: true, presentation: await presentation.status() };
+          case "GET_PRESENTATION_TARGETS": return { ok: true, targets: await presentation.targets() };
+          case "READ_PRESENTATION_SELECTION":
+          case "PREVIEW_PRESENTATION": {
+            if (!Number.isSafeInteger(message.tabId) || typeof message.documentToken !== "string")
+              return { ok: false, error: "Hedef sekme seçin." };
+            if (message.kind === "READ_PRESENTATION_SELECTION") return { ok: true,
+              selection: await presentation.selection(message.tabId!, message.documentToken), documentToken: message.documentToken };
+            return { ok: true, presentation: await presentation.preview(message.tabId!, message.documentToken, "text" in message ? message.text : undefined) };
+          }
+          case "APPROVE_PRESENTATION":
+            if (typeof message.previewId !== "string") return { ok: false, error: "Önce metni önizleyin." };
+            return { ok: true, ...await presentation.approve(message.previewId) };
+          case "CLEAR_PRESENTATION": {
+            const result = await presentation.clear();
+            return { ok: true, state: await readState(), presentation: await presentation.status(),
+              ...(result ? { verification: result.verification } : {}) };
+          }
+        }
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : "Metin işlemi tamamlanamadı." };
+      }
+      return { ok: false, error: "Geçersiz metin işlemi." };
+    });
+  }
+  if (message.kind === "PRESENTATION_DOCUMENT_CLOSED" && trustedWhatsApp(sender) && typeof message.documentToken === "string") {
+    await serializeProtection(() => presentation.documentClosed(sender.tab!.id!, message.documentToken!));
     return { ok: true, state: await readState() };
   }
 
@@ -191,10 +248,13 @@ async function handleRequest(
       return { ok: false, error: "Doğrulanmamış toplantı sinyali." };
     }
 
-    return handleMeetingSignal(message.signal, {
+    const signal = message.signal;
+    return serializeProtection(() => handleMeetingSignal(signal, {
       lock: () => transitionTo("locked"), readState,
+      beforeSignal: (event, doc) => presentation.onSignal(event, doc),
+      deliver: (state) => presentation.deliver(state),
     }, sender.tab?.id !== undefined && sender.documentId
-      ? { tabId: sender.tab.id, documentId: sender.documentId, frameId: sender.frameId ?? 0 } : undefined);
+      ? { tabId: sender.tab.id, documentId: sender.documentId, frameId: sender.frameId ?? 0 } : undefined));
   }
 
   if (
@@ -205,9 +265,13 @@ async function handleRequest(
       return { ok: false, error: "Kilidi yalnızca eklenti arayüzü açabilir." };
     }
 
-    const state = await transitionTo(message.mode);
-    const verification = await broadcastState(state);
-    return { ok: true, state, verification };
+    const mode = message.mode;
+    return serializeProtection(async () => {
+      await presentation.clear();
+      const state = await transitionTo(mode);
+      const verification = await broadcastState(state);
+      return { ok: true, state, verification, presentation: await presentation.status() };
+    });
   }
 
   return { ok: false, error: "Desteklenmeyen istek." };
@@ -225,7 +289,10 @@ chrome.commands.onCommand.addListener((command) => {
     return;
   }
 
-  void transitionTo("locked").then(broadcastState).catch(() => undefined);
+  void serializeProtection(async () => {
+    await presentation.clear();
+    return broadcastState(await transitionTo("locked"));
+  }).catch(() => undefined);
 });
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -251,6 +318,7 @@ chrome.permissions.onRemoved.addListener((permissions) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  void serializeProtection(() => presentation.tabChanged(tabId)).catch(() => undefined);
   void forgetZoomBridge(tabId).catch(() => undefined);
   void forgetTeamsBridge(tabId).catch(() => undefined);
   void forgetMeetBridge(tabId).catch(() => undefined);
@@ -261,3 +329,10 @@ void reconcileMeetIntegration().catch(() => undefined);
 void reconcileZoomIntegration().catch(() => undefined);
 void reconcileTeamsIntegration().catch(() => undefined);
 
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === "loading") void serializeProtection(() => presentation.tabChanged(tabId)).catch(() => undefined);
+});
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === PRESENTATION_ALARM) void serializeProtection(() => presentation.expire()).catch(() => undefined);
+});
+void serializeProtection(() => presentation.expire()).catch(() => undefined);

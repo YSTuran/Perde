@@ -14,6 +14,7 @@ interface StateAppliedReply {
   mode: ProtectionMode;
   documentToken: string;
   appliedAt: number;
+  approvedMessageId?: string | null;
 }
 
 interface VerificationResult {
@@ -100,10 +101,48 @@ interface TeamsIntegrationStatus extends Omit<ZoomIntegrationStatus, "openZoomTa
   readyTeamsTabs: number;
 }
 
+
+interface ApprovedMessage {
+  id: string;
+  text: string;
+  targetTabId: number;
+  documentToken: string;
+  expiresAt: number;
+}
+interface PresentationStatus {
+  phase: "empty" | "preview" | "showing";
+  captureBusy: boolean;
+  unverified?: boolean;
+  expiresAt?: number;
+  targetTabId?: number;
+  previewId?: string;
+}
+interface PresentationTarget {
+  tabId: number;
+  documentToken: string;
+  active: boolean;
+}
+interface PresentationDocument {
+  version: 1;
+  documentToken: string;
+  mode: ProtectionMode | "booting";
+  revision: number;
+  approvedMessageId: string | null;
+}
+
 type RuntimeRequest =
   | { kind: "GET_STATE" }
   | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode }
-  | { kind: "APPLY_STATE"; state: ProtectionState }
+  | { kind: "APPLY_STATE"; state: ProtectionState; approvedMessage?: ApprovedMessage }
+  | { kind: "GET_PRESENTATION_STATUS" }
+  | { kind: "GET_PRESENTATION_TARGETS" }
+  | { kind: "GET_PRESENTATION_DOCUMENT" }
+  | { kind: "READ_PRESENTATION_SELECTION"; tabId?: number; documentToken?: string }
+  | { kind: "PREVIEW_PRESENTATION"; tabId: number; documentToken: string; text: string }
+  | { kind: "APPROVE_PRESENTATION"; previewId: string }
+  | { kind: "CLEAR_PRESENTATION" }
+  | { kind: "PRESENTATION_DOCUMENT_CLOSED"; documentToken: string }
+  | { kind: "PRESENTATION_STATUS_CHANGED"; invalidateDraft?: boolean }
   | { kind: "GET_MEET_INTEGRATION" }
   | { kind: "GET_MEET_DIAGNOSTICS" }
   | { kind: "CLEAR_MEET_DIAGNOSTICS" }
@@ -130,7 +169,11 @@ type RuntimeRequest =
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
-  | { ok: true; state: ProtectionState; verification?: VerificationResult }
+  | { ok: true; state: ProtectionState; verification?: VerificationResult; presentation?: PresentationStatus }
+  | { ok: true; presentation: PresentationStatus }
+  | { ok: true; targets: PresentationTarget[] }
+  | { ok: true; presentationDocument: PresentationDocument }
+  | { ok: true; selection: string; documentToken: string }
   | { ok: true; acknowledgement: StateAppliedReply }
   | { ok: true; meet: MeetIntegrationStatus }
   | { ok: true; zoom: ZoomIntegrationStatus }

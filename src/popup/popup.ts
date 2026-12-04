@@ -1,6 +1,7 @@
 import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
 import { initZoomPanel } from "./zoom-panel.js";
 import { initTeamsPanel } from "./teams-panel.js";
+import { initPresentationPanel } from "./presentation-panel.js";
 
 const statusBadge = getElement<HTMLSpanElement>("statusBadge");
 const summary = getElement<HTMLParagraphElement>("summary");
@@ -24,6 +25,7 @@ const clearTimingButton = getElement<HTMLButtonElement>("clearTimingButton");
 const MEET_ORIGIN_PATTERN = "https://meet.google.com/*";
 
 let currentState: ProtectionState | null = null;
+let currentPresentation: PresentationStatus | undefined;
 let awaitingUnlockConfirmation = false;
 let currentMeetStatus: MeetIntegrationStatus | null = null;
 let meetBusy = false;
@@ -118,9 +120,10 @@ function render(result?: VerificationResult): void {
 
   if (locked) {
     statusBadge.className = "status";
-    statusBadge.textContent = "Kilitli";
+    statusBadge.textContent = currentPresentation?.phase === "showing" ? "Seçili metin gösteriliyor" : "Kilitli";
     summary.textContent = awaitingUnlockConfirmation
-      ? "Kilidi açmak WhatsApp içeriğini yeniden görünür yapar. Devam etmek istediğinizi onaylayın."
+      ? (currentPresentation?.captureBusy ? "Paylaşım algılandı. Kilidi açarsanız WhatsApp izleyiciye görünebilir. Onaylıyor musunuz?"
+        : "Kilidi açmak WhatsApp içeriğini yeniden görünür yapar. Devam etmek istediğinizi onaylayın.")
       : "Sunum perdesi açık. Yeni ve yenilenen WhatsApp Web sekmeleri de kapalı kalır.";
     unlockButton.textContent = awaitingUnlockConfirmation ? "Evet, kilidi aç" : "Kilidi aç";
   } else {
@@ -131,6 +134,12 @@ function render(result?: VerificationResult): void {
   }
 
   describeVerification(result);
+  if (currentPresentation?.unverified) {
+    statusBadge.className = "status status--warning";
+    statusBadge.textContent = "Koruma doğrulanamadı";
+    verification.hidden = false;
+    verification.textContent = "Metin kaldırma veya perde uygulaması tüm sekmelerde doğrulanamadı. WhatsApp sekmelerini kontrol edin.";
+  }
 }
 
 function isStateReply(value: unknown): value is Extract<RuntimeReply, { ok: true; state: ProtectionState }> {
@@ -361,6 +370,7 @@ async function setMode(mode: ProtectionMode): Promise<void> {
     }
 
     currentState = reply.state;
+    currentPresentation = reply.presentation;
     awaitingUnlockConfirmation = false;
     render(reply.verification);
   } catch {
@@ -377,6 +387,7 @@ async function refreshState(): Promise<boolean> {
     }
 
     currentState = reply.state;
+    currentPresentation = reply.presentation;
     render();
     return true;
   } catch {
@@ -419,6 +430,7 @@ refreshJoinButton.addEventListener("click", () => {
 void refreshMeetIntegration().then(() => refreshState());
 initZoomPanel(refreshState);
 initTeamsPanel(refreshState);
+initPresentationPanel(refreshState);
 
 meetDiagnostics.addEventListener("toggle", () => {
   if (meetDiagnostics.open) void refreshDiagnostics();

@@ -6,6 +6,15 @@
   let activeMode: ProtectionMode | "booting" = "booting";
   let overlayHost: HTMLDivElement | null = null;
   let bodyObserver: MutationObserver | null = null;
+  let quote: HTMLParagraphElement | null = null;
+  let titleNode: HTMLElement | null = null;
+  let descriptionNode: HTMLElement | null = null;
+  let currentMessageId: string | null = null;
+  let expiresAt = 0;
+  let blockedMessageRevision = -1;
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  const MAX_TEXT = 1000;
+  const MAX_LIFETIME = 5 * 60 * 1000;
 
   document.documentElement.dataset.perdeState = "booting";
 
@@ -44,7 +53,7 @@
     const shadow = host.attachShadow({ mode: "closed" });
     const panel = document.createElement("section");
     panel.setAttribute("aria-live", "assertive");
-    panel.style.cssText = "max-width:520px";
+    panel.style.cssText = "width:100%;max-width:720px;max-height:90vh;overflow:auto";
 
     const title = document.createElement("strong");
     title.textContent = "Sunum perdesi açık";
@@ -54,7 +63,12 @@
     description.textContent = "Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz.";
     description.style.cssText = "margin:10px 0 0;color:#d1e3d9;font-size:15px;line-height:1.55";
 
-    panel.append(title, description);
+    titleNode = title;
+    descriptionNode = description;
+    quote = document.createElement("p");
+    quote.setAttribute("tabindex", "0");
+    quote.style.cssText = "display:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;background:#fffcf6;color:#18322d;border-radius:14px;padding:24px;font-size:22px;line-height:1.6;margin:20px 0 0;max-height:65vh;overflow:auto";
+    panel.append(title, description, quote);
     shadow.append(panel);
     document.documentElement.append(host);
     overlayHost = host;
@@ -108,12 +122,47 @@
     );
   }
 
-  function applyState(state: ProtectionState): StateAppliedReply {
+  function clearQuote(blockReplay = true): void {
+    clearTimeout(expiryTimer); expiryTimer = undefined;
+    if (blockReplay) blockedMessageRevision = Math.max(blockedMessageRevision, appliedRevision);
+    currentMessageId = null; expiresAt = 0;
+    if (quote) { quote.textContent = ""; quote.style.display = "none"; }
+    if (titleNode) titleNode.textContent = "Sunum perdesi açık";
+    if (descriptionNode) descriptionNode.textContent = "Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz.";
+  }
+  function expireQuote(): void {
+    if (!currentMessageId) return;
+    if (Date.now() >= expiresAt) clearQuote();
+    else {
+      clearTimeout(expiryTimer);
+      expiryTimer = setTimeout(expireQuote, Math.max(1, expiresAt - Date.now()));
+    }
+  }
+  function displayQuote(value: unknown, state: ProtectionState): void {
+    if (typeof value !== "object" || !value || state.mode !== "locked") { clearQuote(); return; }
+    const message = value as Partial<ApprovedMessage>;
+    if (typeof message.id !== "string" || typeof message.text !== "string" ||
+      !message.text.trim() || message.text.length > MAX_TEXT || message.documentToken !== documentToken ||
+      typeof message.expiresAt !== "number" || !Number.isFinite(message.expiresAt) ||
+      message.expiresAt <= Date.now() || message.expiresAt > Date.now() + MAX_LIFETIME ||
+      state.revision <= blockedMessageRevision) { clearQuote(); return; }
+    clearTimeout(expiryTimer);
+    currentMessageId = message.id;
+    expiresAt = message.expiresAt;
+    if (quote) { quote.textContent = message.text; quote.style.display = "block"; }
+    if (titleNode) titleNode.textContent = "Onaylı mesaj";
+    if (descriptionNode) descriptionNode.textContent = "Diğer içerikler perde altında. Metin en geç 5 dakika içinde kaldırılır.";
+    expiryTimer = setTimeout(expireQuote, Math.max(0, expiresAt - Date.now()));
+  }
+  function acknowledgement(): StateAppliedReply {
+    expireQuote();
+    return { applied: true, revision: appliedRevision, mode: activeMode as ProtectionMode,
+      documentToken, appliedAt: lastAppliedAt, approvedMessageId: currentMessageId };
+  }
+
+  function applyState(state: ProtectionState, message?: ApprovedMessage): StateAppliedReply {
     if (state.revision < appliedRevision) {
-      return {
-        applied: true, revision: appliedRevision, mode: activeMode as ProtectionMode,
-        documentToken, appliedAt: lastAppliedAt,
-      };
+      return acknowledgement();
     }
 
     appliedRevision = state.revision;
@@ -126,13 +175,31 @@
     host.setAttribute("aria-hidden", String(!locked));
     setWhatsAppInteractionBlocked(locked);
     watchBodyLifecycle();
+    displayQuote(message, state);
 
     // DOM completion only, not a paint/compositor/receiver-frame confirmation.
     lastAppliedAt = Date.now();
-    return { applied: true, revision: state.revision, mode: state.mode, documentToken, appliedAt: lastAppliedAt };
+    return acknowledgement();
   }
 
-  chrome.runtime.onMessage.addListener((request: unknown, _sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((request: unknown, sender, sendResponse) => {
+    if (sender.id !== chrome.runtime.id) return false;
+    if (request && typeof request === "object" && "kind" in request) {
+      expireQuote();
+      if (request.kind === "GET_PRESENTATION_DOCUMENT") {
+        sendResponse({ ok: true, presentationDocument: { version: 1, documentToken, mode: activeMode,
+          revision: appliedRevision, approvedMessageId: currentMessageId } } satisfies RuntimeReply);
+        return false;
+      }
+      if (request.kind === "READ_PRESENTATION_SELECTION") {
+        const token = "documentToken" in request ? request.documentToken : undefined;
+        const selected = activeMode === "unlocked" && token === documentToken ? window.getSelection()?.toString() ?? "" : "";
+        sendResponse(selected.trim() && selected.length <= MAX_TEXT
+          ? { ok: true, selection: selected.trim(), documentToken }
+          : { ok: false, error: "Geçerli seçim yok. Kilitliyken metni elle yapıştırabilirsiniz." });
+        return false;
+      }
+    }
     if (
       typeof request === "object" &&
       request !== null &&
@@ -141,12 +208,27 @@
       "state" in request &&
       isIncomingState(request.state)
     ) {
-      sendResponse(applyState(request.state));
+      sendResponse(applyState(request.state, "approvedMessage" in request ? request.approvedMessage as ApprovedMessage : undefined));
       return false;
     }
 
     return false;
   });
+
+  window.addEventListener("pagehide", () => {
+    clearQuote();
+    void chrome.runtime.sendMessage({ kind: "PRESENTATION_DOCUMENT_CLOSED", documentToken } satisfies RuntimeRequest).catch(() => undefined);
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      clearQuote();
+      void chrome.runtime.sendMessage({ kind: "GET_STATE" } satisfies RuntimeRequest).then((reply: RuntimeReply) => {
+        if (reply.ok && "state" in reply && isIncomingState(reply.state)) applyState(reply.state);
+      }).catch(() => undefined);
+    }
+  });
+  document.addEventListener("visibilitychange", expireQuote);
+  window.addEventListener("focus", expireQuote);
 
   void chrome.runtime
     .sendMessage({ kind: "GET_STATE" } satisfies RuntimeRequest)

@@ -20,18 +20,20 @@ test("document acknowledges applied DOM state and rejects a delayed older unlock
   const root = new Element();
   const body = new Element();
   vm.runInNewContext(code, {
-    document: { documentElement: root, body, getElementById: () => null, createElement: () => new Element() },
+    clearTimeout, setTimeout,
+    window: { addEventListener() {} },
+    document: { addEventListener() {}, documentElement: root, body, getElementById: () => null, createElement: () => new Element() },
     HTMLDivElement: Element,
     MutationObserver: class { observe() {} },
     crypto,
     Date: { now: () => timestamp++ },
-    chrome: { runtime: { onMessage: { addListener: (handler) => { listener = handler; } },
+    chrome: { runtime: { id: "test-extension", onMessage: { addListener: (handler) => { listener = handler; } },
       sendMessage: () => new Promise(() => {}) } },
   });
   assert.equal(root.dataset.perdeState, "booting");
   function apply(mode, revision) {
     let reply;
-    listener({ kind: "APPLY_STATE", state: { schemaVersion: 1, mode, revision, updatedAt: 10 } }, {}, (value) => {
+    listener({ kind: "APPLY_STATE", state: { schemaVersion: 1, mode, revision, updatedAt: 10 } }, { id: "test-extension" }, (value) => {
       reply = value;
       assert.equal(root.dataset.perdeState, value.mode);
       if (value.mode === "locked") assert.equal(body.attributes.inert, "");

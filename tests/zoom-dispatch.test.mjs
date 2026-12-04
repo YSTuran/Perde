@@ -9,6 +9,7 @@ test("worker authenticates Zoom platform/frame and reserves settings/unlock for 
   let receiver;
   const scripts = new Map(), event = { addListener() {} };
   h.chrome.runtime = {
+    async sendMessage() {},
     id: "extension", getURL: (path) => "chrome-extension://extension/" + path,
     onMessage: { addListener(fn) { receiver = fn; } }, onInstalled: event, onStartup: event,
   };

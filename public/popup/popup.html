@@ -38,6 +38,36 @@
         </button>
       </section>
 
+      <section class="card integration presentation" aria-labelledby="approvedTitle">
+        <p class="eyebrow">SUNUM</p>
+        <h2 id="approvedTitle">Onaylı mesaj</h2>
+        <p id="presentationStatus" class="integration__status" role="status" aria-live="polite">Metin durumu okunuyor.</p>
+        <div id="presentationEditor">
+          <label class="field-label" for="presentationTarget">Gösterilecek WhatsApp sekmesi</label>
+          <select id="presentationTarget" disabled><option value="">Sekmeler okunuyor</option></select>
+          <button id="refreshPresentationTargets" class="button button--text" type="button" disabled>Sekme listesini yenile</button>
+          <button id="readPresentationSelection" class="button button--secondary" type="button" disabled>WhatsApp'ta seçili metni al</button>
+          <label class="field-label" for="presentationDraft">Metin</label>
+          <textarea id="presentationDraft" maxlength="1000" rows="4" placeholder="Seçili metni alın veya buraya yapıştırın." autocomplete="off" spellcheck="false" disabled></textarea>
+          <span id="presentationCount" class="character-count">0 / 1000</span>
+          <button id="previewPresentation" class="button button--primary" type="button" disabled>Önizle</button>
+        </div>
+        <div id="presentationPreview" hidden>
+          <p id="presentationPreviewTarget" class="integration__description"></p>
+          <p class="integration__description">Yalnızca aşağıdaki düz metin gösterilecek. Kişisel bilgileri kontrol edin.</p>
+          <p id="presentationPreviewText" class="message-preview" tabindex="0" aria-label="Gösterilecek metnin önizlemesi"></p>
+          <button id="approvePresentation" class="button button--primary" type="button" disabled>Onayla ve göster</button>
+          <button id="editPresentation" class="button button--text" type="button">Düzenle</button>
+        </div>
+        <button id="clearPresentation" class="button button--secondary" type="button" hidden>Metni kaldır</button>
+        <button id="checkPresentation" class="button button--text" type="button">Metin durumunu denetle</button>
+        <p id="presentationFeedback" class="integration__description" role="status" aria-live="polite"></p>
+        <p class="integration__description">Önizlemeyi paylaşım başlamadan önce hazırlayın. Popup tüm ekran paylaşımında görünebilir. Algılanmayan veya masaüstünden yapılan paylaşımları önce siz durdurun.</p>
+      </section>
+
+      <details class="settings-group">
+        <summary>Toplantı ayarları ve test ölçümleri</summary>
+
       <section class="card integration" aria-labelledby="meetTitle">
         <div class="integration__heading">
           <div>
@@ -145,10 +175,13 @@
         </details>
       </section>
 
+      </details>
+
       <section class="scope" aria-labelledby="scopeTitle">
         <h2 id="scopeTitle">Bu sürümde</h2>
         <ul>
           <li>Manuel düğme ve yalnızca kilitleyen kısayol</li>
+          <li>Hedef sekmede önizlenmiş ve onaylanmış metin gösterimi</li>
           <li>Yeni ve yenilenen WhatsApp sekmelerinde güvenli başlangıç</li>
           <li>Yanıtsız sekmeler için doğrulama uyarısı</li>
           <li>İsteğe bağlı Google Meet paylaşım algılama prototipi</li>

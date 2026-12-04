@@ -1,6 +1,6 @@
 import { shouldLockForMeetingSignal } from "../shared/meeting-signal.js";
 import { isMeetIntegrationEnabled, recordMeetEvent } from "./meet-integration.js";
-import { deliverProtectionState } from "./lock-delivery.js";
+import { deliverProtectionState, type LockDelivery } from "./lock-delivery.js";
 import { diagnosticsGeneration, recordMeetTiming } from "./meet-diagnostics.js";
 import { lockOnceForJoin, type JoinDocument } from "./meet-join-once.js";
 import { isZoomIntegrationEnabled, recordZoomEvent } from "./zoom-integration.js";
@@ -17,6 +17,8 @@ const integrations = {
 interface StateOperations {
   lock(): Promise<ProtectionState>;
   readState(): Promise<ProtectionState>;
+  beforeSignal?(signal: MeetingSignal, document?: JoinDocument): Promise<void>;
+  deliver?(state: ProtectionState): Promise<LockDelivery>;
 }
 
 // Caller must authenticate sender and validate the signal before entering here.
@@ -42,16 +44,20 @@ export async function handleMeetingSignal(
   if (signal.platform !== "meet") timing.sourceFrame = document?.frameId ? "child" : "top";
 
   try {
+    if (!isJoin) await operations.beforeSignal?.(signal, document);
     if (shouldLockForMeetingSignal(signal.type)) {
       const persistenceStart = performance.now();
       // Persist before delivery so new/restored documents also start locked.
       const state = isJoin && document
-        ? await lockOnceForJoin(document, signal.attemptId, () => operations.lock(), signal.platform)
+        ? await lockOnceForJoin(document, signal.attemptId, async () => {
+          await operations.beforeSignal?.(signal, document);
+          return operations.lock();
+        }, signal.platform)
         : await operations.lock();
       if (!state) return { ok: true, state: await operations.readState() };
       timing.persistenceMs = performance.now() - persistenceStart;
       timing.persistedAt = Date.now();
-      const delivery = await deliverProtectionState(state);
+      const delivery = await (operations.deliver ?? deliverProtectionState)(state);
       Object.assign(timing, delivery.timing);
       timing.totalTabs = delivery.verification.totalTabs;
       timing.verifiedTabs = delivery.verification.verifiedTabs;
