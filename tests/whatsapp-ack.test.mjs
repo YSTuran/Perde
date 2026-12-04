@@ -18,6 +18,7 @@ test("document acknowledges applied DOM state and rejects a delayed older unlock
     attachShadow() { return new Element(); }
   }
   const root = new Element();
+  root.dataset.perdeDailyReady = "true"; // Daily script is tested separately.
   const body = new Element();
   vm.runInNewContext(code, {
     clearTimeout, setTimeout,

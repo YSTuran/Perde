@@ -32,6 +32,8 @@ import { getTeamsDiagnostics, clearTeamsDiagnostics } from "./teams-diagnostics.
 import { PresentationController, PRESENTATION_ALARM } from "./presentation.js";
 import { isWhatsAppUrl } from "../shared/presentation.js";
 
+import { getDailyStatus, readDaily, setDailySettings } from "./daily.js";
+
 const STORAGE_KEY = "perde.protectionState";
 
 let transitionTail: Promise<void> = Promise.resolve();
@@ -153,6 +155,20 @@ async function handleRequest(
     }
     await markTeamsBridgeReady({ tabId: sender.tab!.id!, frameId: sender.frameId!, documentId: sender.documentId! });
     return { ok: true, bridgeRegistered: true };
+  }
+
+  if (message.kind === "GET_DAILY_SETTINGS") {
+    if (!isTrustedExtensionPage(sender) && !trustedWhatsApp(sender)) return { ok: false, error: "Geçersiz kaynak." };
+    return { ok: true, dailySettings: await readDaily() };
+  }
+  if (message.kind === "GET_DAILY_STATUS" || message.kind === "SET_DAILY_SETTINGS") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Günlük profil yalnızca eklenti menüsünden değiştirilebilir." };
+    try {
+      return { ok: true, daily: message.kind === "GET_DAILY_STATUS" ? await getDailyStatus()
+        : await setDailySettings("profile" in message ? message.profile : undefined, "masks" in message ? message.masks : undefined) };
+    } catch {
+      return { ok: false, error: "Günlük ayar doğrulanamadı. Kapalı veya desteklenen bir profil seçip tekrar deneyin." };
+    }
   }
 
   if (message.kind === "GET_STATE") {

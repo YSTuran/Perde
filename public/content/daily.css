@@ -1,0 +1,32 @@
+/* Daily settings are verified independently of the full presentation lock. */
+:root[data-perde-state="unlocked"]:not([data-perde-daily-ready="true"])::before,
+:root[data-perde-state="unlocked"][data-perde-daily-blocked="true"]::before {
+  content: "Günlük koruma doğrulanamadı. Perde menüsünden profili denetleyin veya kapatın.";
+  position: fixed !important; inset: 0 !important; z-index: 2147483646 !important;
+  display: grid !important; place-items: center !important;
+  background: #18322d !important; color: #fffcf6 !important;
+  padding: 32px !important; box-sizing: border-box !important;
+  font: 600 17px/1.5 system-ui, sans-serif !important; text-align: center !important;
+  pointer-events: auto !important;
+}
+:root[data-perde-state="unlocked"]:not([data-perde-daily-ready="true"]),
+:root[data-perde-state="unlocked"][data-perde-daily-blocked="true"] { overflow: hidden !important; }
+
+/* Static selectors cover replacements before the observer classifies them. */
+:root[data-perde-daily-names="true"] #pane-side :is([data-testid="cell-frame-title"], [data-testid="cell-frame-label"]),
+:root[data-perde-daily-previews="true"] #pane-side [data-testid="cell-frame-secondary"],
+:root[data-perde-daily-avatars="true"] #pane-side [data-testid="cell-frame-avatar"],
+:root[data-perde-daily-active="true"] #pane-side [data-perde-daily-mask] {
+  color: transparent !important; text-shadow: none !important;
+  background: #23463c !important; border-radius: 5px !important;
+  user-select: none !important; pointer-events: none !important;
+}
+:root[data-perde-daily-active="true"] #pane-side img[data-perde-daily-mask] { opacity: 0 !important; }
+:root[data-perde-daily-names="true"] #pane-side :is([data-testid="cell-frame-title"], [data-testid="cell-frame-label"]) *,
+:root[data-perde-daily-previews="true"] #pane-side [data-testid="cell-frame-secondary"] *,
+:root[data-perde-daily-avatars="true"] #pane-side [data-testid="cell-frame-avatar"] *,
+:root[data-perde-daily-active="true"] #pane-side [data-perde-daily-mask] * { visibility: hidden !important; }
+/* Unrecognized rows stay hidden, including any browser tooltip on the row. */
+:root[data-perde-daily-active="true"] #pane-side :is([role="row"], [role="listitem"], [data-testid^="list-item-"]):not([data-perde-daily-row="ready"]):not([data-perde-daily-row="ready"] *) {
+  visibility: hidden !important; pointer-events: none !important;
+}

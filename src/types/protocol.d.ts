@@ -130,8 +130,38 @@ interface PresentationDocument {
   approvedMessageId: string | null;
 }
 
+
+type DailyProfile = "off" | "shared" | "custom";
+interface DailyMasks { names: boolean; avatars: boolean; previews: boolean }
+interface DailySettings {
+  schemaVersion: 1;
+  revision: number;
+  profile: DailyProfile;
+  masks: DailyMasks; // Saved custom choices, including while another profile is active.
+}
+interface DailyDocumentStatus {
+  version: 1;
+  revision: number;
+  phase: "off" | "ready" | "partial" | "blocked" | "pending";
+  rows: number;
+  blockedRows: number;
+}
+interface DailyStatus {
+  settings: DailySettings;
+  totalTabs: number;
+  verifiedTabs: number;
+  partialTabs: number;
+  blockedTabs: number;
+  unavailableTabs: number;
+}
+
 type RuntimeRequest =
   | { kind: "GET_STATE" }
+  | { kind: "GET_DAILY_SETTINGS" }
+  | { kind: "GET_DAILY_STATUS" }
+  | { kind: "SET_DAILY_SETTINGS"; profile: DailyProfile; masks?: DailyMasks }
+  | { kind: "APPLY_DAILY_SETTINGS"; settings: DailySettings }
+  | { kind: "GET_DAILY_DOCUMENT" }
   | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode }
   | { kind: "APPLY_STATE"; state: ProtectionState; approvedMessage?: ApprovedMessage }
   | { kind: "GET_PRESENTATION_STATUS" }
@@ -169,6 +199,9 @@ type RuntimeRequest =
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
+  | { ok: true; daily: DailyStatus }
+  | { ok: true; dailySettings: DailySettings }
+  | { ok: true; dailyDocument: DailyDocumentStatus }
   | { ok: true; state: ProtectionState; verification?: VerificationResult; presentation?: PresentationStatus }
   | { ok: true; presentation: PresentationStatus }
   | { ok: true; targets: PresentationTarget[] }

@@ -36,7 +36,7 @@ async function setup() {
     chrome: { runtime: { sendMessage: (message) => {
       requests.push(message.kind); return h.respond(message);
     } } },
-    Intl, Date, formatMeetTimingReport: () => "", initZoomPanel: () => {}, initTeamsPanel: () => {}, initPresentationPanel: () => {},
+    Intl, Date, formatMeetTimingReport: () => "", initZoomPanel: () => {}, initTeamsPanel: () => {}, initPresentationPanel: () => {}, initDailyPanel: () => {}, dailyActive: () => false,
     setTimeout: (fn) => { const id = ++serial; timers.set(id, fn); return id; },
     clearTimeout: (id) => timers.delete(id),
   });

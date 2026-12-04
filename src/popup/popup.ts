@@ -2,6 +2,8 @@ import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
 import { initZoomPanel } from "./zoom-panel.js";
 import { initTeamsPanel } from "./teams-panel.js";
 import { initPresentationPanel } from "./presentation-panel.js";
+import { initDailyPanel } from "./daily-panel.js";
+import { dailyActive } from "../shared/daily.js";
 
 const statusBadge = getElement<HTMLSpanElement>("statusBadge");
 const summary = getElement<HTMLParagraphElement>("summary");
@@ -24,6 +26,7 @@ const clearTimingButton = getElement<HTMLButtonElement>("clearTimingButton");
 
 const MEET_ORIGIN_PATTERN = "https://meet.google.com/*";
 
+let currentDaily: DailyStatus | null = null;
 let currentState: ProtectionState | null = null;
 let currentPresentation: PresentationStatus | undefined;
 let awaitingUnlockConfirmation = false;
@@ -127,9 +130,13 @@ function render(result?: VerificationResult): void {
       : "Sunum perdesi açık. Yeni ve yenilenen WhatsApp Web sekmeleri de kapalı kalır.";
     unlockButton.textContent = awaitingUnlockConfirmation ? "Evet, kilidi aç" : "Kilidi aç";
   } else {
-    statusBadge.className = "status status--off";
-    statusBadge.textContent = "Koruma kapalı";
-    summary.textContent = "Sunumdan önce tüm WhatsApp Web sekmelerini opak perdeyle kapatın.";
+    const active = currentDaily && dailyActive(currentDaily.settings);
+    const uncertain = !currentDaily || currentDaily.unavailableTabs > 0 || currentDaily.blockedTabs > 0 || currentDaily.partialTabs > 0;
+    statusBadge.className = uncertain ? "status status--warning" : active ? "status" : "status status--off";
+    statusBadge.textContent = uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";
+    summary.textContent = active
+      ? "Günlük profil yalnızca sohbet listesini kapsar. Ekran paylaşmadan önce sunum kilidini kullanın."
+      : "Sunumdan önce tüm WhatsApp Web sekmelerini opak perdeyle kapatın.";
     lockButton.disabled = false;
   }
 
@@ -431,6 +438,11 @@ void refreshMeetIntegration().then(() => refreshState());
 initZoomPanel(refreshState);
 initTeamsPanel(refreshState);
 initPresentationPanel(refreshState);
+initDailyPanel((value) => {
+  currentDaily = value;
+  // A daily response must not erase a failed full-curtain acknowledgement.
+  if (currentState?.mode === "unlocked") render();
+});
 
 meetDiagnostics.addEventListener("toggle", () => {
   if (meetDiagnostics.open) void refreshDiagnostics();

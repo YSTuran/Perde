@@ -17,6 +17,7 @@ function setup() {
     set innerHTML(_) { throw new Error("HTML insertion forbidden"); }
   }
   const root = new Element("root"), body = new Element("body");
+  root.dataset.perdeDailyReady = "true"; // Verified daily bootstrap.
   const chrome = { runtime: { id: "extension", onMessage: { addListener(fn) { receive = fn; } },
     sendMessage(message) { sent.push(message); return new Promise(() => {}); } } };
   vm.runInNewContext(source, { crypto, chrome, HTMLDivElement: Element, Date: { now: () => now },

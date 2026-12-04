@@ -2,7 +2,7 @@
 
 Perde, WhatsApp Web icin gunluk gizlilik ve ekran paylasimi korumasi saglamayi hedefleyen bir Chrome Manifest V3 eklentisidir.
 
-Bu depo şu anda temel güvenlik iskeletini, Google Meet, Zoom Web ve Teams Web fizibilite prototiplerini içerir:
+Bu depo temel güvenlik iskeletini, Google Meet/Zoom Web/Teams Web fizibilitelerini, onaylı mesajı ve sohbet listesi için günlük gizlilik prototipini içerir:
 
 - Popup'tan manuel sunum kilidi
 - Yalnizca kilitleyen Chrome klavye kisayolu
@@ -19,13 +19,17 @@ Bu depo şu anda temel güvenlik iskeletini, Google Meet, Zoom Web ve Teams Web 
 - Teams Web için bağımsız site izni, paylaşım/katılım kilidi ve ayrı test ölçümleri
 - Seçili veya elle girilmiş düz metni önizleyip yalnızca hedef WhatsApp belgesinde gösterme
 - Onaylı metin için 5 dakikalık süre, paylaşım bitişi ve belge yenilenmesinde boş perdeye dönüş
+- Kapalı, Ortak alan ve Özel günlük profilleri; sohbet listesindeki isim, avatar ve son mesaj maskeleri
+- Tanınmayan satırlar/liste ve yanıtsız sekmeler için açık uyarı ve günlük profili kapatarak kurtarma
 
-Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Teams Web'in 3 Aralık'taki ilk canlı denemesinde ana belgeden bir katılım ve iki paylaşım döngüsü gözlenmiştir. Beş kilit olayının tamamında 1/1 DOM onayı alınmış, katılımda yaklaşık 7 ms ölçülmüş ve iki paylaşım bitişinde kilit değişmemiştir. Onaylı mesaj görünümü 0.6.0'da eklendi; gerçek WhatsApp/toplantı kabulü bekliyor. Günlük maskeleme profilleri, PIN ve hareketsizlik sonraki aşamalardır.
+Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Teams Web'in 3 Aralık'taki ilk canlı denemesinde ana belgeden bir katılım ve iki paylaşım döngüsü gözlenmiştir. Beş kilit olayının tamamında 1/1 DOM onayı alınmış, katılımda yaklaşık 7 ms ölçülmüş ve iki paylaşım bitişinde kilit değişmemiştir. Onaylı mesaj görünümü 0.6.0'da eklendi; kullanıcı 4 Aralık'ta paylaşımda görünmesini ve bitişte boş perdeye dönmesini gözledi. Diğer canlı kabul maddeleri ayrıca doğrulanmalıdır. 0.7.0 günlük profillerin sohbet listesi aşamasını ekler; gerçek WhatsApp kabulü bekliyor. Açık konuşma/medya/arama maskeleri, Yoğun gizlilik, PIN ve hareketsizlik sonraki aşamalardır.
 
 Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
 Zoom Web kapsamı, izin gerekçesi ve canlı deneme adımları [`docs/zoom-feasibility.md`](docs/zoom-feasibility.md) dosyasındadır.
 Teams Web için aynı bilgiler [`docs/teams-feasibility.md`](docs/teams-feasibility.md) dosyasındadır.
 Onaylı metin kullanımı, saklama ve yeni izin gerekçesi, sınırlar ve canlı test adımları [`docs/approved-message.md`](docs/approved-message.md) dosyasındadır.
+
+Günlük profil kapsamı, DOM uyumluluğu, kurtarma ve canlı test adımları [`docs/daily-privacy.md`](docs/daily-privacy.md) dosyasındadır.
 
 ## Gereksinimler
 
@@ -68,11 +72,13 @@ npm test
 
 ## Guvenlik siniri
 
-Bu sürüm yalnızca WhatsApp Web sayfasını kapatır. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
+Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sadece sohbet listesinin desteklenen alanlarını maskeler; açık konuşmayı korumaz. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.6.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.7.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
 
-`0.6.0`, **Onaylı mesaj** panelini ekler. Toplantıya katıldıktan sonra, paylaşımı başlatmadan önce hedef WhatsApp sekmesini seçin; seçili metni alın veya elle yapıştırın, **Önizle → Onayla ve göster** adımlarını tamamlayın. Metin yalnızca hedef belgede görünür, en geç 5 dakikada temizlenir. İlk paylaşım girişimi metni korur; yeni girişim veya algılanmış bitiş boş perdeye döner. Metin kalıcı depolamaya ve loglara yazılmaz. Yeni `alarms` izni süre sonunda temizleme içindir. Toplantı ayarları ve ölçümleri açılabilir bölümde bulunur. 114 otomatik test ve sentetik Chrome arayüz denemesi geçti; canlı kabul bekliyor.
+`0.7.0`, **Günlük gizlilik** panelini ekler. Varsayılan Kapalı'dır. Ortak alan üç sohbet listesi maskesini açar; Özel bunları ayrı ayrı yönetir. Yoğun gizlilik henüz pasiftir. Profil tercihleri sunum kilidinden bağımsız saklanır; kilit açılınca günlük profil devam eder. Yeni izin yoktur. 123 otomatik test ve 22 sentetik Chrome kontrolü geçti; günlük maskelerin gerçek WhatsApp kabulü bekliyor. Tarayıcı kontrolü için Node.js 22+ ile `node tests/daily.browser.mjs` çalıştırılabilir.
+
+`0.6.0`, **Onaylı mesaj** panelini ekler. Toplantıya katıldıktan sonra, paylaşımı başlatmadan önce hedef WhatsApp sekmesini seçin; seçili metni alın veya elle yapıştırın, **Önizle → Onayla ve göster** adımlarını tamamlayın. Metin yalnızca hedef belgede görünür, en geç 5 dakikada temizlenir. İlk paylaşım girişimi metni korur; yeni girişim veya algılanmış bitiş boş perdeye döner. Metin kalıcı depolamaya ve loglara yazılmaz. Yeni `alarms` izni süre sonunda temizleme içindir. Toplantı ayarları ve ölçümleri açılabilir bölümde bulunur. 114 otomatik test ve sentetik Chrome arayüz denemesi geçti. Kullanıcı 4 Aralık'ta metnin paylaşımda görünmesini ve bitişte boş perdeye dönüşünü gözledi; diğer kabul maddeleri bekliyor.
 
 `0.5.0`, Teams Web prototipini ve kullanıcının bildirdiği **Ayrıl** düğmesini ekler. Derleme ve 97 otomatik test geçmiştir. İlk canlı denemede katılım ve iki paylaşım döngüsü DOM onayıyla gözlenmiştir; izleyici görüntüsü ve ilk kare koruması henüz doğrulanmamıştır. Teams anahtarı açıldığında yalnızca `teams.microsoft.com`, `teams.live.com` ve `teams.cloud.microsoft` için izin istenir. İlk izin sonrasında Teams sekmesini yenileyin. Katılım alt seçeneği aynı görüşmede bir kez kilitler; paylaşım isteği yeniden kilitler, ayrılma ve bitiş perdeyi açmaz. Teams masaüstü uygulaması kapsam dışındadır.
 

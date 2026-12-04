@@ -38,6 +38,29 @@
         </button>
       </section>
 
+      <section class="card integration daily" aria-labelledby="dailyTitle">
+        <p class="eyebrow">GÜNLÜK GİZLİLİK · İLK AŞAMA</p>
+        <h2 id="dailyTitle">Sohbet listesi</h2>
+        <p class="integration__description">İsimleri, profil fotoğraflarını ve son mesaj önizlemelerini maskeler. Açık konuşmayı, arama sonuçlarını ve medyayı kapsamaz.</p>
+        <label class="field-label" for="dailyProfile">Gizlilik profili</label>
+        <select id="dailyProfile" aria-describedby="dailyScope" disabled>
+          <option value="off">Kapalı</option>
+          <option value="shared">Ortak alan — sohbet listesi</option>
+          <option value="custom">Özel — sohbet listesi</option>
+          <option value="intensive" disabled>Yoğun gizlilik — henüz hazır değil</option>
+        </select>
+        <fieldset class="daily-masks">
+          <legend>Sohbet listesinde gizle</legend>
+          <label><input id="dailyNames" type="checkbox" disabled> Kişi ve grup isimleri</label>
+          <label><input id="dailyAvatars" type="checkbox" disabled> Profil fotoğrafları</label>
+          <label><input id="dailyPreviews" type="checkbox" disabled> Son mesaj önizlemeleri</label>
+        </fieldset>
+        <p id="dailyScope" class="integration__description">Bir maskeyi değiştirmek Özel profili seçer. Sunum kilidi bu profilden bağımsız olarak tüm sayfayı kapatır. Yoğun gizlilik, diğer alanlar tamamlandığında açılacak.</p>
+        <p id="dailyStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
+        <button id="checkDaily" class="button button--text" type="button" disabled>Günlük durumu denetle</button>
+        <button id="disableDaily" class="button button--text" type="button" disabled>Günlük profili kapat</button>
+      </section>
+
       <section class="card integration presentation" aria-labelledby="approvedTitle">
         <p class="eyebrow">SUNUM</p>
         <h2 id="approvedTitle">Onaylı mesaj</h2>

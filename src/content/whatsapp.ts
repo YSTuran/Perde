@@ -93,18 +93,21 @@
     }
   }
 
+  function dailyBlocked(): boolean {
+    return document.documentElement.dataset.perdeDailyReady !== "true" ||
+      document.documentElement.dataset.perdeDailyBlocked === "true";
+  }
   function watchBodyLifecycle(): void {
     if (bodyObserver) {
       return;
     }
 
     bodyObserver = new MutationObserver(() => {
-      if (activeMode !== "unlocked") {
-        setWhatsAppInteractionBlocked(true);
-      }
+      setWhatsAppInteractionBlocked(activeMode !== "unlocked" || dailyBlocked());
     });
 
-    bodyObserver.observe(document.documentElement, { childList: true });
+    bodyObserver.observe(document.documentElement, { childList: true, attributes: true,
+      attributeFilter: ["data-perde-daily-ready", "data-perde-daily-blocked"] });
   }
 
   function isIncomingState(value: unknown): value is ProtectionState {
@@ -173,7 +176,7 @@
     const locked = state.mode === "locked";
     host.style.display = locked ? "flex" : "none";
     host.setAttribute("aria-hidden", String(!locked));
-    setWhatsAppInteractionBlocked(locked);
+    setWhatsAppInteractionBlocked(locked || dailyBlocked());
     watchBodyLifecycle();
     displayQuote(message, state);
 
@@ -193,7 +196,7 @@
       }
       if (request.kind === "READ_PRESENTATION_SELECTION") {
         const token = "documentToken" in request ? request.documentToken : undefined;
-        const selected = activeMode === "unlocked" && token === documentToken ? window.getSelection()?.toString() ?? "" : "";
+        const selected = activeMode === "unlocked" && !dailyBlocked() && token === documentToken ? window.getSelection()?.toString() ?? "" : "";
         sendResponse(selected.trim() && selected.length <= MAX_TEXT
           ? { ok: true, selection: selected.trim(), documentToken }
           : { ok: false, error: "Geçerli seçim yok. Kilitliyken metni elle yapıştırabilirsiniz." });
