@@ -39,14 +39,14 @@
       </section>
 
       <section class="card integration daily" aria-labelledby="dailyTitle">
-        <p class="eyebrow">GÜNLÜK GİZLİLİK · İLK AŞAMA</p>
-        <h2 id="dailyTitle">Sohbet listesi</h2>
-        <p class="integration__description">İsimleri, profil fotoğraflarını ve son mesaj önizlemelerini maskeler. Açık konuşmayı, arama sonuçlarını ve medyayı kapsamaz.</p>
+        <p class="eyebrow">GÜNLÜK GİZLİLİK</p>
+        <h2 id="dailyTitle">Liste ve konuşma başlığı</h2>
+        <p class="integration__description">Sohbet listesini ve açık konuşmanın başlığını ayrı ayarlayın. Mesaj içeriği, medya, arama sonuçları ve açılan kişi/grup bilgileri henüz maskelenmez.</p>
         <label class="field-label" for="dailyProfile">Gizlilik profili</label>
         <select id="dailyProfile" aria-describedby="dailyScope" disabled>
           <option value="off">Kapalı</option>
-          <option value="shared">Ortak alan — sohbet listesi</option>
-          <option value="custom">Özel — sohbet listesi</option>
+          <option value="shared">Ortak alan — liste ve başlık</option>
+          <option value="custom">Özel — seçili alanlar</option>
           <option value="intensive" disabled>Yoğun gizlilik — henüz hazır değil</option>
         </select>
         <fieldset class="daily-masks">
@@ -55,7 +55,12 @@
           <label><input id="dailyAvatars" type="checkbox" disabled> Profil fotoğrafları</label>
           <label><input id="dailyPreviews" type="checkbox" disabled> Son mesaj önizlemeleri</label>
         </fieldset>
-        <p id="dailyScope" class="integration__description">Bir maskeyi değiştirmek Özel profili seçer. Sunum kilidi bu profilden bağımsız olarak tüm sayfayı kapatır. Yoğun gizlilik, diğer alanlar tamamlandığında açılacak.</p>
+        <fieldset class="daily-masks">
+          <legend>Açık konuşma başlığında gizle</legend>
+          <label><input id="dailyHeaderNames" type="checkbox" disabled> Kişi/grup ismi ve alt bilgi</label>
+          <label><input id="dailyHeaderAvatars" type="checkbox" disabled> Profil fotoğrafı</label>
+        </fieldset>
+        <p id="dailyScope" class="integration__description">Ortak alan, listedeki ve başlıktaki tüm seçenekleri açar. Bir maskeyi değiştirmek Özel profili seçer. Sunum kilidi tüm sayfayı kapatır. Yoğun gizlilik, diğer alanlar tamamlandığında açılacak.</p>
         <p id="dailyStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
         <button id="checkDaily" class="button button--text" type="button" disabled>Günlük durumu denetle</button>
         <button id="disableDaily" class="button button--text" type="button" disabled>Günlük profili kapat</button>

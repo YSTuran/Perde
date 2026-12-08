@@ -132,19 +132,24 @@ interface PresentationDocument {
 
 
 type DailyProfile = "off" | "shared" | "custom";
-interface DailyMasks { names: boolean; avatars: boolean; previews: boolean }
+interface DailyMasks {
+  names: boolean; avatars: boolean; previews: boolean;
+  headerNames: boolean; headerAvatars: boolean;
+}
 interface DailySettings {
-  schemaVersion: 1;
+  schemaVersion: 2;
   revision: number;
   profile: DailyProfile;
   masks: DailyMasks; // Saved custom choices, including while another profile is active.
 }
 interface DailyDocumentStatus {
-  version: 1;
+  version: 2;
   revision: number;
   phase: "off" | "ready" | "partial" | "blocked" | "pending";
   rows: number;
   blockedRows: number;
+  listPhase: "off" | "ready" | "partial" | "blocked" | "pending";
+  headerPhase: "off" | "ready" | "absent" | "blocked" | "pending";
 }
 interface DailyStatus {
   settings: DailySettings;
@@ -153,6 +158,10 @@ interface DailyStatus {
   partialTabs: number;
   blockedTabs: number;
   unavailableTabs: number;
+  listVerifiedTabs: number;
+  headerVerifiedTabs: number;
+  headerAbsentTabs: number;
+  headerBlockedTabs: number;
 }
 
 type RuntimeRequest =

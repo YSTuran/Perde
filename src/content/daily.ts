@@ -6,28 +6,35 @@
   let revision = -1, generation = 0, scheduled = false, watching = false;
   let pane: HTMLElement | null = null;
   let marks = new Set<HTMLElement>(), rows = new Set<HTMLElement>();
-  let status: DailyDocumentStatus = { version: 1, revision: -1, phase: "pending", rows: 0, blockedRows: 0 };
+  let headerPhase: DailyDocumentStatus["headerPhase"] = "pending";
+  let status: DailyDocumentStatus = { version: 2, revision: -1, phase: "pending", rows: 0, blockedRows: 0,
+    listPhase: "pending", headerPhase };
   root.dataset.perdeDailyReady = "false";
   root.dataset.perdeDailyBlocked = "true";
 
   function valid(value: unknown): value is DailySettings {
     if (!value || typeof value !== "object") return false;
     const v = value as Partial<DailySettings>, m = v.masks;
-    return v.schemaVersion === 1 && Number.isSafeInteger(v.revision) && v.revision! >= 0 &&
+    return v.schemaVersion === 2 && Number.isSafeInteger(v.revision) && v.revision! >= 0 &&
       ["off", "shared", "custom"].includes(v.profile ?? "") && !!m &&
-      typeof m.names === "boolean" && typeof m.avatars === "boolean" && typeof m.previews === "boolean";
+      typeof m.names === "boolean" && typeof m.avatars === "boolean" && typeof m.previews === "boolean" &&
+      typeof m.headerNames === "boolean" && typeof m.headerAvatars === "boolean";
   }
   function flags(): DailyMasks {
-    if (!settings || settings.profile === "off") return { names: false, avatars: false, previews: false };
-    return settings.profile === "shared" ? { names: true, avatars: true, previews: true } : settings.masks;
+    if (!settings || settings.profile === "off") return { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false };
+    return settings.profile === "shared" ? { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true } : settings.masks;
   }
   function cleanup(): void {
     for (const node of marks) node.removeAttribute("data-perde-daily-mask");
     for (const row of rows) row.removeAttribute("data-perde-daily-row");
     marks.clear(); rows.clear();
   }
-  function publish(phase: DailyDocumentStatus["phase"], count = 0, blocked = 0): void {
-    status = { version: 1, revision, phase, rows: count, blockedRows: blocked };
+  function publish(listPhase: DailyDocumentStatus["listPhase"], count = 0, blocked = 0): void {
+    const phase = listPhase === "pending" ? "pending"
+      : listPhase === "blocked" || headerPhase === "pending" ? "blocked"
+      : listPhase === "partial" || headerPhase === "blocked" ? "partial"
+      : listPhase === "off" && headerPhase === "off" ? "off" : "ready";
+    status = { version: 2, revision, phase, rows: count, blockedRows: blocked, listPhase, headerPhase };
     root.dataset.perdeDailyBlocked = String(phase === "blocked" || phase === "pending");
     root.dataset.perdeDailyReady = String(phase !== "pending");
   }
@@ -46,19 +53,24 @@
   function evaluate(): void {
     scheduled = false;
     const mask = flags();
-    const active = mask.names || mask.avatars || mask.previews;
-    root.dataset.perdeDailyActive = String(active);
+    const listActive = mask.names || mask.avatars || mask.previews;
+    const active = listActive || mask.headerNames || mask.headerAvatars;
+    // Existing list CSS must not hide rows when only header masks are selected.
+    root.dataset.perdeDailyActive = String(listActive);
     for (const key of ["names", "avatars", "previews"] as const)
       root.setAttribute("data-perde-daily-" + key, String(mask[key]));
-    if (!settings) { publish("pending"); return; }
+    if (!settings) { headerPhase = "pending"; publish("pending"); return; }
+    headerPhase = perdeDailyHeader.evaluate(mask);
     if (!active) {
       observer.disconnect(); watching = false; pane = null; cleanup(); publish("off"); return;
     }
     if (!watching) {
       observer.observe(root, { childList: true, subtree: true, attributes: true,
-        attributeFilter: ["id", "role", "data-testid", "src", "class", "title"] });
+        characterData: true,
+        attributeFilter: ["id", "role", "data-testid", "data-icon", "src", "class", "title", "style"] });
       watching = true;
     }
+    if (!listActive) { pane = null; cleanup(); publish("off"); return; }
     pane = document.getElementById("pane-side");
     if (!pane) { cleanup(); publish("blocked"); return; }
     const candidates = Array.from(pane.querySelectorAll<HTMLElement>(ROW));
@@ -111,7 +123,9 @@
     publish(blocked ? "partial" : "ready", visibleRows.length + unknownBranches.size, blocked);
   }
   function safeEvaluate(): void {
-    try { evaluate(); } catch { publish("blocked"); scheduled = false; }
+    try { evaluate(); } catch {
+      perdeDailyHeader.clear(); headerPhase = "pending"; publish("blocked"); scheduled = false;
+    }
   }
   function schedule(): void {
     if (scheduled) return;
@@ -121,17 +135,20 @@
     queueMicrotask(safeEvaluate);
   }
   const observer = new MutationObserver((mutations) => {
-    if (!pane?.isConnected || mutations.some((mutation) => {
+    const mask = flags();
+    const listChanged = (mask.names || mask.avatars || mask.previews) && (!pane?.isConnected || mutations.some((mutation) => {
       if (pane!.contains(mutation.target)) return true;
       return Array.from(mutation.removedNodes).some((node) => node === pane || node.contains(pane));
-    })) schedule();
+    }));
+    if (listChanged || ((mask.headerNames || mask.headerAvatars) && perdeDailyHeader.affected(mutations))) schedule();
   });
   function apply(value: unknown): boolean {
     if (!valid(value)) { settings = null; publish("pending"); return false; }
     if (value.revision < revision) return true;
     revision = value.revision;
-    settings = { schemaVersion: 1, revision, profile: value.profile,
-      masks: { names: value.masks.names, avatars: value.masks.avatars, previews: value.masks.previews } };
+    settings = { schemaVersion: 2, revision, profile: value.profile,
+      masks: { names: value.masks.names, avatars: value.masks.avatars, previews: value.masks.previews,
+        headerNames: value.masks.headerNames, headerAvatars: value.masks.headerAvatars } };
     safeEvaluate(); return true;
   }
   chrome.storage.onChanged.addListener((changes, area) => {

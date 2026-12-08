@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Perde — WhatsApp Web Gizliliği",
   "short_name": "Perde",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "WhatsApp Web sekmelerini sunumdan önce opak bir perdeyle kilitler.",
   "minimum_chrome_version": "116",
   "permissions": ["scripting", "storage", "tabs", "alarms"],
@@ -35,7 +35,7 @@
     {
       "matches": ["https://web.whatsapp.com/*"],
       "css": ["content/whatsapp.css", "content/daily.css"],
-      "js": ["content/daily.js", "content/whatsapp.js"],
+      "js": ["content/daily-header.js", "content/daily.js", "content/whatsapp.js"],
       "run_at": "document_start",
       "all_frames": false
     }

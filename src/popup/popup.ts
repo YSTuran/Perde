@@ -135,7 +135,7 @@ function render(result?: VerificationResult): void {
     statusBadge.className = uncertain ? "status status--warning" : active ? "status" : "status status--off";
     statusBadge.textContent = uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";
     summary.textContent = active
-      ? "Günlük profil yalnızca sohbet listesini kapsar. Ekran paylaşmadan önce sunum kilidini kullanın."
+      ? "Günlük profil, liste ve konuşma başlığındaki seçili alanları kapsar. Mesajlar görünür kalır. Ekran paylaşmadan önce sunum kilidini kullanın."
       : "Sunumdan önce tüm WhatsApp Web sekmelerini opak perdeyle kapatın.";
     lockButton.disabled = false;
   }

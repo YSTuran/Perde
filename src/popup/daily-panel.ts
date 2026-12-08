@@ -1,4 +1,4 @@
-import { dailyActive, dailyMasks } from "../shared/daily.js";
+import { DEFAULT_DAILY, MASK_KEYS, dailyActive, dailyMasks } from "../shared/daily.js";
 
 export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): void {
   const get = <T extends HTMLElement>(id: string): T => {
@@ -8,7 +8,8 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   };
   const profile = get<HTMLSelectElement>("dailyProfile");
   const inputs = { names: get<HTMLInputElement>("dailyNames"),
-    avatars: get<HTMLInputElement>("dailyAvatars"), previews: get<HTMLInputElement>("dailyPreviews") };
+    avatars: get<HTMLInputElement>("dailyAvatars"), previews: get<HTMLInputElement>("dailyPreviews"),
+    headerNames: get<HTMLInputElement>("dailyHeaderNames"), headerAvatars: get<HTMLInputElement>("dailyHeaderAvatars") };
   const status = get<HTMLParagraphElement>("dailyStatus");
   const check = get<HTMLButtonElement>("checkDaily");
   const reset = get<HTMLButtonElement>("disableDaily");
@@ -22,8 +23,8 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     check.setAttribute("aria-busy", String(busy));
     const settings = current?.settings;
     if (settings) profile.value = settings.profile;
-    const mask = settings ? dailyMasks(settings) : { names: false, avatars: false, previews: false };
-    for (const key of ["names", "avatars", "previews"] as const) {
+    const mask = dailyMasks(settings ?? DEFAULT_DAILY);
+    for (const key of MASK_KEYS) {
       inputs[key].checked = mask[key];
       inputs[key].disabled = busy || !settings;
     }
@@ -36,12 +37,20 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     }
     const { totalTabs, verifiedTabs, partialTabs, blockedTabs, unavailableTabs } = current;
     const notes: string[] = [];
-    if (partialTabs) notes.push(partialTabs + " sekmede tanınmayan sohbet satırları tamamen gizlendi.");
-    if (blockedTabs) notes.push(blockedTabs + " sekmede liste tanınamadı; sayfa perdeyle kapatıldı.");
+    const areas: string[] = [];
+    if (mask.names || mask.avatars || mask.previews)
+      areas.push("Liste: " + current.listVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+    if (mask.headerNames || mask.headerAvatars) {
+      areas.push("Başlık: " + current.headerVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (current.headerAbsentTabs) areas.push(current.headerAbsentTabs + " sekmede açık konuşma yok.");
+      if (current.headerBlockedTabs) notes.push(current.headerBlockedTabs + " sekmede başlık tanınamadı ve gizli tutuldu.");
+    }
+    if (partialTabs) notes.push(partialTabs + " sekmede tanınmayan alanlar gizlendi; koruma kısmen doğrulandı.");
+    if (blockedTabs) notes.push(blockedTabs + " sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı.");
     if (unavailableTabs) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
     if (notes.length) {
       status.className += " integration__status--warning";
-      status.textContent = notes.join(" ") + " Gerekirse günlük profili kapatabilirsiniz.";
+      status.textContent = areas.concat(notes).join(" ") + " Gerekirse günlük profili kapatabilirsiniz.";
     } else if (!dailyActive(current.settings)) {
       status.textContent = totalTabs
         ? "Günlük maskeler kapalı; " + verifiedTabs + "/" + totalTabs + " sekme doğruladı. Sunum kilidi ayrı çalışır."
@@ -50,7 +59,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       status.textContent = "Profil kaydedildi. Açık WhatsApp Web sekmesi bulunamadı; görünüm henüz doğrulanmadı.";
     } else {
       status.className += " integration__status--success";
-      status.textContent = verifiedTabs + "/" + totalTabs + " sekmenin sohbet listesinde seçili maskeler uygulandı. Açık konuşma bu kapsama girmez.";
+      status.textContent = areas.join(" ") + " Mesaj içeriği bu kapsama girmez.";
     }
   }
 
@@ -76,6 +85,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   for (const input of Object.values(inputs)) input.addEventListener("change", () => {
     void request({ kind: "SET_DAILY_SETTINGS", profile: "custom", masks: {
       names: inputs.names.checked, avatars: inputs.avatars.checked, previews: inputs.previews.checked,
+      headerNames: inputs.headerNames.checked, headerAvatars: inputs.headerAvatars.checked,
     } });
   });
   reset.addEventListener("click", () => { void request({ kind: "SET_DAILY_SETTINGS", profile: "off" }); });

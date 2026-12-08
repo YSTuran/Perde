@@ -1,4 +1,37 @@
 /* Daily settings are verified independently of the full presentation lock. */
+/* Header branches are hidden by default. Replacing the header, or appending an
+ * unknown sibling, does not expose it while MutationObserver is pending.
+ * Identity includes the subtitle/group members, so they cannot reveal names. */
+:root[data-perde-header-active="true"] #main > header,
+:root[data-perde-header-active="true"] #main > header * {
+  visibility: hidden !important; pointer-events: none !important;
+}
+:root[data-perde-header-active="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part],
+:root[data-perde-header-active="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part] * {
+  visibility: visible !important; pointer-events: auto !important;
+}
+:root[data-perde-header-names="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part="identity"],
+:root[data-perde-header-avatars="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part="avatar"] {
+  color: transparent !important; text-shadow: none !important;
+  background: #23463c !important; border-radius: 5px !important;
+  user-select: none !important; pointer-events: none !important;
+  visibility: hidden !important; position: relative !important;
+}
+/* The real field is hidden (including keyboard focus/native title tooltips);
+ * only an empty opaque placeholder remains visible. */
+:root[data-perde-header-names="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part="identity"]::after,
+:root[data-perde-header-avatars="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part="avatar"]::after {
+  content: "" !important; position: absolute !important; inset: 0 !important;
+  visibility: visible !important; background: #23463c !important;
+  border-radius: 5px !important; pointer-events: none !important;
+}
+:root[data-perde-header-names="true"] #main > header > [data-perde-header-part="avatar"] img {
+  font-size: 0 !important; color: transparent !important; text-shadow: none !important;
+}
+:root[data-perde-header-names="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part="identity"] *,
+:root[data-perde-header-avatars="true"] #main > header[data-perde-header-ready="true"] > [data-perde-header-part="avatar"] * {
+  visibility: hidden !important; pointer-events: none !important;
+}
 :root[data-perde-state="unlocked"]:not([data-perde-daily-ready="true"])::before,
 :root[data-perde-state="unlocked"][data-perde-daily-blocked="true"]::before {
   content: "Günlük koruma doğrulanamadı. Perde menüsünden profili denetleyin veya kapatın.";
