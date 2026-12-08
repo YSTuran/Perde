@@ -13,6 +13,7 @@
   let expiresAt = 0;
   let blockedMessageRevision = -1;
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  let stateGeneration = 0;
   const MAX_TEXT = 1000;
   const MAX_LIFETIME = 5 * 60 * 1000;
 
@@ -31,6 +32,7 @@
 
     const host = document.createElement("div");
     host.id = OVERLAY_HOST_ID;
+    host.setAttribute("popover", "manual");
     host.setAttribute("role", "dialog");
     host.setAttribute("aria-modal", "true");
     host.setAttribute("aria-label", "WhatsApp Web sunum kilidi");
@@ -38,6 +40,7 @@
       "all:initial",
       "position:fixed",
       "inset:0",
+      "width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0",
       "z-index:2147483647",
       "display:none",
       "align-items:center",
@@ -97,13 +100,32 @@
     return document.documentElement.dataset.perdeDailyReady !== "true" ||
       document.documentElement.dataset.perdeDailyBlocked === "true";
   }
+  function refreshCover(promote = false): void {
+    const blocked = activeMode !== "unlocked" || dailyBlocked();
+    const host = ensureOverlay();
+    host.style.display = blocked ? "flex" : "none";
+    host.setAttribute("aria-hidden", String(!blocked));
+    setWhatsAppInteractionBlocked(blocked);
+    if (!currentMessageId && titleNode && descriptionNode) {
+      titleNode.textContent = activeMode === "locked" ? "Sunum perdesi açık" : "Koruma doğrulanıyor";
+      descriptionNode.textContent = activeMode === "locked"
+        ? "Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz."
+        : "İçerik kapalı tutuluyor. Perde menüsünden koruma durumunu denetleyebilirsiniz.";
+    }
+    // A native top-layer cover also works over fullscreen media. CSS hides the
+    // page independently, including modal/popover backdrops, before this runs.
+    try {
+      if (host.matches(":popover-open") && (!blocked || promote)) host.hidePopover();
+      if (blocked && !host.matches(":popover-open")) host.showPopover();
+    } catch { /* The independent CSS cover remains closed. */ }
+  }
   function watchBodyLifecycle(): void {
     if (bodyObserver) {
       return;
     }
 
     bodyObserver = new MutationObserver(() => {
-      setWhatsAppInteractionBlocked(activeMode !== "unlocked" || dailyBlocked());
+      refreshCover();
     });
 
     bodyObserver.observe(document.documentElement, { childList: true, attributes: true,
@@ -157,13 +179,15 @@
     if (descriptionNode) descriptionNode.textContent = "Diğer içerikler perde altında. Metin en geç 5 dakika içinde kaldırılır.";
     expiryTimer = setTimeout(expireQuote, Math.max(0, expiresAt - Date.now()));
   }
-  function acknowledgement(): StateAppliedReply {
+  function acknowledgement(): StateAppliedReply | { applied: false } {
     expireQuote();
+    if (activeMode === "booting" || (activeMode === "locked" && !overlayHost?.matches(":popover-open")))
+      return { applied: false };
     return { applied: true, revision: appliedRevision, mode: activeMode as ProtectionMode,
       documentToken, appliedAt: lastAppliedAt, approvedMessageId: currentMessageId };
   }
 
-  function applyState(state: ProtectionState, message?: ApprovedMessage): StateAppliedReply {
+  function applyState(state: ProtectionState, message?: ApprovedMessage): StateAppliedReply | { applied: false } {
     if (state.revision < appliedRevision) {
       return acknowledgement();
     }
@@ -172,11 +196,7 @@
     activeMode = state.mode;
     document.documentElement.dataset.perdeState = state.mode;
 
-    const host = ensureOverlay();
-    const locked = state.mode === "locked";
-    host.style.display = locked ? "flex" : "none";
-    host.setAttribute("aria-hidden", String(!locked));
-    setWhatsAppInteractionBlocked(locked || dailyBlocked());
+    refreshCover();
     watchBodyLifecycle();
     displayQuote(message, state);
 
@@ -211,6 +231,7 @@
       "state" in request &&
       isIncomingState(request.state)
     ) {
+      stateGeneration++;
       sendResponse(applyState(request.state, "approvedMessage" in request ? request.approvedMessage as ApprovedMessage : undefined));
       return false;
     }
@@ -218,37 +239,39 @@
     return false;
   });
 
-  window.addEventListener("pagehide", () => {
+  function suspendDocument(): void {
+    stateGeneration++;
     clearQuote();
+    activeMode = "booting";
+    document.documentElement.dataset.perdeState = "booting";
+    refreshCover();
+  }
+  function requestState(): void {
+    const generation = stateGeneration;
+    void chrome.runtime.sendMessage({ kind: "GET_STATE" } satisfies RuntimeRequest).then((reply: RuntimeReply) => {
+      if (generation === stateGeneration && reply?.ok && "state" in reply && isIncomingState(reply.state))
+        applyState(reply.state);
+    }).catch(() => { /* Stay covered until a current state is verified. */ });
+  }
+  window.addEventListener("pagehide", () => {
+    // Cover before the browser stores its BFCache snapshot, not just on restore.
+    suspendDocument();
     void chrome.runtime.sendMessage({ kind: "PRESENTATION_DOCUMENT_CLOSED", documentToken } satisfies RuntimeRequest).catch(() => undefined);
   });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {
-      clearQuote();
-      void chrome.runtime.sendMessage({ kind: "GET_STATE" } satisfies RuntimeRequest).then((reply: RuntimeReply) => {
-        if (reply.ok && "state" in reply && isIncomingState(reply.state)) applyState(reply.state);
-      }).catch(() => undefined);
+      suspendDocument();
+      requestState();
     }
   });
   document.addEventListener("visibilitychange", expireQuote);
   window.addEventListener("focus", expireQuote);
-
-  void chrome.runtime
-    .sendMessage({ kind: "GET_STATE" } satisfies RuntimeRequest)
-    .then((reply: unknown) => {
-      if (
-        typeof reply === "object" &&
-        reply !== null &&
-        "ok" in reply &&
-        reply.ok === true &&
-        "state" in reply &&
-        isIncomingState(reply.state)
-      ) {
-        applyState(reply.state);
-      }
-    })
-    .catch(() => {
-      // Fail closed: the bootstrap cover remains visible until state is verified.
-    });
+  document.addEventListener("fullscreenchange", () => refreshCover(true));
+  document.addEventListener("toggle", (event) => {
+    if (event.target !== overlayHost) refreshCover(true);
+  }, true);
+  refreshCover();
+  watchBodyLifecycle();
+  requestState();
 })();
 

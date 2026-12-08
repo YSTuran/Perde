@@ -31,6 +31,8 @@ Onaylı metin kullanımı, saklama ve yeni izin gerekçesi, sınırlar ve canlı
 
 Günlük profil kapsamı, DOM uyumluluğu, kurtarma ve canlı test adımları [`docs/daily-privacy.md`](docs/daily-privacy.md) dosyasındadır.
 
+0.7.1'deki altı P1 düzeltmesi, regresyon testleri ve canlı tekrar adımları [`docs/p1-fixes.md`](docs/p1-fixes.md) dosyasındadır.
+
 ## Gereksinimler
 
 - Node.js 20 veya daha yeni
@@ -74,7 +76,9 @@ npm test
 
 Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sadece sohbet listesinin desteklenen alanlarını maskeler; açık konuşmayı korumaz. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.7.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.7.1` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+
+`0.7.1`, yerel incelemede bulunan altı P1 sorununu giderir: tarayıcının üst katmanındaki içerikler tam perde sırasında gizlenir; geçmişten dönüşte yeniden doğrulama beklenir; tanımlayıcısını kaybeden veya tamamen yeni tanınmayan liste alanları kapalı kalır. Manuel/kısayol kilidi mesaj temizliği hatalarından, katılım kilidi yardımcı kayıt hatalarından ayrılmıştır. Hedef, durum ve seçim sorgularının sekme yanıtını bekleyen kısmı kilit kuyruğu dışındadır; eski yanıtlar yeni işlemi geçersiz kılamaz. 128 otomatik test ve toplam 40 sentetik Chrome kontrolü geçti. Gerçek WhatsApp üzerinde bu sürümün canlı kabulü bekliyor; ilk yayın karesi için ek garanti verilmez.
 
 `0.7.0`, **Günlük gizlilik** panelini ekler. Varsayılan Kapalı'dır. Ortak alan üç sohbet listesi maskesini açar; Özel bunları ayrı ayrı yönetir. Yoğun gizlilik henüz pasiftir. Profil tercihleri sunum kilidinden bağımsız saklanır; kilit açılınca günlük profil devam eder. Yeni izin yoktur. 123 otomatik test ve 22 sentetik Chrome kontrolü geçti; günlük maskelerin gerçek WhatsApp kabulü bekliyor. Tarayıcı kontrolü için Node.js 22+ ile `node tests/daily.browser.mjs` çalıştırılabilir.
 

@@ -67,6 +67,22 @@
       return !parent || !pane!.contains(parent);
     });
     if (!visibleRows.length || visibleRows.length > 250) { cleanup(); publish("blocked"); return; }
+    // Partition the whole list, not just elements still matching ROW. A recycled
+    // or newly introduced branch may lose every selector that used to identify it.
+    const recognized = new Set(visibleRows), unknownBranches = new Set<HTMLElement>();
+    let visited = 0;
+    const inspect = (container: HTMLElement): void => {
+      if (++visited > 2000) throw new Error("List structure exceeds the verification limit");
+      for (const child of Array.from(container.childNodes)) {
+        if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) unknownBranches.add(container);
+        if (!(child instanceof HTMLElement) || recognized.has(child) || child.matches("script, style, template")) continue;
+        if (child.querySelector(ROW)) inspect(child);
+        else if (child.textContent?.trim() || child.matches("img, svg, canvas, video, iframe, [title]") ||
+          child.querySelector("img, svg, canvas, video, iframe, [title]")) unknownBranches.add(child);
+      }
+    };
+    inspect(pane);
+    if (unknownBranches.has(pane)) { cleanup(); publish("blocked"); return; }
     const nextMarks = new Set<HTMLElement>(), nextRows = new Set<HTMLElement>();
     let blocked = 0;
     for (const row of visibleRows) {
@@ -85,10 +101,14 @@
         node.setAttribute("data-perde-daily-mask", "true"); nextMarks.add(node);
       }
     }
+    for (const branch of unknownBranches) {
+      branch.setAttribute("data-perde-daily-row", "blocked");
+      nextRows.add(branch); blocked++;
+    }
     for (const node of marks) if (!nextMarks.has(node)) node.removeAttribute("data-perde-daily-mask");
     for (const row of rows) if (!nextRows.has(row)) row.removeAttribute("data-perde-daily-row");
     marks = nextMarks; rows = nextRows;
-    publish(blocked ? "partial" : "ready", visibleRows.length, blocked);
+    publish(blocked ? "partial" : "ready", visibleRows.length + unknownBranches.size, blocked);
   }
   function safeEvaluate(): void {
     try { evaluate(); } catch { publish("blocked"); scheduled = false; }

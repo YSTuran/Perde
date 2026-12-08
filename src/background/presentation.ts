@@ -18,6 +18,7 @@ interface Operations {
 // The worker serializes these operations together with lock/unlock and meeting events.
 export class PresentationController {
   private unsafe = false;
+  private quoteUnsafe = false;
   private unverified = false;
   constructor(private readonly operations: Operations) {}
 
@@ -42,9 +43,26 @@ export class PresentationController {
     await chrome.storage.session.set({ [WARNING_KEY]: this.unverified }).catch(() => undefined);
     return delivery;
   }
+  async lockEmpty(): Promise<{ state: ProtectionState; verification: VerificationResult }> {
+    // A fresh persisted revision invalidates a previously approved quote, even
+    // when session cleanup fails and the worker is subsequently restarted.
+    const state = await this.operations.transition("locked", true);
+    this.quoteUnsafe = true;
+    const delivery = await deliverProtectionState(state);
+    // Protection has already reached the tabs. Ancillary failures cannot cancel it.
+    const cleanup = await Promise.allSettled([
+      chrome.storage.session.remove(PRESENTATION_KEY),
+      chrome.alarms.clear(PRESENTATION_ALARM),
+    ]);
+    this.quoteUnsafe = cleanup[0].status !== "fulfilled";
+    await this.noteVerification(delivery);
+    this.notify(true);
+    return { state, verification: delivery.verification };
+  }
   async clear(): Promise<LockDelivery | null> {
     const value = await this.record();
     await chrome.storage.session.remove(PRESENTATION_KEY);
+    this.quoteUnsafe = false;
     await chrome.alarms.clear(PRESENTATION_ALARM);
     this.notify();
     const warning = this.unverified || (await chrome.storage.session.get(WARNING_KEY))[WARNING_KEY] === true;
@@ -76,35 +94,61 @@ export class PresentationController {
     }));
     return replies.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);
   }
-  async status(): Promise<PresentationStatus> {
+  async status(verifyDocument = true): Promise<PresentationStatus> {
     await this.expire();
     let value = await this.record();
     if (value?.phase === "showing") {
       let valid = false;
       try {
-        const [state, doc] = await Promise.all([this.operations.readState(), this.document(value.targetTabId)]);
-        valid = state.mode === "locked" && state.revision === value.revision &&
-          doc.documentToken === value.documentToken && doc.approvedMessageId === value.id &&
-          doc.mode === "locked" && doc.revision === value.revision;
-      } catch { /* A replaced or unavailable document cannot verify a quote. */ }
+        const state = await this.operations.readState();
+        valid = state.mode === "locked" && state.revision === value.revision;
+        if (valid && verifyDocument) {
+          const doc = await this.document(value.targetTabId);
+          valid = doc.documentToken === value.documentToken && doc.approvedMessageId === value.id &&
+            doc.mode === "locked" && doc.revision === value.revision;
+        }
+      } catch { valid = false; /* A replaced or unavailable document cannot verify a quote. */ }
       if (!valid) { await this.clear(); value = null; }
     }
     const unverified = this.unverified || (await chrome.storage.session.get(WARNING_KEY))[WARNING_KEY] === true;
-    return { phase: value?.phase ?? "empty", unverified, captureBusy: this.unsafe || (await captures()).length > 0,
+    return { phase: value?.phase ?? "empty", unverified, captureBusy: this.unsafe || this.quoteUnsafe || (await captures()).length > 0,
       ...(value ? { expiresAt: value.expiresAt, targetTabId: value.targetTabId,
         ...(value.phase === "preview" ? { previewId: value.id } : {}) } : {}) };
   }
+  async inspectStatus(synchronize: <T>(action: () => Promise<T>) => Promise<T>): Promise<PresentationStatus> {
+    const snapshot = await synchronize(async () => {
+      const status = await this.status(false);
+      return { status, value: await this.record() };
+    });
+    const value = snapshot.value;
+    if (value?.phase !== "showing") return snapshot.status;
+    let valid = false;
+    try {
+      const doc = await this.document(value.targetTabId);
+      valid = doc.documentToken === value.documentToken && doc.approvedMessageId === value.id &&
+        doc.mode === "locked" && doc.revision === value.revision;
+    } catch { /* Report a failed probe only if it still belongs to this quote. */ }
+    return synchronize(async () => {
+      const current = await this.record();
+      if (!valid && current?.id === value.id && current.revision === value.revision) await this.clear();
+      return this.status(false);
+    });
+  }
   private async canPrepare(): Promise<void> {
-    if (this.unsafe || (await captures()).length) throw new Error("Paylaşım sırasında metin hazırlama ve önizleme kapalı.");
+    if (this.unsafe || this.quoteUnsafe || (await captures()).length) throw new Error("Paylaşım sırasında veya metin temizliği doğrulanamadığında önizleme kapalı.");
   }
   async selection(tabId: number, documentToken: string): Promise<string> {
     await this.canPrepare();
+    const before = await this.operations.readState();
     const doc = await this.document(tabId);
     if (doc.documentToken !== documentToken) throw new Error("Sekme değişti. Hedef listesini yenileyin.");
     const reply: RuntimeReply = await deadline(chrome.tabs.sendMessage(tabId,
       { kind: "READ_PRESENTATION_SELECTION", documentToken } satisfies RuntimeRequest, { frameId: 0 }));
     if (!reply?.ok || !("selection" in reply) || reply.documentToken !== documentToken ||
       !validPresentationText(reply.selection)) throw new Error("Geçerli metin seçimi bulunamadı. Metni elle yapıştırabilirsiniz.");
+    await this.canPrepare();
+    if ((await this.operations.readState()).revision !== before.revision)
+      throw new Error("Koruma durumu değişti. Metni yeniden seçin.");
     return reply.selection;
   }
   async preview(tabId: number, documentToken: string, text: unknown): Promise<PresentationStatus> {
@@ -154,7 +198,7 @@ export class PresentationController {
       documentToken: value.documentToken, expiresAt: value.expiresAt };
   }
   async deliver(state: ProtectionState): Promise<LockDelivery> {
-    const value = this.unsafe ? null : await this.record();
+    const value = this.unsafe || this.quoteUnsafe ? null : await this.record();
     const message = value?.phase === "showing" && value.expiresAt > Date.now() &&
       value.revision === state.revision && state.mode === "locked" ? this.payload(value) : undefined;
     return this.noteVerification(await deliverProtectionState(state, 1500, message));

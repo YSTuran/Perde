@@ -13,6 +13,9 @@ function setup() {
     append(...children) { this.children.push(...children); for (const child of children) child.isConnected = true; }
     setAttribute(key, value) { this.attributes[key] = value; }
     removeAttribute(key) { delete this.attributes[key]; }
+    matches() { return this.open === true; }
+    showPopover() { this.open = true; }
+    hidePopover() { this.open = false; }
     attachShadow() { this.shadow = new Element("shadow"); return this.shadow; }
     set innerHTML(_) { throw new Error("HTML insertion forbidden"); }
   }
@@ -98,4 +101,14 @@ test("selected text is read only for an explicit matching unlocked document and 
   assert.equal(h.send(request).ok, false);
   assert.equal(h.send({ kind: "APPLY_STATE", state: { schemaVersion: 1, mode: "unlocked", revision: 100 } }, { id: "foreign" }), undefined);
   assert.equal(h.root.dataset.perdeState, "locked");
+});
+
+test("native top-layer failure keeps content blocked and refuses a success acknowledgement", () => {
+  const h = setup();
+  const host = h.elements.find(element => element.id === "perde-protection-root");
+  host.hidePopover();
+  host.showPopover = () => { throw new Error("Native layer unavailable"); };
+  assert.equal(h.apply(1).applied, false);
+  assert.equal(h.root.dataset.perdeState, "locked");
+  assert.equal(h.body.attributes.inert, "");
 });

@@ -30,3 +30,17 @@
 :root[data-perde-daily-active="true"] #pane-side :is([role="row"], [role="listitem"], [data-testid^="list-item-"]):not([data-perde-daily-row="ready"]):not([data-perde-daily-row="ready"] *) {
   visibility: hidden !important; pointer-events: none !important;
 }
+
+/* Every unclassified list branch is hidden, even with no recognizable row role.
+ * Wrappers keep their geometry; only verified rows restore visibility. A lost
+ * role immediately revokes that visibility before MutationObserver runs. */
+:root[data-perde-daily-active="true"] #pane-side *:not(:is([role="row"], [role="listitem"], [data-testid^="list-item-"])[data-perde-daily-row="ready"]):not(:is([role="row"], [role="listitem"], [data-testid^="list-item-"])[data-perde-daily-row="ready"] *) {
+  visibility: hidden !important; pointer-events: none !important;
+}
+:root[data-perde-daily-active="true"] #pane-side :is([role="row"], [role="listitem"], [data-testid^="list-item-"])[data-perde-daily-row="ready"] {
+  visibility: visible !important; pointer-events: auto !important;
+}
+:root[data-perde-daily-active="true"] #pane-side [data-perde-daily-row="blocked"],
+:root[data-perde-daily-active="true"] #pane-side [data-perde-daily-row="blocked"] * {
+  visibility: hidden !important; pointer-events: none !important;
+}

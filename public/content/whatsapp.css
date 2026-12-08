@@ -28,3 +28,18 @@
   overflow: hidden !important;
 }
 
+/*
+ * z-index cannot cover the browser top layer. Suppress the actual page as well:
+ * opacity covers shadow contents; visibility and pointer-events cover modals
+ * that escape the body's inert subtree. Keep layout for daily-mask detection.
+ * The extension's own top-layer host is a sibling of body, so it stays visible.
+ */
+:root:is(:not([data-perde-state="unlocked"]), :not([data-perde-daily-ready="true"]), [data-perde-daily-blocked="true"]) body,
+:root:is(:not([data-perde-state="unlocked"]), :not([data-perde-daily-ready="true"]), [data-perde-daily-blocked="true"]) body *,
+:root:is(:not([data-perde-state="unlocked"]), :not([data-perde-daily-ready="true"]), [data-perde-daily-blocked="true"]) body *::backdrop {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#perde-protection-root::backdrop { background: #18322d !important; }
+

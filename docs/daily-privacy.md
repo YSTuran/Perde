@@ -33,6 +33,8 @@ Bu sürüm `#pane-side` altında `role=row`, `role=listitem` veya `data-testid=l
 
 Yeni satırlar önce CSS ile gizlenir; MutationObserver onları sınıflandırır. Satırın yeniden kullanılması ve listenin değiştirilmesi yeniden denetlenir. Yalnızca uzantının kendi `data-perde-…` işaretleri değiştirilir; adlar, metinler, resim adresleri ve WhatsApp olay işleyicileri değiştirilmez. Kapalı profilde liste gözlemcisi durur ve işaretler temizlenir. Bir belgede en fazla 250 aday satır desteklenir; üstü güvenli biçimde kapatılır.
 
+0.7.1 ayrıca aday satırlar dışında kalan liste dallarını da denetler. Satır rolü kaybolursa veya hiçbir tanıma işareti bulunmayan yeni içerik eklenirse bu alan gizli kalır ve kısmi koruma bildirilir. Liste kabukları içindeki doğrulanmış satırlar görünür ve tıklanabilir kalır. Yapı denetimi 2000 kapsayıcıyla sınırlıdır; sınır aşılırsa tüm sayfa kapatılır. Metinlerin yalnızca varlığı yerel sınıflandırmada kullanılır; içerik rapora veya depolamaya taşınmaz. Ek regresyon testleri [P1 düzeltmeleri](p1-fixes.md) belgesindedir.
+
 Bu işaretler WhatsApp'ın resmî API sözleşmesi değildir. Seçiciler için açık kaynak [WhatsBlur DOM tagger](https://github.com/ErAnmolgurjar/WhatsBlur/blob/main/dom-tagger.js) ve [stil dosyası](https://github.com/ErAnmolgurjar/WhatsBlur/blob/main/styles.css) uyumluluk referansı olarak incelendi; buradan yapılan çıkarım canlı WhatsApp doğrulaması sayılmaz. Farklı bir WhatsApp sürümünde yeni alanlar veya farklı işaretlenmiş satırlar olabilir. Menüdeki DOM onayı sadece bu tanıma kurallarının sonucudur.
 
 4 Aralık 2026 geliştirmesinde canlı arayüz aracı dizin hatası nedeniyle kullanılamadı. Gerçek hesap açılmadı ve kişisel sohbetler okunmadı. Aşağıdaki sentetik testler gerçek WhatsApp kabulünün yerine geçmez.

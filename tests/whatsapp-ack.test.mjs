@@ -15,6 +15,9 @@ test("document acknowledges applied DOM state and rejects a delayed older unlock
     append(...children) { for (const child of children) child.isConnected = true; }
     setAttribute(key, value) { this.attributes[key] = value; }
     removeAttribute(key) { delete this.attributes[key]; }
+    matches() { return this.open === true; }
+    showPopover() { this.open = true; }
+    hidePopover() { this.open = false; }
     attachShadow() { return new Element(); }
   }
   const root = new Element();

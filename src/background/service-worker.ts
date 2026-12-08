@@ -172,28 +172,40 @@ async function handleRequest(
   }
 
   if (message.kind === "GET_STATE") {
-    if (isTrustedExtensionPage(sender)) return serializeProtection(async () => {
-      const status = await presentation.status();
+    if (isTrustedExtensionPage(sender)) {
+      const status = await presentation.inspectStatus(serializeProtection);
       return { ok: true, state: await readState(), presentation: status };
-    });
+    }
     return { ok: true, state: await readState() };
   }
 
-  if (message.kind === "GET_PRESENTATION_STATUS" || message.kind === "GET_PRESENTATION_TARGETS" ||
-    message.kind === "READ_PRESENTATION_SELECTION" || message.kind === "PREVIEW_PRESENTATION" ||
+  // Target discovery is read-only and may wait for an unresponsive tab. It must
+  // never occupy the queue used by emergency locks and presentation mutations.
+  if (message.kind === "GET_PRESENTATION_TARGETS") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Metin işlemleri yalnızca eklenti menüsünden yapılabilir." };
+    return { ok: true, targets: await presentation.targets() };
+  }
+  if (message.kind === "GET_PRESENTATION_STATUS") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Metin işlemleri yalnızca eklenti menüsünden yapılabilir." };
+    return { ok: true, presentation: await presentation.inspectStatus(serializeProtection) };
+  }
+  if (message.kind === "READ_PRESENTATION_SELECTION") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Metin işlemleri yalnızca eklenti menüsünden yapılabilir." };
+    if (!Number.isSafeInteger(message.tabId) || typeof message.documentToken !== "string")
+      return { ok: false, error: "Hedef sekme seçin." };
+    return { ok: true, selection: await presentation.selection(message.tabId!, message.documentToken),
+      documentToken: message.documentToken };
+  }
+
+  if (message.kind === "PREVIEW_PRESENTATION" ||
     message.kind === "APPROVE_PRESENTATION" || message.kind === "CLEAR_PRESENTATION") {
     if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Metin işlemleri yalnızca eklenti menüsünden yapılabilir." };
     return serializeProtection(async (): Promise<RuntimeReply> => {
       try {
         switch (message.kind) {
-          case "GET_PRESENTATION_STATUS": return { ok: true, presentation: await presentation.status() };
-          case "GET_PRESENTATION_TARGETS": return { ok: true, targets: await presentation.targets() };
-          case "READ_PRESENTATION_SELECTION":
           case "PREVIEW_PRESENTATION": {
             if (!Number.isSafeInteger(message.tabId) || typeof message.documentToken !== "string")
               return { ok: false, error: "Hedef sekme seçin." };
-            if (message.kind === "READ_PRESENTATION_SELECTION") return { ok: true,
-              selection: await presentation.selection(message.tabId!, message.documentToken), documentToken: message.documentToken };
             return { ok: true, presentation: await presentation.preview(message.tabId!, message.documentToken, "text" in message ? message.text : undefined) };
           }
           case "APPROVE_PRESENTATION":
@@ -283,6 +295,7 @@ async function handleRequest(
 
     const mode = message.mode;
     return serializeProtection(async () => {
+      if (mode === "locked") return { ok: true, ...await presentation.lockEmpty() };
       await presentation.clear();
       const state = await transitionTo(mode);
       const verification = await broadcastState(state);
@@ -305,10 +318,7 @@ chrome.commands.onCommand.addListener((command) => {
     return;
   }
 
-  void serializeProtection(async () => {
-    await presentation.clear();
-    return broadcastState(await transitionTo("locked"));
-  }).catch(() => undefined);
+  void serializeProtection(() => presentation.lockEmpty()).catch(() => undefined);
 });
 
 chrome.runtime.onInstalled.addListener(() => {
