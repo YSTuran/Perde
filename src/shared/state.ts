@@ -27,10 +27,12 @@ export function nextProtectionState(
   current: ProtectionState,
   mode: ProtectionMode,
   now: number = Date.now(),
+  force = false,
 ): ProtectionState {
-  if (current.mode === mode) {
+  if (current.mode === mode && !force) {
     return current;
   }
+  if (!Number.isSafeInteger(current.revision + 1)) throw new Error("Koruma revizyonu doğrulanamadı.");
 
   return {
     schemaVersion: 1,

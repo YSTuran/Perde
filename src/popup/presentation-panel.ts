@@ -154,9 +154,10 @@ export function initPresentationPanel(refreshState: () => Promise<boolean>): voi
   remove.addEventListener("click", () => { void act(async () => { await clear(); feedback.textContent = "Metin temizlendi. Güncel koruma durumu üstte gösteriliyor."; }); });
   chrome.runtime.onMessage.addListener((message, sender) => {
     if (sender.id === chrome.runtime.id && message?.kind === "PRESENTATION_STATUS_CHANGED") {
-      if (message.invalidateDraft === true) {
+      const targetChanged = typeof message.changedTabId === "number" && message.changedTabId === chosen()?.tabId;
+      if (message.invalidateDraft === true || targetChanged) {
         wipe(); status = null; render();
-      }
+      } else if (typeof message.changedTabId === "number") return;
       void poll();
     }
   });

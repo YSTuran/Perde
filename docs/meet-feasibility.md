@@ -16,12 +16,14 @@ Bu çalışma, Perde'nin Google Meet Web üzerindeki kendi ekran paylaşımı gi
 ## Hazırlık
 
 1. `npm test` çalıştırın.
-2. Chrome `chrome://extensions` sayfasında Perde'yi yeniden yükleyin; sürümün `0.3.0` olduğunu doğrulayın.
+2. Chrome `chrome://extensions` sayfasında Perde'yi yeniden yükleyin; sürümün `0.7.2` olduğunu doğrulayın.
 3. Mevcut **WhatsApp Web ve Meet sekmelerini yenileyin**. WhatsApp içerik betiğinin eski sürümü yeni DOM onayını göndermez ve doğrulanmamış sayılır. Sentetik konuşma verisi kullanın.
 4. Perde popup'ında **Google Meet** anahtarını açıp yalnızca Meet site iznini onaylayın.
 5. Meet sekmesi daha önceden açıksa popup'ın yenileme uyarısını izleyip sekmeyi yenileyin.
 6. Popup'ta “Sinyal köprüsü hazır” yazısını doğrulayın. Bu yazı ilk kare testinin geçtiği anlamına gelmez.
 7. İkinci cihazda veya ayrı bir katılımcıda alıcı ekran kaydını paylaşım isteğinden önce başlatın.
+
+0.7.2'de “Sinyal köprüsü hazır” bilgisi her denetimde yeniden doğrulanır. İzole betiğin yüklenmesi tek başına yeterli değildir: sayfa tarafındaki paylaşım gözlemcisi güncel sorguya yanıt vermeli ve hâlâ kullanılan yakalama yöntemi olmalıdır. Doğrulama, sekmenin belge kimliğine yöneltilir; yenilenmiş veya kapanmış belgenin eski kaydı yeterli sayılmaz. Gözlemci kurulamıyorsa ya da yanıt gelmezse yenileme uyarısı korunur. Bu kontrol normal paylaşım çağrısını veya kilit yolunu bekletmez. Güncellemeyi yükledikten sonra açık Meet sekmelerini yenilemek gerekir.
 
 ## Ana senaryolar
 

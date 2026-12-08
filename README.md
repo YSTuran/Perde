@@ -33,6 +33,8 @@ Günlük profil kapsamı, DOM uyumluluğu, kurtarma ve canlı test adımları [`
 
 0.7.1'deki altı P1 düzeltmesi, regresyon testleri ve canlı tekrar adımları [`docs/p1-fixes.md`](docs/p1-fixes.md) dosyasındadır.
 
+0.7.2'deki üç P2 düzeltmesi ve canlı tekrar adımları [`docs/p2-fixes.md`](docs/p2-fixes.md) dosyasındadır.
+
 ## Gereksinimler
 
 - Node.js 20 veya daha yeni
@@ -76,7 +78,9 @@ npm test
 
 Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sadece sohbet listesinin desteklenen alanlarını maskeler; açık konuşmayı korumaz. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.7.1` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.7.2` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+
+`0.7.2`, bozuk kilit kaydını açık varsayıma dönmek yerine kilitli duruma onarır. Meet köprüsü güncel paylaşım gözlemcisinden yanıt alarak ve belge kimliği üzerinden denetlenir; eski sekme kaydı hazır sayılmaz. İlgisiz sekmelerin yenilenmesi/kapanması metin taslağını ve önizlemeyi korur; hedef veya etkin paylaşım kaynağı değişince gerekli temizleme devam eder. 21 yeni regresyon testiyle toplam 149 otomatik test ve mevcut 40 sentetik Chrome kontrolü geçti. Yeni izin eklenmedi; bu sürümün gerçek Meet/WhatsApp kabulü bekliyor.
 
 `0.7.1`, yerel incelemede bulunan altı P1 sorununu giderir: tarayıcının üst katmanındaki içerikler tam perde sırasında gizlenir; geçmişten dönüşte yeniden doğrulama beklenir; tanımlayıcısını kaybeden veya tamamen yeni tanınmayan liste alanları kapalı kalır. Manuel/kısayol kilidi mesaj temizliği hatalarından, katılım kilidi yardımcı kayıt hatalarından ayrılmıştır. Hedef, durum ve seçim sorgularının sekme yanıtını bekleyen kısmı kilit kuyruğu dışındadır; eski yanıtlar yeni işlemi geçersiz kılamaz. 128 otomatik test ve toplam 40 sentetik Chrome kontrolü geçti. Gerçek WhatsApp üzerinde bu sürümün canlı kabulü bekliyor; ilk yayın karesi için ek garanti verilmez.
 

@@ -168,14 +168,15 @@ test("failed lock delivery reports unverified and does not repeatedly relock", a
 test("page postMessage cannot forge the isolated-only joined event", async () => {
   const bridge = await readFile(new URL("../dist/integrations/meet-isolated.js", import.meta.url), "utf8");
   let listener;
-  const events = [], window = { location: { origin: "https://meet.google.com" }, addEventListener: (_, fn) => { listener = fn; } };
-  vm.runInNewContext(bridge, { window, chrome: { runtime: { sendMessage: async (message) => { events.push(message); } } } });
+  const events = [], window = { location: { origin: "https://meet.google.com" }, postMessage() {},
+    addEventListener: (type, fn) => { if (type === "message") listener = fn; } };
+  vm.runInNewContext(bridge, { window, crypto, setTimeout: () => 1, clearTimeout() {},
+    chrome: { runtime: { onMessage: { addListener() {} }, sendMessage: async (message) => { events.push(message); } } } });
   listener({ source: window, origin: window.location.origin, data: {
     source: "perde-meet-main", version: 1, platform: "meet", type: "meeting-joined",
     attemptId: "12345678-abcd", occurredAt: 1000,
   } });
-  assert.equal(events.length, 1); // Only bridge-ready, never the forged join.
-  assert.equal(events[0].kind, "MEET_BRIDGE_READY");
+  assert.equal(events.length, 0); // No forged join or unverified readiness.
 });
 
 test("status check waits for an in-flight join lock without sending it twice", async () => {

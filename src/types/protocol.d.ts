@@ -172,13 +172,14 @@ type RuntimeRequest =
   | { kind: "APPROVE_PRESENTATION"; previewId: string }
   | { kind: "CLEAR_PRESENTATION" }
   | { kind: "PRESENTATION_DOCUMENT_CLOSED"; documentToken: string }
-  | { kind: "PRESENTATION_STATUS_CHANGED"; invalidateDraft?: boolean }
+  | { kind: "PRESENTATION_STATUS_CHANGED"; invalidateDraft?: boolean; changedTabId?: number }
   | { kind: "GET_MEET_INTEGRATION" }
   | { kind: "GET_MEET_DIAGNOSTICS" }
   | { kind: "CLEAR_MEET_DIAGNOSTICS" }
   | { kind: "SET_MEET_INTEGRATION"; enabled: boolean }
   | { kind: "SET_MEET_JOIN_LOCK"; enabled: boolean }
   | { kind: "GET_MEET_JOIN_STATUS" }
+  | { kind: "GET_MEET_BRIDGE_STATUS" }
   | { kind: "MEET_BRIDGE_READY" }
   | { kind: "GET_ZOOM_INTEGRATION" }
   | { kind: "SET_ZOOM_INTEGRATION"; enabled: boolean }

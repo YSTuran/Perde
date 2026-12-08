@@ -2,7 +2,7 @@ import { MEET_ORIGIN_PATTERN } from "../shared/meeting-signal.js";
 
 const ENABLED_STORAGE_KEY = "perde.integrations.meet.enabled";
 const JOIN_LOCK_KEY = "perde.integrations.meet.lockOnJoin";
-const READY_TABS_STORAGE_KEY = "perde.integrations.meet.readyTabs";
+const DOCUMENTS_KEY = "perde.integrations.meet.documents";
 const LAST_EVENT_STORAGE_KEY = "perde.integrations.meet.lastEvent";
 
 const SCRIPT_IDS = ["perde-meet-isolated-v1", "perde-meet-main-v1"] as const;
@@ -92,19 +92,13 @@ async function getOpenMeetTabIds(): Promise<number[]> {
   return tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id]));
 }
 
-async function readReadyTabIds(): Promise<Set<number>> {
-  const stored = await chrome.storage.session.get(READY_TABS_STORAGE_KEY);
-  const candidate: unknown = stored[READY_TABS_STORAGE_KEY];
-
-  if (!Array.isArray(candidate)) {
-    return new Set();
-  }
-
-  return new Set(
-    candidate.filter(
-      (tabId): tabId is number => typeof tabId === "number" && Number.isSafeInteger(tabId) && tabId >= 0,
-    ),
-  );
+interface MeetDocument { tabId: number; documentId: string }
+let documentTail: Promise<void> = Promise.resolve();
+async function readDocuments(): Promise<MeetDocument[]> {
+  const value: unknown = (await chrome.storage.session.get(DOCUMENTS_KEY))[DOCUMENTS_KEY];
+  return Array.isArray(value) ? value.filter((doc): doc is MeetDocument => doc &&
+    Number.isSafeInteger(doc.tabId) && doc.tabId >= 0 &&
+    typeof doc.documentId === "string" && doc.documentId.length > 0).slice(-256) : [];
 }
 
 async function readLastEvent(): Promise<MeetLastEvent | undefined> {
@@ -130,17 +124,37 @@ async function readLastEvent(): Promise<MeetLastEvent | undefined> {
   return undefined;
 }
 
-export async function markMeetBridgeReady(tabId: number): Promise<void> {
-  const readyTabIds = await readReadyTabIds();
-  readyTabIds.add(tabId);
-  await chrome.storage.session.set({ [READY_TABS_STORAGE_KEY]: [...readyTabIds] });
+export function markMeetBridgeReady(doc: MeetDocument): Promise<void> {
+  const action = documentTail.then(async () => {
+    const documents = (await readDocuments()).filter((item) => item.tabId !== doc.tabId);
+    documents.push({ tabId: doc.tabId, documentId: doc.documentId });
+    await chrome.storage.session.set({ [DOCUMENTS_KEY]: documents.slice(-256) });
+  });
+  documentTail = action.catch(() => undefined);
+  return action;
 }
 
-export async function forgetMeetBridge(tabId: number): Promise<void> {
-  const readyTabIds = await readReadyTabIds();
-  if (readyTabIds.delete(tabId)) {
-    await chrome.storage.session.set({ [READY_TABS_STORAGE_KEY]: [...readyTabIds] });
-  }
+export function forgetMeetBridge(tabId: number): Promise<void> {
+  const action = documentTail.then(async () => {
+    const documents = await readDocuments();
+    await chrome.storage.session.set({ [DOCUMENTS_KEY]: documents.filter((doc) => doc.tabId !== tabId) });
+  });
+  documentTail = action.catch(() => undefined);
+  return action;
+}
+
+async function probeBridge(doc: MeetDocument): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const reply: RuntimeReply = await Promise.race([
+      chrome.tabs.sendMessage(doc.tabId, { kind: "GET_MEET_BRIDGE_STATUS" } satisfies RuntimeRequest,
+        { documentId: doc.documentId }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("No bridge reply")), 3000); }),
+    ]);
+    return reply?.ok === true && "bridgeStatus" in reply &&
+      reply.bridgeStatus.version === 1 && reply.bridgeStatus.ready === true;
+  } catch { return false; }
+  finally { clearTimeout(timer); }
 }
 
 let eventWriteTail: Promise<void> = Promise.resolve();
@@ -158,25 +172,30 @@ export function recordMeetEvent(type: MeetingSignalType, receivedAt = Date.now()
 }
 
 export async function getMeetIntegrationStatus(): Promise<MeetIntegrationStatus> {
-  const [enabledSetting, permissionGranted, registeredIds, openTabIds, readyTabIds, lastEvent, lockOnJoin] =
+  const [enabledSetting, permissionGranted, registeredIds, openTabIds, documents, lastEvent, lockOnJoin] =
     await Promise.all([
       readEnabledSetting(),
       hasMeetPermission(),
       getRegisteredScriptIds(),
       getOpenMeetTabIds(),
-      readReadyTabIds(),
+      readDocuments(),
       readLastEvent(),
       readJoinLockSetting(),
     ]);
 
   const enabled = enabledSetting && permissionGranted;
-  const readyMeetTabs = openTabIds.filter((tabId) => readyTabIds.has(tabId)).length;
+  const [bridges, joinDetection] = await Promise.all([
+    enabled ? Promise.all(documents.filter((doc) => openTabIds.includes(doc.tabId)).map(async (doc) =>
+      ({ tabId: doc.tabId, ready: await probeBridge(doc) }))) : Promise.resolve([]),
+    enabled && lockOnJoin ? probeJoinDetection(openTabIds)
+      : Promise.resolve({ joinedTabs: 0, outsideTabs: 0, unverifiedTabs: 0,
+        unavailableTabs: 0, unknownTabs: 0, pendingTabs: 0, failedTabs: 0 }),
+  ]);
+  const readyMeetTabs = new Set(bridges.filter((bridge) => bridge.ready).map((bridge) => bridge.tabId)).size;
   const status: MeetIntegrationStatus = {
     enabled,
     lockOnJoin,
-    joinDetection: enabled && lockOnJoin ? await probeJoinDetection(openTabIds)
-      : { joinedTabs: 0, outsideTabs: 0, unverifiedTabs: 0,
-        unavailableTabs: 0, unknownTabs: 0, pendingTabs: 0, failedTabs: 0 },
+    joinDetection,
     permissionGranted,
     scriptsRegistered: SCRIPT_IDS.every((id) => registeredIds.has(id)),
     openMeetTabs: openTabIds.length,

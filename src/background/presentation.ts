@@ -30,8 +30,9 @@ export class PresentationController {
       (value.phase !== "preview" && value.phase !== "showing")) return null;
     return value as Record;
   }
-  private notify(invalidateDraft = false): void {
-    void chrome.runtime.sendMessage({ kind: "PRESENTATION_STATUS_CHANGED", invalidateDraft } satisfies RuntimeRequest).catch(() => undefined);
+  private notify(invalidateDraft = false, changedTabId?: number): void {
+    void chrome.runtime.sendMessage({ kind: "PRESENTATION_STATUS_CHANGED", invalidateDraft,
+      ...(changedTabId === undefined ? {} : { changedTabId }) } satisfies RuntimeRequest).catch(() => undefined);
   }
   private async save(value: Record): Promise<void> {
     await chrome.storage.session.set({ [PRESENTATION_KEY]: value });
@@ -225,8 +226,10 @@ export class PresentationController {
   }
   async tabChanged(tabId: number): Promise<void> {
     const sourceClosed = await forgetCaptures(tabId), value = await this.record();
-    if (sourceClosed || value?.targetTabId === tabId) await this.clear();
-    this.notify(true);
+    const affected = sourceClosed || value?.targetTabId === tabId;
+    if (affected) await this.clear();
+    // Only the popup knows the target of an as-yet unsubmitted draft.
+    this.notify(affected, tabId);
   }
   async documentClosed(tabId: number, token: string): Promise<void> {
     const value = await this.record();

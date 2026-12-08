@@ -2,9 +2,25 @@
   const PATCH_MARKER = "__perdeMeetCaptureObserverV1";
   const MESSAGE_SOURCE = "perde-meet-main";
 
-  type PatchedWindow = Window & { [PATCH_MARKER]?: boolean };
+  type PatchedWindow = Window & { [PATCH_MARKER]?: MediaDevices["getDisplayMedia"] };
 
   const pageWindow = window as PatchedWindow;
+  const origin = window.location.origin;
+  if (origin !== "https://meet.google.com") return;
+  function post(data: object): void {
+    try { window.postMessage({ source: MESSAGE_SOURCE, version: 1, platform: "meet", ...data }, origin); }
+    catch { /* Observation must not alter the native capture operation. */ }
+  }
+  window.addEventListener("message", (event: MessageEvent<unknown>) => {
+    if (event.source !== window || event.origin !== origin || !event.data || typeof event.data !== "object") return;
+    const data = event.data as { source?: unknown; type?: unknown; probeId?: unknown };
+    if (data.source !== "perde-meet-isolated" || data.type !== "probe" ||
+      typeof data.probeId !== "string" || !/^[a-zA-Z0-9-]{8,64}$/.test(data.probeId)) return;
+    post({ type: "bridge-ready", probeId: data.probeId, ready: typeof pageWindow[PATCH_MARKER] === "function" &&
+      navigator.mediaDevices?.getDisplayMedia === pageWindow[PATCH_MARKER] });
+  });
+  // The isolated world may have loaded first; invite it to run a fresh probe.
+  post({ type: "bridge-installed" });
   if (pageWindow[PATCH_MARKER]) {
     return;
   }
@@ -20,17 +36,7 @@
   }
 
   function emit(type: MeetingSignalType, attemptId: string): void {
-    window.postMessage(
-      {
-        source: MESSAGE_SOURCE,
-        version: 1,
-        platform: "meet",
-        type,
-        attemptId,
-        occurredAt: Date.now(),
-      } satisfies MeetingSignal & { source: string },
-      window.location.origin,
-    );
+    post({ type, attemptId, occurredAt: Date.now() });
   }
 
   function findMethodOwner(target: object, methodName: string): object | null {
@@ -67,7 +73,9 @@
     this: MediaDevices,
     ...args: Parameters<MediaDevices["getDisplayMedia"]>
   ): ReturnType<MediaDevices["getDisplayMedia"]> {
-    const attemptId = makeAttemptId();
+    let attemptId: string;
+    try { attemptId = makeAttemptId(); }
+    catch { return Reflect.apply(originalGetDisplayMedia, this, args) as Promise<MediaStream>; }
     emit("capture-requested", attemptId);
 
     let capturePromise: ReturnType<MediaDevices["getDisplayMedia"]>;
@@ -80,7 +88,7 @@
       throw error;
     }
 
-    return capturePromise.then(
+    void capturePromise.then(
       (stream) => {
         emit("capture-started", attemptId);
 
@@ -95,31 +103,25 @@
         for (const track of stream.getVideoTracks()) {
           track.addEventListener("ended", reportEnded, { once: true });
         }
+        stream.addEventListener("inactive", reportEnded, { once: true });
 
         return stream;
       },
-      (error: unknown) => {
+      () => {
         emit("capture-error", attemptId);
-        throw error;
       },
-    );
+    ).catch(() => undefined);
+    return capturePromise;
   };
 
-  Object.defineProperty(wrappedGetDisplayMedia, "name", {
-    value: originalGetDisplayMedia.name,
-    configurable: true,
-  });
-
-  Object.defineProperty(methodOwner, "getDisplayMedia", {
-    ...descriptor,
-    value: wrappedGetDisplayMedia,
-  });
-
-  Object.defineProperty(pageWindow, PATCH_MARKER, {
-    value: true,
-    configurable: false,
-    enumerable: false,
-    writable: false,
-  });
+  try {
+    Object.defineProperty(wrappedGetDisplayMedia, "name", {
+      value: originalGetDisplayMedia.name, configurable: true,
+    });
+    Object.defineProperty(methodOwner, "getDisplayMedia", { ...descriptor, value: wrappedGetDisplayMedia });
+    Object.defineProperty(pageWindow, PATCH_MARKER, {
+      value: wrappedGetDisplayMedia, configurable: false, enumerable: false, writable: false,
+    });
+  } catch { /* The probe reports false if installation could not complete. */ }
 })();
 

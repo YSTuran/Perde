@@ -1,8 +1,4 @@
-import {
-  DEFAULT_PROTECTION_STATE,
-  isProtectionState,
-  nextProtectionState,
-} from "../shared/state.js";
+import { ProtectionStore } from "./protection-store.js";
 import {
   isMeetPageUrl,
   isMeetingSignal,
@@ -12,6 +8,7 @@ import {
   forgetMeetBridge,
   getMeetIntegrationStatus,
   includesMeetOrigin,
+  isMeetIntegrationEnabled,
   markMeetBridgeReady,
   reconcileMeetIntegration,
   setMeetIntegrationEnabled,
@@ -34,40 +31,9 @@ import { isWhatsAppUrl } from "../shared/presentation.js";
 
 import { getDailyStatus, readDaily, setDailySettings } from "./daily.js";
 
-const STORAGE_KEY = "perde.protectionState";
-
-let transitionTail: Promise<void> = Promise.resolve();
-
-async function readState(): Promise<ProtectionState> {
-  const stored = await chrome.storage.local.get(STORAGE_KEY);
-  const candidate: unknown = stored[STORAGE_KEY];
-  return isProtectionState(candidate) ? candidate : DEFAULT_PROTECTION_STATE;
-}
-
-async function persistState(state: ProtectionState): Promise<void> {
-  await chrome.storage.local.set({ [STORAGE_KEY]: state });
-}
-
-function transitionTo(mode: ProtectionMode, force = false): Promise<ProtectionState> {
-  const transition = transitionTail.then(async () => {
-    const current = await readState();
-    const next = force ? { ...current, mode, revision: current.revision + 1, updatedAt: Date.now() }
-      : nextProtectionState(current, mode);
-
-    if (next !== current) {
-      await persistState(next);
-    }
-
-    return next;
-  });
-
-  transitionTail = transition.then(
-    () => undefined,
-    () => undefined,
-  );
-
-  return transition;
-}
+const protectionStore = new ProtectionStore();
+const readState = (): Promise<ProtectionState> => protectionStore.read();
+const transitionTo = (mode: ProtectionMode, force = false): Promise<ProtectionState> => protectionStore.transition(mode, force);
 
 async function broadcastState(state: ProtectionState): Promise<VerificationResult> {
   return (await presentation.deliver(state)).verification;
@@ -87,8 +53,9 @@ function isTrustedMeetContentScript(sender: chrome.runtime.MessageSender): boole
     sender.id === chrome.runtime.id &&
     sender.tab?.id !== undefined &&
     sender.frameId === 0 &&
+    typeof sender.documentId === "string" && sender.documentId.length > 0 &&
     (sender.documentLifecycle === undefined || sender.documentLifecycle === "active") &&
-    isMeetPageUrl(sender.url)
+    isMeetPageUrl(sender.url) && isMeetPageUrl(sender.tab.url)
   );
 }
 
@@ -260,12 +227,12 @@ async function handleRequest(
   }
 
   if (message.kind === "MEET_BRIDGE_READY") {
-    if (!isTrustedMeetContentScript(sender) || sender.tab?.id === undefined) {
+    if (!isTrustedMeetContentScript(sender) || !(await isMeetIntegrationEnabled())) {
       return { ok: false, error: "Doğrulanmamış Meet köprüsü." };
     }
 
-    await markMeetBridgeReady(sender.tab.id);
-    return { ok: true, meet: await getMeetIntegrationStatus() };
+    await markMeetBridgeReady({ tabId: sender.tab!.id!, documentId: sender.documentId! });
+    return { ok: true, bridgeRegistered: true };
   }
 
   if (message.kind === "MEETING_SIGNAL" && isMeetingSignal(message.signal)) {
@@ -322,7 +289,8 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-  void readState().then(persistState).catch(() => undefined);
+  // Initialization/repair and transitions share one queue; no stale read/write.
+  void readState().catch(() => undefined);
   void reconcileMeetIntegration().catch(() => undefined);
   void reconcileZoomIntegration().catch(() => undefined);
   void reconcileTeamsIntegration().catch(() => undefined);

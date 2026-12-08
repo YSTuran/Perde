@@ -1,5 +1,7 @@
 # P1 güvenlik ve dayanıklılık düzeltmeleri — 0.7.1
 
+Bu sürümün ardından kalan üç P2 bulgusu [0.7.2 düzeltmelerinde](p2-fixes.md) ele alındı.
+
 8 Aralık 2026 tarihinde altı P1 bulgusu için düzeltme ve regresyon testleri eklendi. Çalışma deponun ana dalı olan `master` üzerindedir.
 
 | Bulgu | Yeni davranış | Doğrulama |
