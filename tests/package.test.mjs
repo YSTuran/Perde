@@ -54,7 +54,7 @@ test("Zoom remains optional and the installable package includes all Zoom script
   const html = await readFile(new URL("../dist/popup/popup.html", import.meta.url), "utf8");
   for (const id of ["zoomToggle", "zoomJoinToggle", "refreshZoomButton", "zoomTimingReport"])
     assert.ok(html.includes('id="' + id + '"'));
-  assert.equal(manifest.version, "0.8.2");
+  assert.equal(manifest.version, "0.8.3");
 });
 
 test("Teams stays optional and its scripts and unique popup controls ship in the installable package", async () => {

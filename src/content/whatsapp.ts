@@ -246,9 +246,14 @@
     document.documentElement.dataset.perdeState = "booting";
     refreshCover();
   }
+  async function sendToWorker(request: RuntimeRequest): Promise<RuntimeReply> {
+    // An orphaned content script can throw before sendMessage returns a
+    // Promise. The async boundary converts that throw to a rejection too.
+    return chrome.runtime.sendMessage(request);
+  }
   function requestState(): void {
     const generation = stateGeneration;
-    void chrome.runtime.sendMessage({ kind: "GET_STATE" } satisfies RuntimeRequest).then((reply: RuntimeReply) => {
+    void sendToWorker({ kind: "GET_STATE" }).then((reply: RuntimeReply) => {
       if (generation === stateGeneration && reply?.ok && "state" in reply && isIncomingState(reply.state))
         applyState(reply.state);
     }).catch(() => { /* Stay covered until a current state is verified. */ });
@@ -256,7 +261,9 @@
   window.addEventListener("pagehide", () => {
     // Cover before the browser stores its BFCache snapshot, not just on restore.
     suspendDocument();
-    void chrome.runtime.sendMessage({ kind: "PRESENTATION_DOCUMENT_CLOSED", documentToken } satisfies RuntimeRequest).catch(() => undefined);
+    // Cleanup/cover above are local and must finish even if the old runtime
+    // was invalidated by an extension reload. This notification is best effort.
+    void sendToWorker({ kind: "PRESENTATION_DOCUMENT_CLOSED", documentToken }).catch(() => undefined);
   });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {

@@ -4,8 +4,9 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../dist/content/whatsapp.js", import.meta.url), "utf8");
 
-function setup() {
+function setup(initialTransport = () => new Promise(() => {})) {
   let receive, now = 1000, serial = 0;
+  let transport = initialTransport;
   const timers = new Map(), events = {}, sent = [], elements = [];
   class Element {
     constructor(tag) { this.tag = tag; this.dataset = {}; this.style = {}; this.attributes = {}; this.children = []; this.isConnected = false; elements.push(this); }
@@ -22,7 +23,7 @@ function setup() {
   const root = new Element("root"), body = new Element("body");
   root.dataset.perdeDailyReady = "true"; // Verified daily bootstrap.
   const chrome = { runtime: { id: "extension", onMessage: { addListener(fn) { receive = fn; } },
-    sendMessage(message) { sent.push(message); return new Promise(() => {}); } } };
+    sendMessage(message) { sent.push(message); return transport(message); } } };
   vm.runInNewContext(source, { crypto, chrome, HTMLDivElement: Element, Date: { now: () => now },
     document: { documentElement: root, body, getElementById: () => null, createElement: (tag) => new Element(tag),
       addEventListener(name, fn) { events[name] = fn; } },
@@ -36,6 +37,7 @@ function setup() {
   };
   const metadata = () => send({ kind: "GET_PRESENTATION_DOCUMENT" }).presentationDocument;
   return { root, body, elements, sent, events, timers, send, metadata,
+    setTransport(fn) { transport = fn; },
     apply(revision, approvedMessage, mode = "locked") { return send({ kind: "APPLY_STATE",
       state: { schemaVersion: 1, mode, revision, updatedAt: now }, approvedMessage }); },
     message(text = '<img src=x onerror="attack()"> https://example.test/ 🙂') {
@@ -112,3 +114,48 @@ test("native top-layer failure keeps content blocked and refuses a success ackno
   assert.equal(h.root.dataset.perdeState, "locked");
   assert.equal(h.body.attributes.inert, "");
 });
+
+for (const failure of ["synchronous throw", "promise rejection"]) {
+  const fail = () => {
+    const error = new Error("Extension context invalidated.");
+    if (failure === "synchronous throw") throw error;
+    return Promise.reject(error);
+  };
+  test("pagehide handles " + failure + " after clearing approved text and covering the document", async () => {
+    const h = setup();
+    h.apply(1, h.message());
+    let calls = 0, atSend;
+    h.setTransport((message) => {
+      calls++;
+      atSend = { kind: message.kind, token: message.documentToken, text: h.quote().textContent,
+        mode: h.root.dataset.perdeState, inert: h.body.attributes.inert };
+      return fail();
+    });
+    assert.doesNotThrow(() => h.events.pagehide());
+    await new Promise(setImmediate);
+    assert.equal(calls, 1);
+    assert.deepEqual(atSend, { kind: "PRESENTATION_DOCUMENT_CLOSED", token: h.metadata().documentToken,
+      text: "", mode: "booting", inert: "" });
+    assert.equal(h.metadata().approvedMessageId, null);
+    assert.equal(h.timers.size, 0);
+    assert.equal(h.body.attributes.inert, "");
+  });
+  test("initial load and BFCache restoration handle " + failure + " without revealing the page", async () => {
+    const h = setup(fail);
+    await new Promise(setImmediate);
+    assert.equal(h.root.dataset.perdeState, "booting");
+    assert.equal(h.body.attributes.inert, "");
+    h.apply(1, undefined, "unlocked");
+    assert.equal(h.body.attributes.inert, undefined);
+    assert.doesNotThrow(() => h.events.pageshow({ persisted: true }));
+    await new Promise(setImmediate);
+    assert.equal(h.root.dataset.perdeState, "booting");
+    assert.equal(h.body.attributes.inert, "");
+    h.setTransport(() => Promise.resolve({ ok: true,
+      state: { schemaVersion: 1, mode: "unlocked", revision: 2, updatedAt: 1000 } }));
+    h.events.pageshow({ persisted: true });
+    await new Promise(setImmediate);
+    assert.equal(h.root.dataset.perdeState, "unlocked");
+    assert.equal(h.body.attributes.inert, undefined);
+  });
+}

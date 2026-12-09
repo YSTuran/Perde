@@ -117,6 +117,13 @@ try {
   await b.evaluate("chrome.runtime.sendMessage=m=>m.kind==='GET_STATE'?Promise.resolve({ok:true,state:{...testApp.state,mode:'unlocked',revision:8}}):originalSend(m);window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))");
   await b.waitFor("document.documentElement.dataset.perdeState==='unlocked' && !document.body.inert");
   await check("a fresh verified state allows restoration", "getComputedStyle(document.querySelector('.bubble')).opacity==='1'");
+  await b.evaluate(`window.invalidatedCalls=0;chrome.runtime.sendMessage=()=>{invalidatedCalls++;throw new Error('Extension context invalidated.');};
+    window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));`);
+  await check("invalidated runtime during pagehide leaves the cover applied and reports no uncaught error",
+    "invalidatedCalls===1 && document.documentElement.dataset.perdeState==='booting' && document.body.inert && getComputedStyle(document.querySelector('.bubble')).opacity==='0'");
+  await b.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))");
+  await check("invalidated runtime on BFCache restore keeps content covered without an uncaught error",
+    "invalidatedCalls===2 && document.documentElement.dataset.perdeState==='booting' && document.body.inert");
   assert.deepEqual(b.errors, []);
   console.log("P1 browser: " + passed + " checks passed. Artifacts: " + b.output);
 } finally { await b.close(); }
