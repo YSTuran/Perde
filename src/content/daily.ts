@@ -32,9 +32,11 @@
   function publish(listPhase: DailyDocumentStatus["listPhase"], count = 0, blocked = 0): void {
     const phase = listPhase === "pending" ? "pending"
       : listPhase === "blocked" || headerPhase === "pending" ? "blocked"
-      : listPhase === "partial" || headerPhase === "blocked" ? "partial"
+      : listPhase === "partial" || headerPhase === "blocked" || headerPhase === "partial" ? "partial"
       : listPhase === "off" && headerPhase === "off" ? "off" : "ready";
     status = { version: 2, revision, phase, rows: count, blockedRows: blocked, listPhase, headerPhase };
+    const issue = perdeDailyHeader.issue();
+    if ((headerPhase === "blocked" || headerPhase === "pending" || headerPhase === "partial") && issue) status.headerIssue = issue;
     root.dataset.perdeDailyBlocked = String(phase === "blocked" || phase === "pending");
     root.dataset.perdeDailyReady = String(phase !== "pending");
   }

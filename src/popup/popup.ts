@@ -132,8 +132,11 @@ function render(result?: VerificationResult): void {
   } else {
     const active = currentDaily && dailyActive(currentDaily.settings);
     const uncertain = !currentDaily || currentDaily.unavailableTabs > 0 || currentDaily.blockedTabs > 0 || currentDaily.partialTabs > 0;
+    const onlyPartial = currentDaily && currentDaily.partialTabs > 0 && currentDaily.unavailableTabs === 0 &&
+      currentDaily.blockedTabs === 0 && currentDaily.headerBlockedTabs === 0;
     statusBadge.className = uncertain ? "status status--warning" : active ? "status" : "status status--off";
-    statusBadge.textContent = uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";
+    statusBadge.textContent = onlyPartial ? "Günlük koruma kısmi"
+      : uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";
     summary.textContent = active
       ? "Günlük profil, liste ve konuşma başlığındaki seçili alanları kapsar. Mesajlar görünür kalır. Ekran paylaşmadan önce sunum kilidini kullanın."
       : "Sunumdan önce tüm WhatsApp Web sekmelerini opak perdeyle kapatın.";

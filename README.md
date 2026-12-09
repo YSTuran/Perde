@@ -80,7 +80,7 @@ npm test
 
 Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sohbet listesinin ve konuşma başlığının desteklenen alanlarını maskeler; mesaj içeriğini, medyayı, arama sonuçlarını veya açılan kişi/grup bilgi panellerini korumaz. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.8.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.8.2` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
 
 `0.8.0`, konuşma başlığı için iki bağımsız maske ve liste/başlık doğrulama sayıları ekler. Eski özel tercihler korunur; Ortak alan beş maskeyi açar. Başlık tanınamazsa gizlenir. Yeni izin yoktur. 155 otomatik test ve 67 sentetik Chrome kontrolü geçti; başlığın canlı kabulü bekliyor. Testler: `node tests/header.browser.mjs`, `node tests/daily.browser.mjs` ve `node tests/p1.browser.mjs`.
 
@@ -104,3 +104,7 @@ Katılım seçeneği görüşme sırasında açılırsa tanınan mevcut katılı
 
 `0.3.1`, kullanıcının canlı arayüzde bildirdiği **Görüşmeden çık** metnini de tanır. **Durumu denetle** ilerlemeyi ve tamamlanma saatini gösterir; katılım gözlemcisinin yanıt vermemesi, kontrollerin tanınmaması, kilidin beklenmesi ve doğrulanamaması ayrı bildirilir. Denetim kilit yanıtını sınırlı süre bekler, ardından güncel koruma durumunu okur. Kullanıcı, katılım kilidini, manuel açmadan sonra tekrar kilitlenmemeyi, yeniden katılımda kilitlenmeyi, erken kilitli paylaşım önizlemesini ve denetleme düğmesini sorunsuz denediğini doğrulamıştır.
 
+
+`0.8.1`, başlık tanımında eksik test işareti, iç içe yerleşim ve ismi saran kişi bilgisi düğmesi için uyumluluk ekler. Belirsiz başlık gizli kalır; menü artık hangi alanın tanınamadığını belirtir. Kullanıcının 9 Aralık bildirimi sonrası hazırlandı; gerçek arayüzde yeniden deneme gereklidir. 156 otomatik test ve 78 sentetik Chrome kontrolüyle doğrulandı.
+
+`0.8.2`, başlıktaki ek bir öğenin tanınamaması nedeniyle tüm başlığın gizlenmesini düzeltir. Seçili isim/fotoğraf maskeleri ve tanınan düğmeler çalışır; yalnızca bilinmeyen ek öğeler gizli kalır. Menü bu sonucu tam doğrulamadan ayrı gösterir. 158 otomatik test ve 85 sentetik Chrome kontrolü geçti; gerçek WhatsApp kabulü bekliyor.

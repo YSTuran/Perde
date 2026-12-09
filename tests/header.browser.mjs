@@ -18,6 +18,78 @@ try {
   await b.go("/fixture");
   await b.waitFor("document.documentElement.dataset.perdeDailyReady==='true'");
   await b.evaluate("window.cleanHeader=document.querySelector('#main > header').outerHTML; window.cleanPane=document.getElementById('pane-side').outerHTML");
+  await b.evaluate(`document.getElementById('headerControls').insertAdjacentHTML('beforeend',
+    '<span id="extraText">Synthetic helper label</span><button id="extraButton">Extra action</button><span><img id="extraImage" width="12" height="12" alt="Synthetic extra"></span>');`);
+  for (const [name, photo] of [[true, true], [true, false], [false, true]]) {
+    await apply(name, photo);
+    await check("unrecognized auxiliary controls do not discard masks " + name + "/" + photo, `(() => {
+      const d=testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument, css=s=>getComputedStyle(document.querySelector(s));
+      return d.headerPhase==='partial' && d.phase==='partial' && d.headerIssue==='controls' &&
+        (css('#headerIdentity').visibility==='hidden')===${name} &&
+        (css('#headerPhoto img').visibility==='hidden')===${photo} &&
+        css('#headerControls button').visibility==='visible' && css('#extraText').visibility==='hidden' &&
+        css('#extraButton').visibility==='hidden' && css('#extraImage').visibility==='hidden' && !document.body.inert;
+    })()`);
+  }
+  await check("verified toolbar button remains a real hit target despite unknown siblings", `(() => {
+    const button=document.querySelector('#headerControls button'), r=button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  })()`);
+  await check("hidden unknown button cannot receive keyboard focus", `(() => {
+    const button=document.getElementById('extraButton');button.focus();return document.activeElement!==button;
+  })()`);
+  console.log("SCREENSHOT " + await b.screenshot("header-partial"));
+  await b.evaluate("testApp.apply('off')");
+  await check("disabling masks restores extra items and removes their owned blocked markers",
+    "!document.querySelector('[data-perde-header-part]') && getComputedStyle(document.getElementById('extraButton')).visibility==='visible'");
+  await b.evaluate("document.querySelector('#main > header').outerHTML=cleanHeader");
+  await b.evaluate(`document.querySelector('#headerIdentity span').removeAttribute('data-testid');
+    document.querySelector('#headerIdentity span').setAttribute('title','Sentetik kişi');
+    document.querySelector('#headerIdentity span').setAttribute('dir','auto');`);
+  for (const [name, photo] of [[true, true], [true, false], [false, true]]) {
+    await apply(name, photo);
+    await check("title fallback independently honors masks " + name + "/" + photo, `(() => {
+      const d=testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument;
+      return d.headerPhase==='ready' && !d.headerIssue &&
+        (getComputedStyle(document.getElementById('headerIdentity')).visibility==='hidden')===${name} &&
+        (getComputedStyle(document.querySelector('#headerPhoto img')).visibility==='hidden')===${photo} &&
+        getComputedStyle(document.querySelector('#headerControls button')).visibility==='visible';
+    })()`);
+  }
+  await b.evaluate(`document.querySelector('#main > header').outerHTML=cleanHeader;
+    const header=document.querySelector('#main > header'), wrap=document.createElement('div');
+    wrap.id='sharedWrapper';wrap.style.cssText='display:flex;align-items:center;gap:12px';
+    header.prepend(wrap);wrap.append(document.getElementById('headerPhoto'),document.getElementById('headerIdentity'));
+    header.append(document.createElement('div'));`);
+  for (const [name, photo] of [[true, true], [true, false], [false, true]]) {
+    await apply(name, photo);
+    await check("nested neutral wrapper independently honors masks " + name + "/" + photo, `(() => {
+      const d=testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument;
+      return d.headerPhase==='ready' &&
+        (getComputedStyle(document.getElementById('headerIdentity')).visibility==='hidden')===${name} &&
+        (getComputedStyle(document.querySelector('#headerPhoto img')).visibility==='hidden')===${photo} &&
+        getComputedStyle(document.querySelector('#headerControls button')).visibility==='visible';
+    })()`);
+  }
+  await check("unknown content added inside a neutral wrapper stays hidden immediately", `(() => {
+    const node=document.createElement('div');node.id='nestedUnknown';node.textContent='Synthetic unknown field';
+    document.getElementById('sharedWrapper').append(node);
+    return getComputedStyle(node).visibility==='hidden';
+  })()`);
+  await check("unknown nested content reports a whitelisted reason and never a successful header",
+    "testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerPhase==='partial' && testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerIssue==='controls' && getComputedStyle(document.getElementById('nestedUnknown')).visibility==='hidden'");
+  await b.evaluate(`document.querySelector('#main > header').outerHTML=cleanHeader;
+    const button=document.createElement('button'), identity=document.getElementById('headerIdentity');
+    while(identity.firstChild)button.append(identity.firstChild);identity.append(button);`);
+  await apply(true, true);
+  await check("native contact-info button wrapping the title remains masked; toolbar still visible",
+    "testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerPhase==='ready' && getComputedStyle(document.querySelector('#headerIdentity button')).visibility==='hidden' && getComputedStyle(document.querySelector('#headerControls button')).visibility==='visible'");
+  await b.evaluate(`document.querySelector('#main > header').outerHTML=cleanHeader;
+    const title=document.querySelector('#headerIdentity span');title.removeAttribute('data-testid');title.title='Synthetic A';
+    const other=title.cloneNode(true);other.title='Synthetic B';document.getElementById('headerIdentity').append(other);`);
+  await check("ambiguous fallback candidates stay blocked with a title reason",
+    "testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerPhase==='blocked' && testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerIssue==='title'");
+  await b.evaluate("document.querySelector('#main > header').outerHTML=cleanHeader");
   await b.evaluate("testApp.apply('shared')");
   await check("both regions verified; header name, subtitle and photo hidden; controls and messages visible", `(() => {
     const d=testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument, css=s=>getComputedStyle(document.querySelector(s));
@@ -62,8 +134,8 @@ try {
     document.querySelector('#main > header').append(unknown);
     return getComputedStyle(unknown).visibility==='hidden';
   })()`);
-  await check("unknown branch hides the whole header and reports partial; list remains usable",
-    "testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.phase==='partial' && getComputedStyle(document.querySelector('#headerControls')).visibility==='hidden' && !document.body.inert");
+  await check("unknown branch stays hidden while verified controls and masks keep working",
+    "testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.phase==='partial' && getComputedStyle(document.querySelector('#unknownHeader')).visibility==='hidden' && getComputedStyle(document.querySelector('#headerControls button')).visibility==='visible' && getComputedStyle(document.querySelector('#headerIdentity')).visibility==='hidden' && !document.body.inert");
   await b.evaluate("document.getElementById('unknownHeader').remove()");
   await b.waitFor("testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerPhase==='ready'");
   await b.evaluate("document.querySelector('#main > header').outerHTML=cleanHeader;document.querySelector('#headerIdentity [data-testid]').removeAttribute('data-testid')");
@@ -82,8 +154,8 @@ try {
   await check("name-only protection refuses a name tooltip on the unmasked photo",
     "testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerPhase==='blocked'");
   await b.evaluate("document.querySelector('#main > header').outerHTML=cleanHeader;document.querySelector('#main > header').append(document.createTextNode('Unclassified direct text'))");
-  await check("direct header text is hidden and cannot be acknowledged",
-    "getComputedStyle(document.querySelector('#main > header')).visibility==='hidden' && testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerPhase==='blocked'");
+  await check("direct header text is hidden and the result remains partial",
+    "getComputedStyle(document.querySelector('#main > header')).visibility==='hidden' && testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.headerPhase==='partial'");
   await b.evaluate("document.querySelector('#main > header').outerHTML=cleanHeader");
   await apply(true, true);
   await b.evaluate("window.savedMain=document.getElementById('main');savedMain.remove();document.querySelector('main').insertAdjacentHTML('beforeend','<section id=\"welcome\"><svg data-icon=\"intro-md-beta-logo-light\" width=\"80\" height=\"80\"></svg></section>')");
@@ -125,6 +197,21 @@ try {
     "testApp.daily.profile==='custom' && testApp.daily.masks.headerNames && !testApp.daily.masks.headerAvatars && !testApp.daily.masks.names && !testApp.daily.masks.avatars && !testApp.daily.masks.previews");
   await check("popup identifies header verification and excluded message content",
     "document.getElementById('dailyStatus').textContent.includes('Başlık: 1/1') && document.getElementById('dailyStatus').textContent.includes('Mesaj içeriği')");
+  await b.evaluate(`window.healthyDailyStatus=testApp.status;testApp.status=()=>({...healthyDailyStatus(),
+    verifiedTabs:0,partialTabs:1,headerVerifiedTabs:0,headerPartialTabs:1,headerBlockedTabs:0,
+    headerIssues:[{code:'controls',tabs:1}]});document.getElementById('checkDaily').click();`);
+  await b.waitFor("!document.getElementById('checkDaily').disabled");
+  await check("popup reports applied masks and hidden extras without claiming full verification",
+    "document.getElementById('dailyStatus').textContent.includes('1/1 sekmede seçili maskeler uygulandı') && document.getElementById('dailyStatus').textContent.includes('başlık kısmen doğrulandı') && !document.getElementById('dailyStatus').textContent.includes('başlık tanınamadı') && document.getElementById('statusBadge').textContent==='Günlük koruma kısmi'");
+  await b.evaluate("document.getElementById('dailyTitle').scrollIntoView()");
+  console.log("SCREENSHOT " + await b.screenshot("header-partial-popup"));
+  await b.evaluate("testApp.status=healthyDailyStatus");
+  await b.evaluate(`const originalStatus=testApp.status;testApp.status=()=>({...originalStatus(),
+    verifiedTabs:0,partialTabs:1,headerVerifiedTabs:0,headerBlockedTabs:1,
+    headerIssues:[{code:'title',tabs:1}]});document.getElementById('checkDaily').click();`);
+  await b.waitFor("!document.getElementById('checkDaily').disabled");
+  await check("popup explains the missing area once instead of duplicating a generic partial warning",
+    "document.getElementById('dailyStatus').textContent.includes('İsim alanı tek olarak belirlenemedi') && !document.getElementById('dailyStatus').textContent.includes('koruma kısmen')");
   await b.evaluate("document.getElementById('dailyTitle').scrollIntoView()");
   console.log("SCREENSHOT " + await b.screenshot("header-popup"));
   assert.deepEqual(b.errors, []);

@@ -193,3 +193,47 @@ test("header-only and list-only profiles have independent verification; absent i
   assert.equal(result.headerAbsentTabs, 1);
   assert.equal(result.headerVerifiedTabs, 0);
 });
+
+test("header diagnostics whitelist reason codes and never relay page text", async () => {
+  const h = harness([{ id: 1 }, { id: 2 }, { id: 3 }]);
+  h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
+  h.respond((id) => ({ ok: true, dailyDocument: { version: 2, revision: h.local[DAILY_KEY].revision,
+    phase: "partial", listPhase: "ready", headerPhase: "blocked", rows: 2, blockedRows: 0,
+    headerIssue: id === 1 ? "title" : id === 2 ? "controls" : "Private contact name",
+    text: "private content", src: "private image URL" } }));
+  const result = await getDailyStatus();
+  assert.deepEqual(result.headerIssues, [{ code: "title", tabs: 1 }, { code: "controls", tabs: 1 }]);
+  assert.equal(result.headerBlockedTabs, 3);
+  assert.equal(result.verifiedTabs, 0);
+  assert.equal(JSON.stringify(result).includes("private"), false);
+  assert.equal(JSON.stringify(result).includes("Private"), false);
+});
+
+test("partially recognized headers count applied masks separately from fully verified headers", async () => {
+  const h = harness([{ id: 1 }, { id: 2 }]);
+  h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
+  h.respond((id) => ({ ok: true, dailyDocument: { version: 2, revision: h.local[DAILY_KEY].revision,
+    phase: id === 1 ? "partial" : "ready", listPhase: "ready", headerPhase: id === 1 ? "partial" : "ready",
+    ...(id === 1 ? { headerIssue: "controls" } : {}), rows: 2, blockedRows: 0 } }));
+  const result = await getDailyStatus();
+  assert.equal(result.verifiedTabs, 1);
+  assert.equal(result.partialTabs, 1);
+  assert.equal(result.headerVerifiedTabs, 1);
+  assert.equal(result.headerPartialTabs, 1);
+  assert.equal(result.headerBlockedTabs, 0);
+  assert.deepEqual(result.headerIssues, [{ code: "controls", tabs: 1 }]);
+});
+test("a partial header must not claim full success or hide missing identity/tooltip failures", async () => {
+  const h = harness();
+  h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
+  const status = { version: 2, revision: h.local[DAILY_KEY].revision, phase: "partial",
+    listPhase: "ready", headerPhase: "partial", headerIssue: "controls", rows: 2, blockedRows: 0 };
+  for (const patch of [{ phase: "ready" }, { headerIssue: "title" }, { headerIssue: "tooltip" },
+    { headerIssue: undefined }]) {
+    h.respond(() => ({ ok: true, dailyDocument: { ...status, ...patch } }));
+    const result = await getDailyStatus();
+    assert.equal(result.unavailableTabs, 1);
+    assert.equal(result.verifiedTabs, 0);
+    assert.equal(result.headerPartialTabs, 0);
+  }
+});

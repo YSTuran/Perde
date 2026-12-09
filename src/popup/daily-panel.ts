@@ -35,17 +35,32 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       status.textContent = "Günlük ayarlar doğrulanamadı. Yeniden denetleyin veya profili kapatın.";
       return;
     }
-    const { totalTabs, verifiedTabs, partialTabs, blockedTabs, unavailableTabs } = current;
+    const { totalTabs, verifiedTabs, blockedTabs, unavailableTabs } = current;
     const notes: string[] = [];
     const areas: string[] = [];
     if (mask.names || mask.avatars || mask.previews)
       areas.push("Liste: " + current.listVerifiedTabs + "/" + totalTabs + " doğrulandı.");
     if (mask.headerNames || mask.headerAvatars) {
-      areas.push("Başlık: " + current.headerVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      const partial = current.headerPartialTabs ?? 0;
+      areas.push(partial
+        ? "Başlık: " + (current.headerVerifiedTabs + partial) + "/" + totalTabs + " sekmede seçili maskeler uygulandı."
+        : "Başlık: " + current.headerVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (partial) notes.push(partial + " sekmede başlık kısmen doğrulandı; tanınmayan ek öğeler gizli tutuldu.");
       if (current.headerAbsentTabs) areas.push(current.headerAbsentTabs + " sekmede açık konuşma yok.");
       if (current.headerBlockedTabs) notes.push(current.headerBlockedTabs + " sekmede başlık tanınamadı ve gizli tutuldu.");
+      const explanations: Record<HeaderIssue, string> = {
+        root: "Konuşma başlığı bulunamadı.", limit: "Başlık yapısı destek sınırını aşıyor.",
+        tooltip: "Başlığın araç ipucu güvenle ayrılamadı.", title: "İsim alanı tek olarak belirlenemedi.",
+        avatar: "Profil fotoğrafı alanı tek olarak belirlenemedi.", layout: "İsim ve fotoğraf alanları ayrılamadı.",
+        controls: "Başlıktaki diğer öğeler tanınamadı.",
+      };
+      for (const issue of current.headerIssues ?? []) {
+        if (issue.code === "controls" && partial && !current.headerBlockedTabs) continue;
+        if (Object.hasOwn(explanations, issue.code)) notes.push(explanations[issue.code] + " (" + issue.tabs + " sekme)");
+      }
     }
-    if (partialTabs) notes.push(partialTabs + " sekmede tanınmayan alanlar gizlendi; koruma kısmen doğrulandı.");
+    if ((mask.names || mask.avatars || mask.previews) && current.listVerifiedTabs < totalTabs &&
+      !blockedTabs && !unavailableTabs) notes.push("Tanınmayan liste satırları gizlendi.");
     if (blockedTabs) notes.push(blockedTabs + " sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı.");
     if (unavailableTabs) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
     if (notes.length) {

@@ -1,4 +1,4 @@
-# Günlük gizlilik — liste ve konuşma başlığı prototipi (0.8.0)
+# Günlük gizlilik — liste ve konuşma başlığı prototipi (0.8.2)
 
 Bu aşama WhatsApp Web'in sohbet listesindeki kişi/grup adını, avatarı ve son mesaj önizlemesini; açık konuşmanın başlığındaki isim/alt bilgi ve profil fotoğrafını kapsar. Bu bir görsel maskelemedir; içerik WhatsApp'ın DOM'unda kalır. Mesaj içeriği, medya, arama sonuçları, açılan kişi/grup bilgi panelleri, durumlar, bildirimler ve ses kapsama dahil değildir. Ekran paylaşımı için tam **Sunum kilidi** kullanılmalıdır.
 
@@ -22,7 +22,7 @@ Tam sunum kilidi ve onaylı mesaj bu ayarlardan önceliklidir. Günlük profil d
 Ayarlar ve açık WhatsApp sekmelerinin yanıtları profil değişikliğinde, menü açılışında ve **Günlük durumu denetle** ile okunur. Menüdeki sayılar son denetimin sonucudur; izleyiciye gönderilen bir kareyi veya tüm WhatsApp yüzeylerini doğrulamaz.
 
 - **Doğrulandı:** Güncel ayar revizyonu alınmıştır. Menü listeyi ve başlığı ayrı sayar; birinin onayı diğerinin korunduğu anlamına gelmez.
-- **Kısmi:** Tanınamayan liste satırları veya başlığın tamamı gizlenir. Uyarı gösterilir; tanınan alanlar kullanılabilir.
+- **Kısmi:** Tanınamayan liste satırları gizlenir. Başlıkta isim ve fotoğraf tanınıp yalnızca ek öğeler tanınamazsa seçili maskeler uygulanır, tanınan düğmeler kullanılabilir kalır ve yalnızca bilinmeyen ek öğeler gizlenir. Menü bunu tam doğrulamadan ayrı, sarı kısmi durumla gösterir. İsim/fotoğraf alanı veya güvenli sınırı belirlenemiyorsa başlık bütünüyle gizlenir.
 - **Açık konuşma yok:** Yalnızca tanınan karşılama işareti varsa bildirilir. Bu sekme başlığı doğrulanan sekme sayısına eklenmez.
 - **Liste tanınamadı:** Liste bulunamazsa, uygun satır yoksa veya destek sınırı aşılırsa bütün sayfa opak uyarı perdesiyle kapatılır. Sayfa etkileşimi de engellenir.
 - **Başlık konumu bulunamadı:** Konuşma kökü/başlık bulunamazsa ve tanınan karşılama ekranı da yoksa sayfa kapatılır. Yeni bir karşılama tasarımı bu prototipte bu sonuca yol açabilir.
@@ -41,9 +41,9 @@ Yeni satırlar önce CSS ile gizlenir; MutationObserver onları sınıflandırı
 
 Bu işaretler WhatsApp'ın resmî API sözleşmesi değildir. Seçiciler için açık kaynak [WhatsBlur DOM tagger](https://github.com/ErAnmolgurjar/WhatsBlur/blob/main/dom-tagger.js) ve [stil dosyası](https://github.com/ErAnmolgurjar/WhatsBlur/blob/main/styles.css) uyumluluk referansı olarak incelendi; buradan yapılan çıkarım canlı WhatsApp doğrulaması sayılmaz. Farklı bir WhatsApp sürümünde yeni alanlar veya farklı işaretlenmiş satırlar olabilir. Menüdeki DOM onayı sadece bu tanıma kurallarının sonucudur.
 
-Başlık için `#main > header` ve tek `conversation-info-header-chat-title` aranır. İsmin bulunduğu doğrudan başlık dalının tamamı maskelenir; böylece grup üyeleri ve çevrimiçi/yazıyor gibi alt bilgiler de kapalı kalır. Avatar, kimlik dalı dışında ve ismin solunda bulunan 20–100 piksellik resim/varsayılan avatar simgesinin dalıdır. Diğer dallarda simgeli düğmeler aranır; belirsiz alan, yinelenen başlık, eksik avatar veya başlığın tamamındaki araç ipucu başlığı gizler. İsim maskesi açık, fotoğraf maskesi kapalıyken fotoğrafın araç ipucunda isim bulunma ihtimali de tanınmayan yapı sayılır.
+Başlık için `#main > header` ve tek `conversation-info-header-chat-title` aranır. Bu işaret yoksa simgeli bir araç düğmesi olmayan, tek bir dolu `span[title]` alternatif olarak kullanılır; belirsiz sonuç kabul edilmez. Fotoğraf ile ismin ortak üst öğesi bulunur ve alanlar ayrı dallara ayrılır. İsmin bulunduğu dalın tamamı maskelenir; böylece grup üyeleri ve çevrimiçi/yazıyor gibi alt bilgiler de kapalı kalır. Avatar, kimlik dalı dışında ve ismin solunda bulunan 20–100 piksellik resim/varsayılan avatar simgesinin dalıdır. İç içe nötr sarmalayıcılar ve boş yer tutucular desteklenir. İsmi saran kişi bilgisi düğmesi kabul edilir. Diğer dallarda simgeli düğmeler tek tek doğrulanır. Tanınmayan ek düğme, medya veya yardımcı yazı yalnızca kendi alanında gizli kalır; bu durum headerPhase=partial olarak bildirilir. Yinelenen isim alanı, eksik avatar, alanların ayrılamaması veya başlığın tamamındaki araç ipucu ise başlığı bütünüyle gizler. İsim maskesi açık, fotoğraf maskesi kapalıyken fotoğrafın araç ipucunda isim bulunma ihtimali de tanınmayan yapı sayılır.
 
-Gerçek alan ve alt öğeleri görünmezdir; yalnızca boş, opak bir yer tutucu çizilir. Bu alanlar klavye odağı veya fareyle açılmaz. Seçimler kapatıldığında uzantının işaretleri temizlenir; WhatsApp'ın isim, başlık, resim adresi ve olay işleyicileri korunur. Başlıkta en fazla 320 alt öğe ve 12 doğrudan dal desteklenir. Mesaj gövdesindeki değişiklikler başlığı yeniden taratmaz; başlık değişimleri mikro görevde birleştirilir. Yeni başlık ve bilinmeyen dallar CSS ile sınıflandırılmadan gizlenir.
+Gerçek alan ve alt öğeleri görünmezdir; yalnızca boş, opak bir yer tutucu çizilir. Bu alanlar klavye odağı veya fareyle açılmaz. Seçimler kapatıldığında uzantının işaretleri temizlenir; WhatsApp'ın isim, başlık, resim adresi ve olay işleyicileri korunur. Başlıkta en fazla 320 alt öğe, 12 doğrudan dal ve 12 sarmalayıcı derinliği desteklenir. Mesaj gövdesindeki değişiklikler başlığı yeniden taratmaz; başlık değişimleri mikro görevde birleştirilir. Yeni başlık ve bilinmeyen dallar CSS ile sınıflandırılmadan gizlenir.
 
 Başlık seçicileri için [açık kaynak başlık referansı](https://github.com/arzumy/whatsapp-privacy-extension), [isim alanı referansı](https://enesosmanoglu.github.io/whatsapp_py/reference/css/) ve [karşılama işareti kaydı](https://github.com/wwebjs/whatsapp-web.js/issues/2427) incelendi. Bunlar güncel WhatsApp için resmî sözleşme veya canlı kabul kanıtı değildir.
 
@@ -66,9 +66,9 @@ node tests/p1.browser.mjs
 
 İkinci komut Node.js 22+ ve Chrome gerektirir. Windows'ta varsayılan Chrome konumu kullanılır; farklı bir kurulumda `PERDE_CHROME_PATH` tanımlanabilir. Test kendi geçici Chrome profilini açıp kapatır, kullanıcı profiline bağlanmaz. Yalnızca localhost üzerinde yapay sohbetler ve taklit uzantı mesajları kullanılır. Ekran görüntüleri çıktıda verilen geçici klasörde kalır.
 
-- 155 otomatik test: mevcut kilit/toplantı/onaylı metin ve P1/P2 testleri; şema geçişi, eşzamanlı profil değişiklikleri, tercih koruma, yazma hatası, eski/tutarsız bölge onaylarının reddi ve bağımsız doğrulama.
+- 158 otomatik test: mevcut kilit/toplantı/onaylı metin ve P1/P2 testleri; şema geçişi, eşzamanlı profil değişiklikleri, tercih koruma, yazma hatası, eski/tutarsız bölge onaylarının reddi ve bağımsız doğrulama.
 - 22 sentetik Chrome kontrolü: üç maske, bağımsız seçim, iç içe satırlar, belirsiz/bozuk satırlar, anlık ekleme ve yeniden kullanım, listenin değişmesi, bozuk ayar, eski revizyon, tam kilit/onaylı metin önceliği, popup işlemleri ve dar görünüm.
-- 27 başlık Chrome kontrolü: kişi/grup, alt bilgi, ayrı tercihler, klavye odağı, araç ipuçları, başlık değişimi, eksik/belirsiz alanlar, karşılama ekranı, ilk yükleme/yenileme, gözlemci sınırı, tam kilit önceliği ve menü.
+- 45 başlık Chrome kontrolü: kişi/grup, alt bilgi, ayrı tercihler, klavye odağı, araç ipuçları, başlık değişimi, eksik/belirsiz alanlar, karşılama ekranı, ilk yükleme/yenileme, gözlemci sınırı, tam kilit önceliği ve menü. Ayrıca test işareti olmayan isim, iç içe yerleşim ve kişi bilgisi düğmesi ile her iki maskenin ayrı/birlikte çalışması sınanır.
 - 18 P1 Chrome kontrolü: üst katman/modal/tam ekran, rolünü kaybeden satırlar ve geri-ileri önbelleği.
 - Gerçek WhatsApp DOM'u, gerçek uzantı mesaj taşıması ve canlı toplantı akışı bu sentetik tarayıcı testinin kapsamı dışındadır.
 
@@ -83,3 +83,17 @@ node tests/p1.browser.mjs
 7. Günlük profil açıkken sunum kilidini uygulayın, günlük profili değiştirin. Tam perde kalmalı. Kilidi onayla açınca güncel günlük maskeler görünmeli. Meet/Zoom/Teams katılım kilidini de aynı şekilde deneyin.
 8. Onaylı metin gösterirken günlük profil değiştirin. Metin gösterimi korunmalı; paylaşım bitişi yine boş perdeye dönmeli.
 9. Sarı uyarı veya tüm satırların kaybolması olursa günlük profili kapatın ve görünen durum metnini bildirin. Kişisel sohbet içeriği paylaşmak gerekmez.
+
+## 0.8.1 başlık uyumluluğu düzeltmesi
+
+9 Aralık 2026'da kullanıcı kişi/grup ve kanal/topluluk denemelerinde başlığın tamamen gizlendiğini bildirdi. Canlı DOM bağlantısı yine kurulamadığından kullanıcının tam olarak hangi tanıma adımına takıldığı doğrulanamadı. Tek test işaretine ve doğrudan kardeş alanlara bağlı kurallar genişletildi; uyumlu alternatifler sentetik Chrome senaryolarıyla doğrulandı. Bu, kanal/topluluk ekranlarının tamamı için destek garantisi değildir.
+
+Uyarı, tanınamayan bölgeyi belirten sabit neden kodundan üretilir: başlık konumu, yapı sınırı, araç ipucu, isim, fotoğraf, alan ayrımı veya diğer öğeler. Genel kısmi koruma uyarısı aynı başlık hatasını tekrar etmez. DOM metni, isim, fotoğraf adresi veya kişisel veri tanı raporuna eklenmez; bilinmeyen neden değerleri worker tarafından aktarılmaz.
+
+Güncellemeden sonra uzantıyı yeniden yükleyip WhatsApp sekmelerini yenileyin. Normal kişi ve grup sohbetlerinde isim/fotoğrafı ayrı ayrı ve birlikte deneyin. Uyarı sürerse yeni neden cümlesi yeterlidir; kişisel sohbet içeriği paylaşmayın.
+
+## 0.8.2 ek öğelerin ayrı doğrulanması
+
+Kullanıcının devam eden hatası controls nedenine daraltıldı: isim ve fotoğraf bulunmasına rağmen, diğer başlık öğelerinden biri tanınamayınca tüm doğrulama iptal ediliyordu. Bu sürüm ek öğeleri ayrı değerlendirir. Bir araç grubundaki bilinmeyen öğe, aynı gruptaki tanınan düğmelerin veya seçili isim/fotoğraf maskelerinin uygulanmasını engellemez. Bilinmeyen düğmeler görünmez ve klavyeyle odaklanamaz. Günlük profil kapatıldığında özgün görünüm geri gelir.
+
+Kısmi başlıklar headerPartialTabs ile sayılır; headerVerifiedTabs veya tam doğrulanan sekme sayısına eklenmez. Popup, seçili maskelerin uygulandığını ve ek öğelerin gizli tutulduğunu belirtir. Tam sunum kilidi önceliğini korur. 158 otomatik test ve 85 sentetik Chrome kontrolü geçti. Gerçek WhatsApp'ta tanınmayan öğenin tam yapısı henüz gözlenmedi; bu değişikliğin canlı kabulü yeniden denenmelidir.

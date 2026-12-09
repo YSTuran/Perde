@@ -22,7 +22,7 @@ export function readDaily(): Promise<DailySettings> {
 function validStatus(status: DailyDocumentStatus, settings: DailySettings): boolean {
   if (!status || status.version !== 2 || status.revision !== settings.revision ||
     !["off", "ready", "partial", "blocked", "pending"].includes(status.listPhase) ||
-    !["off", "ready", "absent", "blocked", "pending"].includes(status.headerPhase) ||
+    !["off", "ready", "partial", "absent", "blocked", "pending"].includes(status.headerPhase) ||
     !Number.isSafeInteger(status.rows) || status.rows < 0 ||
     !Number.isSafeInteger(status.blockedRows) || status.blockedRows < 0 || status.blockedRows > status.rows) return false;
   const masks = dailyMasks(settings);
@@ -31,9 +31,10 @@ function validStatus(status: DailyDocumentStatus, settings: DailySettings): bool
   if ((status.listPhase === "off") !== !listActive || (status.headerPhase === "off") !== !headerActive) return false;
   if (status.listPhase === "ready" && (!status.rows || status.blockedRows)) return false;
   if (status.listPhase === "partial" && !status.blockedRows) return false;
+  if (status.headerPhase === "partial" && status.headerIssue !== "controls") return false;
   const expected = status.listPhase === "pending" ? "pending"
     : status.listPhase === "blocked" || status.headerPhase === "pending" ? "blocked"
-    : status.listPhase === "partial" || status.headerPhase === "blocked" ? "partial"
+    : status.listPhase === "partial" || status.headerPhase === "blocked" || status.headerPhase === "partial" ? "partial"
     : listActive || headerActive ? "ready" : "off";
   return status.phase === expected;
 }
@@ -49,6 +50,7 @@ async function collect(settings: DailySettings, apply: boolean): Promise<DailySt
       return validStatus(status, settings) ? status : null;
     } catch { return null; }
   }));
+  const issues: HeaderIssue[] = ["root", "limit", "tooltip", "title", "avatar", "layout", "controls"];
   return { settings, totalTabs: tabs.length,
     verifiedTabs: states.filter((s) => s?.phase === "ready" || s?.phase === "off").length,
     partialTabs: states.filter((s) => s?.phase === "partial").length,
@@ -56,8 +58,13 @@ async function collect(settings: DailySettings, apply: boolean): Promise<DailySt
     unavailableTabs: states.filter((s) => !s || s.phase === "pending").length,
     listVerifiedTabs: states.filter((s) => s?.listPhase === "ready").length,
     headerVerifiedTabs: states.filter((s) => s?.headerPhase === "ready").length,
+    headerPartialTabs: states.filter((s) => s?.headerPhase === "partial").length,
     headerAbsentTabs: states.filter((s) => s?.headerPhase === "absent").length,
-    headerBlockedTabs: states.filter((s) => s?.headerPhase === "blocked" || s?.headerPhase === "pending").length };
+    headerBlockedTabs: states.filter((s) => s?.headerPhase === "blocked" || s?.headerPhase === "pending").length,
+    // Only predefined reason codes cross into the popup, never DOM strings.
+    headerIssues: issues.map((code) => ({ code, tabs: states.filter((s) =>
+      (s?.headerPhase === "blocked" || s?.headerPhase === "pending" || s?.headerPhase === "partial") && s.headerIssue === code).length }))
+      .filter((issue) => issue.tabs > 0) };
 }
 export async function getDailyStatus(): Promise<DailyStatus> {
   return collect(await readDaily(), false);

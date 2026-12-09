@@ -142,6 +142,7 @@ interface DailySettings {
   profile: DailyProfile;
   masks: DailyMasks; // Saved custom choices, including while another profile is active.
 }
+type HeaderIssue = "root" | "limit" | "tooltip" | "title" | "avatar" | "layout" | "controls";
 interface DailyDocumentStatus {
   version: 2;
   revision: number;
@@ -149,7 +150,8 @@ interface DailyDocumentStatus {
   rows: number;
   blockedRows: number;
   listPhase: "off" | "ready" | "partial" | "blocked" | "pending";
-  headerPhase: "off" | "ready" | "absent" | "blocked" | "pending";
+  headerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
+  headerIssue?: HeaderIssue;
 }
 interface DailyStatus {
   settings: DailySettings;
@@ -162,6 +164,8 @@ interface DailyStatus {
   headerVerifiedTabs: number;
   headerAbsentTabs: number;
   headerBlockedTabs: number;
+  headerPartialTabs: number;
+  headerIssues?: Array<{ code: HeaderIssue; tabs: number }>;
 }
 
 type RuntimeRequest =
