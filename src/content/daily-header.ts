@@ -65,13 +65,10 @@ const perdeDailyHeader = (() => {
     if (!active) return "off";
     if (!main) {
       // Only an explicit, visible welcome marker proves there is no open chat.
-      const intro = document.querySelector<HTMLElement>(INTRO);
       // Perde's own bootstrap curtain sets visibility:hidden on the whole body.
       // Layout presence is still measurable; never wait for our curtain to open
       // before acknowledging the welcome state that permits it to open.
-      const absent = intro && intro.getBoundingClientRect().width > 0 &&
-        !intro.closest('[hidden], [aria-hidden="true"]') && getComputedStyle(intro).display !== "none" &&
-        !document.querySelector(TITLE);
+      const absent = isWelcome();
       if (!absent) issue = "root";
       return absent ? "absent" : "pending";
     }
@@ -156,5 +153,11 @@ const perdeDailyHeader = (() => {
       Array.from(mutation.addedNodes).concat(Array.from(mutation.removedNodes))
         .some((node) => node === main || node.contains(main) || node === header || node.contains(header)));
   }
-  return { evaluate, affected, clear, issue: () => issue };
+  function isWelcome(): boolean {
+    const intro = document.querySelector<HTMLElement>(INTRO);
+    return !document.getElementById("main") && !!intro && intro.getBoundingClientRect().width > 0 &&
+      !intro.closest('[hidden], [aria-hidden="true"]') && getComputedStyle(intro).display !== "none" &&
+      !document.querySelector(TITLE);
+  }
+  return { evaluate, affected, clear, isWelcome, issue: () => issue };
 })();

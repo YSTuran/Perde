@@ -40,8 +40,8 @@
 
       <section class="card integration daily" aria-labelledby="dailyTitle">
         <p class="eyebrow">GÜNLÜK GİZLİLİK</p>
-        <h2 id="dailyTitle">Liste ve konuşma başlığı</h2>
-        <p class="integration__description">Sohbet listesini ve açık konuşmanın başlığını ayrı ayarlayın. Mesaj içeriği, medya, arama sonuçları ve açılan kişi/grup bilgileri henüz maskelenmez.</p>
+        <h2 id="dailyTitle">Liste ve açık konuşma</h2>
+        <p class="integration__description">Liste, başlık ve mesaj metinlerini ayrı ayarlayın. Medya, yazma alanı, arama sonuçları ve açılan kişi/grup bilgileri bu kapsamın dışındadır.</p>
         <label class="field-label" for="dailyProfile">Gizlilik profili</label>
         <select id="dailyProfile" aria-describedby="dailyScope" disabled>
           <option value="off">Kapalı</option>
@@ -60,7 +60,11 @@
           <label><input id="dailyHeaderNames" type="checkbox" disabled> Kişi/grup ismi ve alt bilgi</label>
           <label><input id="dailyHeaderAvatars" type="checkbox" disabled> Profil fotoğrafı</label>
         </fieldset>
-        <p id="dailyScope" class="integration__description">Ortak alan, listedeki ve başlıktaki tüm seçenekleri açar. Bir maskeyi değiştirmek Özel profili seçer. Sunum kilidi tüm sayfayı kapatır. Yoğun gizlilik, diğer alanlar tamamlandığında açılacak.</p>
+        <fieldset class="daily-masks">
+          <legend>Açık konuşmada gizle</legend>
+          <label><input id="dailyMessageText" type="checkbox" disabled> Mesaj metinleri</label>
+        </fieldset>
+        <p id="dailyScope" class="integration__description">Mesaj maskesi alıntıları, gönderen adlarını ve bağlantı yazılarını da gizler. Ortak alan liste ve başlığı maskeler; mesaj metinlerini açık bırakır. Bir kutuyu değiştirmek Özel profili seçer. Sunum kilidi tüm sayfayı kapatır.</p>
         <p id="dailyStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
         <button id="checkDaily" class="button button--text" type="button" disabled>Günlük durumu denetle</button>
         <button id="disableDaily" class="button button--text" type="button" disabled>Günlük profili kapat</button>

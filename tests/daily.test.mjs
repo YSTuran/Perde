@@ -8,10 +8,11 @@ function harness(tabs = [{ id: 1 }]) {
   const sent = [], writes = [];
   let respond = (_id, message) => {
     const settings = message.settings ?? local[DAILY_KEY] ?? DEFAULT_DAILY, m = dailyMasks(settings);
-    return { ok: true, dailyDocument: { version: 2, revision: settings.revision,
+    return { ok: true, dailyDocument: { version: 3, revision: settings.revision,
       phase: dailyActive(settings) ? "ready" : "off",
       listPhase: m.names || m.avatars || m.previews ? "ready" : "off",
       headerPhase: m.headerNames || m.headerAvatars ? "ready" : "off",
+      messagePhase: m.messageText ? "ready" : "off",
       rows: m.names || m.avatars || m.previews ? 2 : 0, blockedRows: 0 } };
   };
   globalThis.chrome = {
@@ -30,11 +31,11 @@ function harness(tabs = [{ id: 1 }]) {
 }
 test("new installs are off, common profile masks list and header, custom choices survive preset switches", () => {
   assert.equal(dailyActive(DEFAULT_DAILY), false);
-  const choices = { names: false, avatars: true, previews: false, headerNames: true, headerAvatars: false };
+  const choices = { names: false, avatars: true, previews: false, headerNames: true, headerAvatars: false, messageText: false };
   let settings = nextDaily(DEFAULT_DAILY, "custom", choices);
   const firstRevision = settings.revision;
   settings = nextDaily(settings, "shared");
-  assert.deepEqual(dailyMasks(settings), { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true });
+  assert.deepEqual(dailyMasks(settings), { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true, messageText: false });
   assert.deepEqual(settings.masks, choices);
   settings = nextDaily(settings, "off");
   assert.equal(dailyActive(settings), false);
@@ -51,7 +52,7 @@ test("malformed and unfinished profiles cannot be enabled; writes whitelist pref
     { ...DEFAULT_DAILY, revision: Infinity }, { ...DEFAULT_DAILY, schemaVersion: 1 }]) assert.equal(validDaily(value), false);
   const result = nextDaily(DEFAULT_DAILY, "custom", { ...DEFAULT_DAILY.masks, avatars: false, message: "private" });
   assert.equal(JSON.stringify(result).includes("private"), false);
-  assert.equal(dailyActive(nextDaily(DEFAULT_DAILY, "custom", { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false })), false);
+  assert.equal(dailyActive(nextDaily(DEFAULT_DAILY, "custom", { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false })), false);
 });
 test("missing storage defaults off, corrupt storage refuses an implicit reveal, explicit off recovers", async () => {
   const h = harness();
@@ -83,8 +84,8 @@ test("partial, blocked, discarded, missing and stale acknowledgements remain dis
   h.respond((id) => {
     if (id === 4) throw new Error("Document gone");
     const phase = id === 1 ? "partial" : id === 2 ? "blocked" : "ready";
-    return { ok: true, dailyDocument: { version: 2, revision: h.local[DAILY_KEY].revision - (id === 5 ? 1 : 0),
-      phase, listPhase: phase, headerPhase: "ready", rows: 2, blockedRows: id === 1 ? 1 : id === 7 ? 3 : 0 } };
+    return { ok: true, dailyDocument: { version: 3, revision: h.local[DAILY_KEY].revision - (id === 5 ? 1 : 0),
+      phase, listPhase: phase, headerPhase: "ready", messagePhase: "off", rows: 2, blockedRows: id === 1 ? 1 : id === 7 ? 3 : 0 } };
   });
   const result = await getDailyStatus();
   assert.deepEqual([result.totalTabs, result.verifiedTabs, result.partialTabs, result.blockedTabs, result.unavailableTabs], [7, 1, 1, 1, 4]);
@@ -99,7 +100,7 @@ test("a lost content reply has a deadline and is never reported as verified", as
 });
 test("rapid changes are serialized; a rejected change does not poison the next one", async () => {
   const h = harness();
-  const choices = { names: false, avatars: true, previews: false, headerNames: false, headerAvatars: true };
+  const choices = { names: false, avatars: true, previews: false, headerNames: false, headerAvatars: true, messageText: false };
   const first = setDailySettings("custom", choices);
   const second = setDailySettings("shared");
   const third = setDailySettings("off");
@@ -126,8 +127,8 @@ test("v1 migration preserves each profile and custom flags and is persisted only
     h.local[DAILY_KEY] = { schemaVersion: 1, revision: 42, profile, masks: choices, privateText: "do not keep" };
     const first = await readDaily(), second = await readDaily();
     assert.equal(first.profile, profile);
-    assert.deepEqual(first.masks, { ...choices, headerNames: false, headerAvatars: false });
-    assert.equal(first.schemaVersion, 2);
+    assert.deepEqual(first.masks, { ...choices, headerNames: false, headerAvatars: false, messageText: false });
+    assert.equal(first.schemaVersion, 3);
     assert.ok(first.revision > 42);
     assert.deepEqual(first, second);
     assert.deepEqual(h.local[DAILY_KEY], first);
@@ -166,9 +167,9 @@ test("a failed migration write cannot silently replace saved custom preferences 
 test("old, incomplete and contradictory region acknowledgements cannot claim protection", async () => {
   const h = harness();
   h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
-  const base = { version: 2, revision: h.local[DAILY_KEY].revision, phase: "ready",
-    listPhase: "ready", headerPhase: "ready", rows: 2, blockedRows: 0 };
-  for (const status of [{ ...base, version: 1 }, { ...base, headerPhase: undefined },
+  const base = { version: 3, revision: h.local[DAILY_KEY].revision, phase: "ready",
+    listPhase: "ready", headerPhase: "ready", messagePhase: "off", rows: 2, blockedRows: 0 };
+  for (const status of [{ ...base, version: 1 }, { ...base, version: 2 }, { ...base, messagePhase: undefined }, { ...base, headerPhase: undefined },
     { ...base, headerPhase: "off" }, { ...base, headerPhase: "blocked" },
     { ...base, listPhase: "off" }, { ...base, blockedRows: 1 }]) {
     h.respond(() => ({ ok: true, dailyDocument: status }));
@@ -179,7 +180,7 @@ test("old, incomplete and contradictory region acknowledgements cannot claim pro
 });
 test("header-only and list-only profiles have independent verification; absent is not header verified", async () => {
   const h = harness();
-  const masks = { names: false, avatars: false, previews: false, headerNames: true, headerAvatars: false };
+  const masks = { names: false, avatars: false, previews: false, headerNames: true, headerAvatars: false, messageText: false };
   let result = await setDailySettings("custom", masks);
   assert.equal(result.headerVerifiedTabs, 1);
   assert.equal(result.listVerifiedTabs, 0);
@@ -187,8 +188,8 @@ test("header-only and list-only profiles have independent verification; absent i
   assert.equal(result.headerVerifiedTabs, 0);
   assert.equal(result.listVerifiedTabs, 1);
   h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
-  h.respond(() => ({ ok: true, dailyDocument: { version: 2, revision: h.local[DAILY_KEY].revision,
-    phase: "ready", listPhase: "ready", headerPhase: "absent", rows: 2, blockedRows: 0 } }));
+  h.respond(() => ({ ok: true, dailyDocument: { version: 3, revision: h.local[DAILY_KEY].revision,
+    phase: "ready", listPhase: "ready", headerPhase: "absent", messagePhase: "off", rows: 2, blockedRows: 0 } }));
   result = await getDailyStatus();
   assert.equal(result.headerAbsentTabs, 1);
   assert.equal(result.headerVerifiedTabs, 0);
@@ -197,8 +198,8 @@ test("header-only and list-only profiles have independent verification; absent i
 test("header diagnostics whitelist reason codes and never relay page text", async () => {
   const h = harness([{ id: 1 }, { id: 2 }, { id: 3 }]);
   h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
-  h.respond((id) => ({ ok: true, dailyDocument: { version: 2, revision: h.local[DAILY_KEY].revision,
-    phase: "partial", listPhase: "ready", headerPhase: "blocked", rows: 2, blockedRows: 0,
+  h.respond((id) => ({ ok: true, dailyDocument: { version: 3, revision: h.local[DAILY_KEY].revision,
+    phase: "partial", listPhase: "ready", headerPhase: "blocked", messagePhase: "off", rows: 2, blockedRows: 0,
     headerIssue: id === 1 ? "title" : id === 2 ? "controls" : "Private contact name",
     text: "private content", src: "private image URL" } }));
   const result = await getDailyStatus();
@@ -212,8 +213,8 @@ test("header diagnostics whitelist reason codes and never relay page text", asyn
 test("partially recognized headers count applied masks separately from fully verified headers", async () => {
   const h = harness([{ id: 1 }, { id: 2 }]);
   h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
-  h.respond((id) => ({ ok: true, dailyDocument: { version: 2, revision: h.local[DAILY_KEY].revision,
-    phase: id === 1 ? "partial" : "ready", listPhase: "ready", headerPhase: id === 1 ? "partial" : "ready",
+  h.respond((id) => ({ ok: true, dailyDocument: { version: 3, revision: h.local[DAILY_KEY].revision,
+    phase: id === 1 ? "partial" : "ready", listPhase: "ready", headerPhase: id === 1 ? "partial" : "ready", messagePhase: "off",
     ...(id === 1 ? { headerIssue: "controls" } : {}), rows: 2, blockedRows: 0 } }));
   const result = await getDailyStatus();
   assert.equal(result.verifiedTabs, 1);
@@ -226,8 +227,8 @@ test("partially recognized headers count applied masks separately from fully ver
 test("a partial header must not claim full success or hide missing identity/tooltip failures", async () => {
   const h = harness();
   h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");
-  const status = { version: 2, revision: h.local[DAILY_KEY].revision, phase: "partial",
-    listPhase: "ready", headerPhase: "partial", headerIssue: "controls", rows: 2, blockedRows: 0 };
+  const status = { version: 3, revision: h.local[DAILY_KEY].revision, phase: "partial",
+    listPhase: "ready", headerPhase: "partial", headerIssue: "controls", messagePhase: "off", rows: 2, blockedRows: 0 };
   for (const patch of [{ phase: "ready" }, { headerIssue: "title" }, { headerIssue: "tooltip" },
     { headerIssue: undefined }]) {
     h.respond(() => ({ ok: true, dailyDocument: { ...status, ...patch } }));

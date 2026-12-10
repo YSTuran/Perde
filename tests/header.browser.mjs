@@ -12,7 +12,7 @@ async function check(name, expression) {
   console.log("PASS " + name); passed++;
 }
 const apply = async (headerNames, headerAvatars, list = false) =>
-  b.evaluate("testApp.apply('custom'," + JSON.stringify({ names: list, avatars: list, previews: list, headerNames, headerAvatars }) + ")");
+  b.evaluate("testApp.apply('custom'," + JSON.stringify({ names: list, avatars: list, previews: list, headerNames, headerAvatars, messageText: false }) + ")");
 try {
   await b.call("Emulation.setDeviceMetricsOverride", { width: 1100, height: 740, deviceScaleFactor: 1, mobile: false });
   await b.go("/fixture");
@@ -93,7 +93,7 @@ try {
   await b.evaluate("testApp.apply('shared')");
   await check("both regions verified; header name, subtitle and photo hidden; controls and messages visible", `(() => {
     const d=testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument, css=s=>getComputedStyle(document.querySelector(s));
-    return d.version===2 && d.listPhase==='ready' && d.headerPhase==='ready' && d.phase==='ready' &&
+    return d.version===3 && d.listPhase==='ready' && d.headerPhase==='ready' && d.phase==='ready' &&
       css('#headerIdentity').visibility==='hidden' && css('#headerSubtitle').visibility==='hidden' &&
       css('#headerPhoto img').visibility==='hidden' && css('#headerControls button').visibility==='visible' &&
       css('.bubble').visibility==='visible' && !document.body.inert;
@@ -196,7 +196,7 @@ try {
   await check("popup header toggle enables custom without activating list or photo masks",
     "testApp.daily.profile==='custom' && testApp.daily.masks.headerNames && !testApp.daily.masks.headerAvatars && !testApp.daily.masks.names && !testApp.daily.masks.avatars && !testApp.daily.masks.previews");
   await check("popup identifies header verification and excluded message content",
-    "document.getElementById('dailyStatus').textContent.includes('Başlık: 1/1') && document.getElementById('dailyStatus').textContent.includes('Mesaj içeriği')");
+    "document.getElementById('dailyStatus').textContent.includes('Başlık: 1/1') && document.getElementById('dailyStatus').textContent.includes('Mesaj metni maskesi kapalı')");
   await b.evaluate(`window.healthyDailyStatus=testApp.status;testApp.status=()=>({...healthyDailyStatus(),
     verifiedTabs:0,partialTabs:1,headerVerifiedTabs:0,headerPartialTabs:1,headerBlockedTabs:0,
     headerIssues:[{code:'controls',tabs:1}]});document.getElementById('checkDaily').click();`);

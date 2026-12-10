@@ -135,16 +135,17 @@ type DailyProfile = "off" | "shared" | "custom";
 interface DailyMasks {
   names: boolean; avatars: boolean; previews: boolean;
   headerNames: boolean; headerAvatars: boolean;
+  messageText: boolean;
 }
 interface DailySettings {
-  schemaVersion: 2;
+  schemaVersion: 3;
   revision: number;
   profile: DailyProfile;
   masks: DailyMasks; // Saved custom choices, including while another profile is active.
 }
 type HeaderIssue = "root" | "limit" | "tooltip" | "title" | "avatar" | "layout" | "controls";
 interface DailyDocumentStatus {
-  version: 2;
+  version: 3;
   revision: number;
   phase: "off" | "ready" | "partial" | "blocked" | "pending";
   rows: number;
@@ -152,6 +153,7 @@ interface DailyDocumentStatus {
   listPhase: "off" | "ready" | "partial" | "blocked" | "pending";
   headerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   headerIssue?: HeaderIssue;
+  messagePhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
 }
 interface DailyStatus {
   settings: DailySettings;
@@ -166,6 +168,10 @@ interface DailyStatus {
   headerBlockedTabs: number;
   headerPartialTabs: number;
   headerIssues?: Array<{ code: HeaderIssue; tabs: number }>;
+  messageVerifiedTabs: number;
+  messagePartialTabs: number;
+  messageBlockedTabs: number;
+  messageAbsentTabs: number;
 }
 
 type RuntimeRequest =

@@ -9,7 +9,8 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   const profile = get<HTMLSelectElement>("dailyProfile");
   const inputs = { names: get<HTMLInputElement>("dailyNames"),
     avatars: get<HTMLInputElement>("dailyAvatars"), previews: get<HTMLInputElement>("dailyPreviews"),
-    headerNames: get<HTMLInputElement>("dailyHeaderNames"), headerAvatars: get<HTMLInputElement>("dailyHeaderAvatars") };
+    headerNames: get<HTMLInputElement>("dailyHeaderNames"), headerAvatars: get<HTMLInputElement>("dailyHeaderAvatars"),
+    messageText: get<HTMLInputElement>("dailyMessageText") };
   const status = get<HTMLParagraphElement>("dailyStatus");
   const check = get<HTMLButtonElement>("checkDaily");
   const reset = get<HTMLButtonElement>("disableDaily");
@@ -61,6 +62,12 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     }
     if ((mask.names || mask.avatars || mask.previews) && current.listVerifiedTabs < totalTabs &&
       !blockedTabs && !unavailableTabs) notes.push("Tanınmayan liste satırları gizlendi.");
+    if (mask.messageText) {
+      areas.push("Mesajlar: " + current.messageVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (current.messagePartialTabs) notes.push(current.messagePartialTabs + " sekmede metinler maskelendi; tanınmayan mesaj öğeleri gizli tutuldu.");
+      if (current.messageBlockedTabs) notes.push(current.messageBlockedTabs + " sekmede mesaj alanı doğrulanamadı ve gizli tutuldu.");
+      if (current.messageAbsentTabs) areas.push(current.messageAbsentTabs + " sekmede açık konuşma yok.");
+    }
     if (blockedTabs) notes.push(blockedTabs + " sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı.");
     if (unavailableTabs) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
     if (notes.length) {
@@ -74,7 +81,8 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       status.textContent = "Profil kaydedildi. Açık WhatsApp Web sekmesi bulunamadı; görünüm henüz doğrulanmadı.";
     } else {
       status.className += " integration__status--success";
-      status.textContent = areas.join(" ") + " Mesaj içeriği bu kapsama girmez.";
+      status.textContent = areas.join(" ") + (mask.messageText
+        ? " Medya, yazma alanı ve arama sonuçları bu maskenin dışında." : " Mesaj metni maskesi kapalı.");
     }
   }
 
@@ -101,6 +109,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     void request({ kind: "SET_DAILY_SETTINGS", profile: "custom", masks: {
       names: inputs.names.checked, avatars: inputs.avatars.checked, previews: inputs.previews.checked,
       headerNames: inputs.headerNames.checked, headerAvatars: inputs.headerAvatars.checked,
+      messageText: inputs.messageText.checked,
     } });
   });
   reset.addEventListener("click", () => { void request({ kind: "SET_DAILY_SETTINGS", profile: "off" }); });

@@ -1,0 +1,29 @@
+/* Hide unclassified/recycled content before the observer runs, including raw
+ * text and all nested names, quoted replies, link descriptions and emoji. */
+:root[data-perde-messages="true"] #main :is([data-testid="conversation-panel-messages"], [role="application"], [data-perde-message="region"], [data-perde-message="blocked"]),
+:root[data-perde-messages="true"] #main :is([data-testid="conversation-panel-messages"], [role="application"], [data-perde-message="region"], [data-perde-message="blocked"]) * {
+  visibility: hidden !important; pointer-events: none !important; user-select: none !important;
+}
+/* Keep wheel/touch scrolling on the container, never on message controls.
+ * Direct text is transparent until the observer hides an unexpected branch. */
+:root[data-perde-messages="true"] #main:not([title]) [data-perde-message="region"]:not([title]) {
+  visibility: visible !important; pointer-events: auto !important;
+  color: transparent !important; -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important; text-decoration-color: transparent !important;
+}
+:root[data-perde-messages="true"] #main [data-perde-message="region"]::before,
+:root[data-perde-messages="true"] #main [data-perde-message="region"]::after {
+  visibility: hidden !important;
+}
+:root[data-perde-messages="true"] #main :is(.message-in, .message-out, [data-testid="msg-container"])[data-perde-message="row"] {
+  position: relative !important;
+}
+:root[data-perde-messages="true"] #main :is(.message-in, .message-out, [data-testid="msg-container"])[data-perde-message="row"]::after {
+  content: "" !important; position: absolute !important; inset: 0 !important;
+  background: #23463c !important; border-radius: 6px !important;
+  visibility: visible !important; pointer-events: none !important; z-index: 0 !important;
+}
+:root[data-perde-messages="true"] #main :is(.message-in, .message-out, [data-testid="msg-container"])[data-perde-message="row"] :is([data-testid="image-thumb"] img, video)[data-perde-message="media"] {
+  visibility: visible !important; position: relative !important; z-index: 1 !important;
+  pointer-events: none !important; font-size: 0 !important; color: transparent !important;
+}

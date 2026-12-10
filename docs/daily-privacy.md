@@ -1,19 +1,19 @@
-# Günlük gizlilik — liste ve konuşma başlığı prototipi (0.8.2)
+# Günlük gizlilik — liste, başlık ve mesaj prototipi (0.9.0)
 
-Bu aşama WhatsApp Web'in sohbet listesindeki kişi/grup adını, avatarı ve son mesaj önizlemesini; açık konuşmanın başlığındaki isim/alt bilgi ve profil fotoğrafını kapsar. Bu bir görsel maskelemedir; içerik WhatsApp'ın DOM'unda kalır. Mesaj içeriği, medya, arama sonuçları, açılan kişi/grup bilgi panelleri, durumlar, bildirimler ve ses kapsama dahil değildir. Ekran paylaşımı için tam **Sunum kilidi** kullanılmalıdır.
+Bu aşama WhatsApp Web'in sohbet listesindeki kişi/grup adını, avatarı ve son mesaj önizlemesini; açık konuşmanın başlığındaki isim/alt bilgi ve profil fotoğrafını kapsar. Bu bir görsel maskelemedir; içerik WhatsApp'ın DOM'unda kalır. Mesaj metinleri artık ayrı bir seçenekle maskelenir; kapsamı ve denemesi [mesaj maskesi](message-privacy.md) belgesindedir. Medya, yazma alanı, arama sonuçları, açılan kişi/grup bilgi panelleri, durumlar, bildirimler ve ses kapsama dahil değildir. Ekran paylaşımı için tam **Sunum kilidi** kullanılmalıdır.
 
 ## Profiller
 
 | Profil | Davranış |
 | --- | --- |
 | Kapalı | Günlük maskeler uygulanmaz; sunum kilidi bağımsızdır. Varsayılan budur. |
-| Ortak alan — liste ve başlık | Beş maske birlikte açılır. |
-| Özel — seçili alanlar | Listedeki üç ve başlıktaki iki maske birbirinden bağımsız seçilir. |
+| Ortak alan — liste ve başlık | Liste ve başlıktaki beş maske açılır; mesaj metni görünür kalır. |
+| Özel — seçili alanlar | Listedeki üç, başlıktaki iki ve mesaj metni maskesi bağımsız seçilir. |
 | Yoğun gizlilik | Menüde pasiftir. Diğer yüzeyler tamamlanmadan tam kapsam izlenimi vermemek için etkinleştirilemez. |
 
-Bir maske kutusunu değiştirmek Özel profili seçer. Profil listesinden başka bir profile geçmek son özel tercihleri silmez. Özel'de beş kutu da kapalıysa günlük maskeleme kapalıdır. Fareyle üzerine gelmek maskeleri açmaz. Yalnızca başlık seçilmişse liste maskelenmez ve listenin tanınması gerekmez.
+Bir maske kutusunu değiştirmek Özel profili seçer. Profil listesinden başka bir profile geçmek son özel tercihleri silmez. Özel'de altı kutu da kapalıysa günlük maskeleme kapalıdır. Fareyle üzerine gelmek maskeleri açmaz. Yalnızca başlık seçilmişse liste maskelenmez ve listenin tanınması gerekmez.
 
-0.7.x ayarları şema 2'ye yerinde taşınır. Profil ve üç eski özel tercih korunur; yeni özel başlık tercihleri kapalı başlar. Ortak alan ön ayarı artık başlığı da kapsar. Geçiş ve profil yazmaları aynı sırada işlenir; geçiş sırasında depolama hatası tercihleri varsayılanlarla değiştirmez. Güncellemeden sonra uzantıyı ve açık WhatsApp sekmelerini yenileyin; eski içerik betiğinin v1 yanıtı yeni başlık korumasını doğrulayamaz.
+0.7.x ve 0.8.x ayarları şema 3'e yerinde taşınır. Profil ve eski özel tercihler korunur; mesaj metni maskesi kapalı başlar. 0.7.x'ten gelen özel başlık tercihleri de kapalıdır. Geçiş ve profil yazmaları aynı sırada işlenir; depolama hatası tercihleri varsayılanlarla değiştirmez. Güncellemeden sonra uzantıyı ve açık WhatsApp sekmelerini yenileyin; eski v1/v2 yanıtlar yeni korumayı doğrulayamaz.
 
 Tam sunum kilidi ve onaylı mesaj bu ayarlardan önceliklidir. Günlük profil değiştirmek sunum kilidini açmaz, onaylı metni kaldırmaz veya toplantı ayarını değiştirmez. Kullanıcı sunum kilidini açtığında seçili günlük profil uygulanmaya devam eder. Paylaşım bitişinde onaylı metnin kaldırılıp boş sunum perdesine dönmesi önceki davranışı korur.
 
@@ -21,9 +21,9 @@ Tam sunum kilidi ve onaylı mesaj bu ayarlardan önceliklidir. Günlük profil d
 
 Ayarlar ve açık WhatsApp sekmelerinin yanıtları profil değişikliğinde, menü açılışında ve **Günlük durumu denetle** ile okunur. Menüdeki sayılar son denetimin sonucudur; izleyiciye gönderilen bir kareyi veya tüm WhatsApp yüzeylerini doğrulamaz.
 
-- **Doğrulandı:** Güncel ayar revizyonu alınmıştır. Menü listeyi ve başlığı ayrı sayar; birinin onayı diğerinin korunduğu anlamına gelmez.
+- **Doğrulandı:** Güncel ayar revizyonu alınmıştır. Menü listeyi, başlığı ve mesaj alanını ayrı sayar; birinin onayı diğerinin korunduğu anlamına gelmez.
 - **Kısmi:** Tanınamayan liste satırları gizlenir. Başlıkta isim ve fotoğraf tanınıp yalnızca ek öğeler tanınamazsa seçili maskeler uygulanır, tanınan düğmeler kullanılabilir kalır ve yalnızca bilinmeyen ek öğeler gizlenir. Menü bunu tam doğrulamadan ayrı, sarı kısmi durumla gösterir. İsim/fotoğraf alanı veya güvenli sınırı belirlenemiyorsa başlık bütünüyle gizlenir.
-- **Açık konuşma yok:** Yalnızca tanınan karşılama işareti varsa bildirilir. Bu sekme başlığı doğrulanan sekme sayısına eklenmez.
+- **Açık konuşma yok:** Yalnızca tanınan karşılama işareti varsa bildirilir. Bu sekme başlık/mesaj alanı doğrulanan sekme sayısına eklenmez.
 - **Liste tanınamadı:** Liste bulunamazsa, uygun satır yoksa veya destek sınırı aşılırsa bütün sayfa opak uyarı perdesiyle kapatılır. Sayfa etkileşimi de engellenir.
 - **Başlık konumu bulunamadı:** Konuşma kökü/başlık bulunamazsa ve tanınan karşılama ekranı da yoksa sayfa kapatılır. Yeni bir karşılama tasarımı bu prototipte bu sonuca yol açabilir.
 - **Yanıt alınamadı:** Sekme atılmış, betiği eski, revizyonu farklı veya yanıtı zaman aşımına uğramış olabilir. Başarılı koruma sayılmaz; WhatsApp sekmesini yenileyin.
@@ -47,11 +47,11 @@ Gerçek alan ve alt öğeleri görünmezdir; yalnızca boş, opak bir yer tutucu
 
 Başlık seçicileri için [açık kaynak başlık referansı](https://github.com/arzumy/whatsapp-privacy-extension), [isim alanı referansı](https://enesosmanoglu.github.io/whatsapp_py/reference/css/) ve [karşılama işareti kaydı](https://github.com/wwebjs/whatsapp-web.js/issues/2427) incelendi. Bunlar güncel WhatsApp için resmî sözleşme veya canlı kabul kanıtı değildir.
 
-Kullanıcı 0.7.2 sonrası canlı kontrollerinde sorun bildirmedi. 8 Aralık 2026'daki başlık geliştirmesinde canlı arayüz araçları eski çalışma dizini nedeniyle bağlanamadı. Bu geliştirmede gerçek hesap açılmadı ve kişisel sohbetler okunmadı. Başlık özelliğinin canlı kabulü bekliyor; sentetik testler onun yerine geçmez.
+Kullanıcı 0.7.2 sonrası canlı kontrollerinde sorun bildirmedi. 8 Aralık 2026'daki başlık geliştirmesinde canlı arayüz araçları eski çalışma dizini nedeniyle bağlanamadı. Bu geliştirmede gerçek hesap açılmadı ve kişisel sohbetler okunmadı. Kullanıcı 0.8.2 sonrası başlık maskelerinin çalıştığını bildirdi. 0.9.0 mesaj maskesinin canlı kabulü bekliyor; sentetik testler onun yerine geçmez.
 
 ## Saklama ve yetki
 
-Yeni izin eklenmez. Yalnızca `chrome.storage.local` içindeki `perde.daily.settings.v1` anahtarında şema 2, revizyon, profil ve beş özel maske tercihi tutulur. Anahtar adı geçiş için korunmuştur. Sekmelere bu tercihler gönderilir; geri gelen v2 rapor yalnızca revizyon, durum, liste/başlık durumları ve satır sayılarını içerir. Sınıflandırmada metinlerin yalnızca varlığı denetlenir; isim, mesaj ve avatar adresi kaydedilmez, loglanmaz veya ağa gönderilmez.
+Yeni izin eklenmez. Yalnızca `chrome.storage.local` içindeki `perde.daily.settings.v1` anahtarında şema 3, revizyon, profil ve altı özel maske tercihi tutulur. Anahtar adı geçiş için korunmuştur. Sekmelere bu tercihler gönderilir; geri gelen v3 rapor yalnızca revizyon, durum, liste/başlık/mesaj durumları ve satır sayılarını içerir. Sınıflandırmada metinlerin yalnızca varlığı denetlenir; isim, mesaj ve avatar adresi kaydedilmez, loglanmaz veya ağa gönderilmez.
 
 Profil değişikliği yalnızca eklenti arayüzünden yapılabilir. Doğrulanmış ana WhatsApp belgesi ayarları okuyabilir. Değişiklikler sıraya alınır; eski revizyon yeni maskeleri açamaz. Günlük ayar kuyruğu tam sunum kilidinin kuyruğundan bağımsızdır; yavaş günlük sekme denetimi toplantı kilidini bekletmez.
 
@@ -61,15 +61,17 @@ Profil değişikliği yalnızca eklenti arayüzünden yapılabilir. Doğrulanmı
 npm test
 node tests/daily.browser.mjs
 node tests/header.browser.mjs
+node tests/messages.browser.mjs
 node tests/p1.browser.mjs
 ```
 
 İkinci komut Node.js 22+ ve Chrome gerektirir. Windows'ta varsayılan Chrome konumu kullanılır; farklı bir kurulumda `PERDE_CHROME_PATH` tanımlanabilir. Test kendi geçici Chrome profilini açıp kapatır, kullanıcı profiline bağlanmaz. Yalnızca localhost üzerinde yapay sohbetler ve taklit uzantı mesajları kullanılır. Ekran görüntüleri çıktıda verilen geçici klasörde kalır.
 
-- 158 otomatik test: mevcut kilit/toplantı/onaylı metin ve P1/P2 testleri; şema geçişi, eşzamanlı profil değişiklikleri, tercih koruma, yazma hatası, eski/tutarsız bölge onaylarının reddi ve bağımsız doğrulama.
+- 165 otomatik test: mevcut kilit/toplantı/onaylı metin ve P1/P2 testleri; şema geçişi, eşzamanlı profil değişiklikleri, tercih koruma, yazma hatası, eski/tutarsız bölge onaylarının reddi ve bağımsız doğrulama.
 - 22 sentetik Chrome kontrolü: üç maske, bağımsız seçim, iç içe satırlar, belirsiz/bozuk satırlar, anlık ekleme ve yeniden kullanım, listenin değişmesi, bozuk ayar, eski revizyon, tam kilit/onaylı metin önceliği, popup işlemleri ve dar görünüm.
 - 45 başlık Chrome kontrolü: kişi/grup, alt bilgi, ayrı tercihler, klavye odağı, araç ipuçları, başlık değişimi, eksik/belirsiz alanlar, karşılama ekranı, ilk yükleme/yenileme, gözlemci sınırı, tam kilit önceliği ve menü. Ayrıca test işareti olmayan isim, iç içe yerleşim ve kişi bilgisi düğmesi ile her iki maskenin ayrı/birlikte çalışması sınanır.
-- 18 P1 Chrome kontrolü: üst katman/modal/tam ekran, rolünü kaybeden satırlar ve geri-ileri önbelleği.
+- 39 mesaj Chrome kontrolü: bağımsız maske, gelen/giden mesajlar, alıntı/gönderen/bağlantı, yeni mesaj ve sanal satır değişimi, kaydırma, kayıtlı ayarla ilk yükleme/yenileme, güvenli geri dönüş ve popup.
+- 20 P1 Chrome kontrolü: üst katman/modal/tam ekran, rolünü kaybeden satırlar ve geri-ileri önbelleği.
 - Gerçek WhatsApp DOM'u, gerçek uzantı mesaj taşıması ve canlı toplantı akışı bu sentetik tarayıcı testinin kapsamı dışındadır.
 
 ## Canlı kabul adımları
@@ -79,7 +81,7 @@ node tests/p1.browser.mjs
 3. Beş maskeyi tek tek kapatıp açın. Menü Özel'e geçmeli. Özellikle üç liste seçeneğini kapatıp yalnızca başlık ismini, sonra yalnızca başlık fotoğrafını deneyin. Grup sohbetine geçip grup adı/üye alt bilgisini kontrol edin. Maskeli kimlik alanı Tab ile odaklanmamalı.
 4. Özel'den Ortak alan'a, Kapalı'ya, sonra yeniden Özel'e geçin. Son özel seçimler korunmalı.
 5. Listeyi kaydırın, yeni mesaj aldırın, sohbet sırasını değiştirin. Sonradan gelen satırları da kontrol edin.
-6. İkinci WhatsApp sekmesi açın ve sekmeleri yenileyin. Profil korunmalı; **Günlük durumu denetle** liste ve başlığı ayrı göstermeli. Sohbet kapalı karşılama ekranında başlık doğrulandı denmemeli; tanınan karşılama ekranında açık konuşma yok bilgisi görünmeli.
+6. İkinci WhatsApp sekmesi açın ve sekmeleri yenileyin. Profil korunmalı; **Günlük durumu denetle** liste ve başlığı ayrı göstermeli. Sohbet kapalı karşılama ekranında başlık/mesaj alanı doğrulandı denmemeli; tanınan karşılama ekranında açık konuşma yok bilgisi görünmeli.
 7. Günlük profil açıkken sunum kilidini uygulayın, günlük profili değiştirin. Tam perde kalmalı. Kilidi onayla açınca güncel günlük maskeler görünmeli. Meet/Zoom/Teams katılım kilidini de aynı şekilde deneyin.
 8. Onaylı metin gösterirken günlük profil değiştirin. Metin gösterimi korunmalı; paylaşım bitişi yine boş perdeye dönmeli.
 9. Sarı uyarı veya tüm satırların kaybolması olursa günlük profili kapatın ve görünen durum metnini bildirin. Kişisel sohbet içeriği paylaşmak gerekmez.
