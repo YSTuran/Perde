@@ -26,5 +26,7 @@ test("worker only permits popup profile changes; WhatsApp may read settings but 
   assert.equal(reply.ok, true);
   assert.equal(h.local[DAILY_KEY].profile, "shared");
   assert.deepEqual(h.local["perde.protectionState"], before);
-  assert.equal((await send({ kind: "SET_DAILY_SETTINGS", profile: "intensive" }, popup)).ok, false);
+  assert.equal((await send({ kind: "SET_DAILY_SETTINGS", profile: "intensive" }, popup)).ok, true);
+  assert.equal(h.local[DAILY_KEY].profile, "intensive");
+  assert.deepEqual(h.local["perde.protectionState"], before);
 });

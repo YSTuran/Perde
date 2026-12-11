@@ -48,8 +48,8 @@ test("new installs are off, common profile masks list and header, custom choices
   assert.ok(settings.revision > firstRevision);
   assert.equal(DEFAULT_DAILY.revision, 0);
 });
-test("malformed and unfinished profiles cannot be enabled; writes whitelist preferences", () => {
-  for (const profile of ["intensive", "", null, true]) assert.throws(() => nextDaily(DEFAULT_DAILY, profile));
+test("malformed and unknown profiles cannot be enabled; writes whitelist preferences", () => {
+  for (const profile of ["unsupported", "", null, true]) assert.throws(() => nextDaily(DEFAULT_DAILY, profile));
   for (const masks of [null, {}, { names: true, avatars: true, previews: "yes" }])
     assert.throws(() => nextDaily(DEFAULT_DAILY, "custom", masks));
   for (const value of [null, {}, { ...DEFAULT_DAILY, revision: -1 },
@@ -113,7 +113,7 @@ test("rapid changes are serialized; a rejected change does not poison the next o
   assert.ok(statuses[0].settings.revision < statuses[1].settings.revision);
   assert.ok(statuses[1].settings.revision < statuses[2].settings.revision);
   assert.equal(h.local[DAILY_KEY].profile, "off");
-  await assert.rejects(setDailySettings("intensive"));
+  await assert.rejects(setDailySettings("unsupported"));
   const restored = await setDailySettings("custom");
   assert.deepEqual(restored.settings.masks, choices);
 });

@@ -1,6 +1,6 @@
 # Bilgi paneli maskesi (0.13.0)
 
-**Günlük gizlilik → Bilgi panellerinde gizle → Kişi/grup bilgileri ve ilgili pencereler** bağımsız bir seçenektir. Ortak alan bunu açmaz; Özel profil seçimi saklar. Yoğun gizlilik bu özelliğin canlı kabulü tamamlanana kadar pasiftir.
+**Günlük gizlilik → Bilgi panellerinde gizle → Kişi/grup bilgileri ve ilgili pencereler** bağımsız bir seçenektir. Ortak alan bunu açmaz; Özel profil seçimi saklar. 0.14.0’dan itibaren [Yoğun gizlilik](daily-privacy.md) bu maskeyi diğer günlük maskelerle birlikte açar.
 
 Tanınan kişi/grup bilgi paneli bütünüyle opak bir yüzeyle kapanır: isim, fotoğraf, telefon, açıklama, üyeler ve paneldeki diğer içerikler görünmez. Güvenle tanınan **kapat/geri** kontrolleri özgün işlevleriyle kullanılabilir kalır. Üye seçme, düzenleme, kaydetme, silme veya gruptan ayrılma gibi işlemler yeniden açılmaz. İçeriği görmek için bağımsız maske kapatılabilir.
 

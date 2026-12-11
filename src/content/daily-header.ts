@@ -4,9 +4,6 @@
 const perdeDailyHeader = (() => {
   const TITLE = '[data-testid="conversation-info-header-chat-title"]';
   const PHOTO = 'img, [data-icon^="default-user"], [data-icon^="default-group"], [data-icon^="default-contact"]';
-  const INTRO = '[data-icon="intro-md-beta-logo-dark"], [data-icon="intro-md-beta-logo-light"], ' +
-    '[data-testid="intro-md-beta-logo-dark"], [data-testid="intro-md-beta-logo-light"], ' +
-    '[data-asset-intro-image-light="true"], [data-asset-intro-image-dark="true"]';
   let main: HTMLElement | null = null, header: HTMLElement | null = null;
   let parts = new Set<HTMLElement>();
   let issue: HeaderIssue | undefined;
@@ -68,7 +65,7 @@ const perdeDailyHeader = (() => {
       // Perde's own bootstrap curtain sets visibility:hidden on the whole body.
       // Layout presence is still measurable; never wait for our curtain to open
       // before acknowledging the welcome state that permits it to open.
-      const absent = isWelcome();
+      const absent = perdeDailyWelcome();
       if (!absent) issue = "root";
       return absent ? "absent" : "pending";
     }
@@ -153,11 +150,5 @@ const perdeDailyHeader = (() => {
       Array.from(mutation.addedNodes).concat(Array.from(mutation.removedNodes))
         .some((node) => node === main || node.contains(main) || node === header || node.contains(header)));
   }
-  function isWelcome(): boolean {
-    const intro = document.querySelector<HTMLElement>(INTRO);
-    return !document.getElementById("main") && !!intro && intro.getBoundingClientRect().width > 0 &&
-      !intro.closest('[hidden], [aria-hidden="true"]') && getComputedStyle(intro).display !== "none" &&
-      !document.querySelector(TITLE);
-  }
-  return { evaluate, affected, clear, isWelcome, issue: () => issue };
+  return { evaluate, affected, clear, isWelcome: perdeDailyWelcome, issue: () => issue };
 })();

@@ -1,6 +1,6 @@
 # Medya ve dosya kartları maskesi (0.10.0)
 
-**Günlük gizlilik → Açık konuşmada gizle → Medya ve dosya kartları** bağımsız bir seçenektir. Ortak alan profili artık medyayı da gizler; normal metin mesajları okunabilir kalır. Özel profilde medya ve mesaj metni ayrı seçilir. Eski özel tercihler korunur; yeni özel medya tercihi kapalı başlar. Yoğun gizlilik, diğer alanlar tamamlanana kadar pasiftir.
+**Günlük gizlilik → Açık konuşmada gizle → Medya ve dosya kartları** bağımsız bir seçenektir. Ortak alan profili artık medyayı da gizler; normal metin mesajları okunabilir kalır. Özel profilde medya ve mesaj metni ayrı seçilir. Eski özel tercihler korunur; yeni özel medya tercihi kapalı başlar. 0.14.0’dan itibaren [Yoğun gizlilik](daily-privacy.md) bu maskeyi diğer günlük maskelerle birlikte açar.
 
 Fotoğraf, video, GIF, çıkartma, dosya/ses kartı, canvas, arka plan medyası ve medya içeren alıntı tanınırsa mesaj balonunun tamamı opak olarak kapatılır. Açıklama, dosya adı ve balon içindeki indirme/oynatma düğmeleri de gizlenir. Normal metin ancak tanınan metin yapısında ve medya işareti bulunmadığında görünürdür. Bilinmeyen mesajlar gizli kalır ve kısmi durum bildirilir. Kaydırma çalışır; fareyle üzerine gelmek maskeyi kaldırmaz.
 

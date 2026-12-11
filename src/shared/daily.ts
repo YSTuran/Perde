@@ -14,7 +14,7 @@ export function validDaily(value: unknown): value is DailySettings {
   if (!value || typeof value !== "object") return false;
   const v = value as Partial<DailySettings>;
   return v.schemaVersion === 7 && Number.isSafeInteger(v.revision) && v.revision! >= 0 &&
-    ["off", "shared", "custom"].includes(v.profile ?? "") && validMasks(v.masks);
+    ["off", "shared", "custom", "intensive"].includes(v.profile ?? "") && validMasks(v.masks);
 }
 export function copyMasks(masks: DailyMasks): DailyMasks {
   return { names: masks.names, avatars: masks.avatars, previews: masks.previews,
@@ -51,6 +51,7 @@ export function migrateDaily(value: unknown): DailySettings {
 }
 export function dailyMasks(settings: DailySettings): DailyMasks {
   if (settings.profile === "off") return { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: false, infoPanels: false };
+  if (settings.profile === "intensive") return { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true, messageText: true, media: true, composer: true, search: true, infoPanels: true };
   return settings.profile === "shared"
     ? { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true, messageText: false, media: true, composer: false, search: false, infoPanels: false } : settings.masks;
 }
@@ -58,7 +59,7 @@ export function dailyActive(settings: DailySettings): boolean {
   return Object.values(dailyMasks(settings)).some(Boolean);
 }
 export function nextDaily(current: DailySettings, profile: unknown, masks?: unknown): DailySettings {
-  if (profile !== "off" && profile !== "shared" && profile !== "custom") throw new Error("Geçersiz veya henüz desteklenmeyen profil.");
+  if (profile !== "off" && profile !== "shared" && profile !== "custom" && profile !== "intensive") throw new Error("Geçersiz profil.");
   if (masks !== undefined && !validMasks(masks)) throw new Error("Geçersiz maske ayarı.");
   return { schemaVersion: 7, revision: nextRevision(current.revision), profile, masks: copyMasks(masks ?? current.masks) };
 }

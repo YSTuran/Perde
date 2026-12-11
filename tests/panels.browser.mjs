@@ -118,7 +118,7 @@ try {
   await b.evaluate("document.querySelector('#dailyInfoPanels').click()");
   await b.waitFor("testApp.daily.masks.infoPanels===true && !document.querySelector('#dailyInfoPanels').disabled");
   await check("popup saves the independent preference and shows panel verification", "testApp.daily.profile==='custom' && document.querySelector('#dailyStatus').textContent.includes('Bilgi panelleri: 1/1')");
-  await check("intensive preset stays unavailable pending live acceptance", "document.querySelector('option[value=intensive]').disabled");
+  await check("intensive preset is available alongside independent masks", "!document.querySelector('option[value=intensive]').disabled");
   assert.deepEqual(b.errors, []);
 } finally { await b.close(); }
 b = await browserHarness(fixture.replace("</body>", panel + "</body>"), preload.replace('profile:"off"', 'profile:"custom"').replace("infoPanels:false", "infoPanels:true"));

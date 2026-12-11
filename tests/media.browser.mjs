@@ -145,7 +145,7 @@ try {
   await b.waitFor("!document.getElementById('checkDaily').disabled");
   await check("popup enables media independently and reports its own verification",
     "testApp.daily.profile==='custom' && testApp.daily.masks.media && Object.values(testApp.daily.masks).filter(Boolean).length===1 && document.getElementById('dailyStatus').textContent.includes('Medya: 1/1')");
-  await check("popup keeps intensive disabled and fits its viewport", "document.querySelector('option[value=intensive]').disabled && document.documentElement.scrollWidth<=innerWidth");
+  await check("popup offers intensive and fits its viewport", "!document.querySelector('option[value=intensive]').disabled && document.documentElement.scrollWidth<=innerWidth");
   console.log("SCREENSHOT " + await b.screenshot("media-popup"));
   await b.evaluate("window.healthy=testApp.status;testApp.status=()=>({...healthy(),verifiedTabs:0,partialTabs:1,mediaVerifiedTabs:0,mediaPartialTabs:1});document.getElementById('checkDaily').click()");
   await b.waitFor("!document.getElementById('checkDaily').disabled");

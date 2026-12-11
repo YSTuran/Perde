@@ -1,6 +1,6 @@
 # Arama maskesi (0.12.0)
 
-**Günlük gizlilik → Aramada gizle → Arama metni ve sonuçları** bağımsız bir seçenektir. Ortak alan profilinde kapalıdır. Özel profil tercihi korur; Yoğun gizlilik diğer alanlar tamamlanana kadar pasiftir.
+**Günlük gizlilik → Aramada gizle → Arama metni ve sonuçları** bağımsız bir seçenektir. Ortak alan profilinde kapalıdır. Özel profil tercihi korur; 0.14.0’dan itibaren [Yoğun gizlilik](daily-privacy.md) bu maskeyi diğer günlük maskelerle birlikte açar.
 
 Genel arama kutusuna yazılan sorgu, arama sırasında kişi/grup isimleri, avatarlar ve mesaj önizlemeleri gizlenir. Konuşma içi arama panelinde sorgu, başlık ve sonuç içeriği de kapanır. Tanınan sonuçlar **Sonuç gizli** yer tutucusu üzerinden seçilebilir; desteklenen temizleme, geri ve kapatma kontrolleri kullanılabilir kalır. Sonuç seçildiğinde açılan sohbetin başlığı ve mesajları kendi maske tercihlerine bağlıdır. İçeriği görmek için otomatik açılma veya fareyle geçici gösterme yoktur.
 

@@ -40,7 +40,7 @@ test("panel-only preference survives presets and saves no contact/member data", 
   assert.deepEqual(local[DAILY_KEY].masks, masks);
   assert.equal(JSON.stringify(local).includes("private"), false);
   for (const infoPanels of [undefined, null, "true", 1]) assert.throws(() => nextDaily(custom, "custom", { ...masks, infoPanels }));
-  assert.throws(() => nextDaily(custom, "intensive"));
+  assert.throws(() => nextDaily(custom, "unsupported"));
 });
 
 test("absent panels are not verified, and old/missing/contradictory replies cannot claim panel protection", async () => {

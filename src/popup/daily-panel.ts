@@ -1,4 +1,5 @@
 import { DEFAULT_DAILY, MASK_KEYS, dailyActive, dailyMasks } from "../shared/daily.js";
+import { DAILY_DIAGNOSTICS } from "../shared/daily-diagnostics.js";
 
 export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): void {
   const get = <T extends HTMLElement>(id: string): T => {
@@ -93,7 +94,9 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       if (current.infoAbsentTabs) areas.push(current.infoAbsentTabs + " sekmede açık bilgi paneli yok.");
     }
     if (blockedTabs) notes.push(blockedTabs + " sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı.");
-    if (unavailableTabs) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
+    const diagnostics = (current.diagnostics ?? []).filter((d) => Object.hasOwn(DAILY_DIAGNOSTICS, d.code));
+    for (const d of diagnostics) notes.push("Tanı [" + d.code + "], " + d.tabs + " sekme: " + DAILY_DIAGNOSTICS[d.code]);
+    if (unavailableTabs && !diagnostics.length) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
     if (notes.length) {
       status.className += " integration__status--warning";
       status.textContent = areas.concat(notes).join(" ") + " Gerekirse günlük profili kapatabilirsiniz.";

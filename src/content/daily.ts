@@ -6,6 +6,13 @@
   let revision = -1, generation = 0, scheduled = false, watching = false;
   // Batch only the affected areas: list/header (1), messages/media (2), composer (4), search (8), info panels (16).
   let scheduledAreas = 0;
+  let evaluating: DailyEvaluationArea = "coordinator";
+  function inspectArea<T>(area: DailyEvaluationArea, run: () => T): T {
+    evaluating = area;
+    const value = run();
+    evaluating = "coordinator";
+    return value;
+  }
   let pane: HTMLElement | null = null;
   let marks = new Set<HTMLElement>(), rows = new Set<HTMLElement>();
   let headerPhase: DailyDocumentStatus["headerPhase"] = "pending";
@@ -23,12 +30,13 @@
     if (!value || typeof value !== "object") return false;
     const v = value as Partial<DailySettings>, m = v.masks;
     return v.schemaVersion === 7 && Number.isSafeInteger(v.revision) && v.revision! >= 0 &&
-      ["off", "shared", "custom"].includes(v.profile ?? "") && !!m &&
+      ["off", "shared", "custom", "intensive"].includes(v.profile ?? "") && !!m &&
       typeof m.names === "boolean" && typeof m.avatars === "boolean" && typeof m.previews === "boolean" &&
       typeof m.headerNames === "boolean" && typeof m.headerAvatars === "boolean" && typeof m.messageText === "boolean" && typeof m.media === "boolean" && typeof m.composer === "boolean" && typeof m.search === "boolean" && typeof m.infoPanels === "boolean";
   }
   function flags(): DailyMasks {
     if (!settings || settings.profile === "off") return { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: false, infoPanels: false };
+    if (settings.profile === "intensive") return { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true, messageText: true, media: true, composer: true, search: true, infoPanels: true };
     return settings.profile === "shared" ? { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true, messageText: false, media: true, composer: false, search: false, infoPanels: false } : settings.masks;
   }
   function cleanup(): void {
@@ -64,17 +72,17 @@
     const mask = flags();
     // Resolve panel ownership before search/media can restore shared controls.
     if (settings && (areas === 31 || (areas & 16))) {
-      infoPhase = perdeDailyPanels.evaluate(mask.infoPanels);
+      infoPhase = inspectArea("info", () => perdeDailyPanels.evaluate(mask.infoPanels));
       areas |= 10;
     }
     if (areas !== 31 && settings) {
       if (areas & 2) {
-        messagePhase = perdeDailyMessages.evaluate(mask.messageText);
-        mediaPhase = perdeDailyMedia.evaluate(mask.media);
+        messagePhase = inspectArea("messages", () => perdeDailyMessages.evaluate(mask.messageText));
+        mediaPhase = inspectArea("media", () => perdeDailyMedia.evaluate(mask.media));
       }
-      if (areas & 4) composerPhase = perdeDailyComposer.evaluate(mask.composer);
+      if (areas & 4) composerPhase = inspectArea("composer", () => perdeDailyComposer.evaluate(mask.composer));
       if (areas & 8) {
-        searchPhase = perdeDailySearch.evaluate(mask.search);
+        searchPhase = inspectArea("search", () => perdeDailySearch.evaluate(mask.search));
         if ((mask.names || mask.avatars || mask.previews) && ((status.listPhase === "covered") !== perdeDailySearch.coversList())) { evaluate(); return; }
       }
       publish(status.listPhase, status.rows, status.blockedRows); return;
@@ -86,11 +94,11 @@
     for (const key of ["names", "avatars", "previews"] as const)
       root.setAttribute("data-perde-daily-" + key, String(mask[key]));
     if (!settings) { headerPhase = "pending"; publish("pending"); return; }
-    headerPhase = perdeDailyHeader.evaluate(mask);
-    messagePhase = perdeDailyMessages.evaluate(mask.messageText);
-    mediaPhase = perdeDailyMedia.evaluate(mask.media);
-    composerPhase = perdeDailyComposer.evaluate(mask.composer);
-    searchPhase = perdeDailySearch.evaluate(mask.search);
+    headerPhase = inspectArea("header", () => perdeDailyHeader.evaluate(mask));
+    messagePhase = inspectArea("messages", () => perdeDailyMessages.evaluate(mask.messageText));
+    mediaPhase = inspectArea("media", () => perdeDailyMedia.evaluate(mask.media));
+    composerPhase = inspectArea("composer", () => perdeDailyComposer.evaluate(mask.composer));
+    searchPhase = inspectArea("search", () => perdeDailySearch.evaluate(mask.search));
     if (!active) {
       observer.disconnect(); watching = false; pane = null; cleanup(); publish("off"); return;
     }
@@ -100,6 +108,7 @@
         attributeFilter: ["id", "role", "data-testid", "data-icon", "src", "class", "title", "style", "contenteditable", "open", "popover", "aria-modal", "aria-label", "disabled", "data-animate-modal-popup", "download", "hidden", "aria-hidden", "aria-disabled"] });
       watching = true;
     }
+    evaluating = "list";
     if (!listActive) { pane = null; cleanup(); publish("off"); return; }
     pane = document.getElementById("pane-side");
     if (perdeDailySearch.coversList()) { cleanup(); publish("covered"); return; }
@@ -154,9 +163,12 @@
     publish(blocked ? "partial" : "ready", visibleRows.length + unknownBranches.size, blocked);
   }
   function safeEvaluate(areas = 31): void {
-    try { evaluate(areas); } catch {
+    evaluating = "coordinator";
+    try { evaluate(areas); } catch (error) {
+      const diagnostic: DailyEvaluationError = error instanceof Error && error.message === "List structure exceeds the verification limit" ? "list-limit" : evaluating;
       perdeDailyHeader.clear(); perdeDailyMessages.clear(); perdeDailyMedia.clear(); perdeDailyComposer.clear(); perdeDailySearch.clear(); perdeDailyPanels.clear();
       headerPhase = "pending"; messagePhase = "pending"; mediaPhase = "pending"; composerPhase = "pending"; searchPhase = "pending"; infoPhase = "pending"; publish("blocked"); scheduled = false;
+      status.evaluationError = diagnostic;
     }
   }
   function schedule(areas: number): void {

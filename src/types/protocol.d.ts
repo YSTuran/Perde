@@ -131,7 +131,7 @@ interface PresentationDocument {
 }
 
 
-type DailyProfile = "off" | "shared" | "custom";
+type DailyProfile = "off" | "shared" | "custom" | "intensive";
 interface DailyMasks {
   names: boolean; avatars: boolean; previews: boolean;
   headerNames: boolean; headerAvatars: boolean;
@@ -144,6 +144,9 @@ interface DailySettings {
   masks: DailyMasks; // Saved custom choices, including while another profile is active.
 }
 type HeaderIssue = "root" | "limit" | "tooltip" | "title" | "avatar" | "layout" | "controls";
+type DailyEvaluationArea = "list" | "header" | "messages" | "media" | "composer" | "search" | "info" | "coordinator";
+type DailyEvaluationError = DailyEvaluationArea | "list-limit";
+type DailyDiagnosticCode = DailyEvaluationError | "discarded" | "connection" | "timeout" | "reply" | "version" | "revision" | "status" | "pending";
 interface DailyDocumentStatus {
   version: 7;
   revision: number;
@@ -153,6 +156,7 @@ interface DailyDocumentStatus {
   listPhase: "off" | "covered" | "ready" | "partial" | "blocked" | "pending";
   headerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   headerIssue?: HeaderIssue;
+  evaluationError?: DailyEvaluationError;
   messagePhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   mediaPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   composerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
@@ -161,6 +165,7 @@ interface DailyDocumentStatus {
 }
 interface DailyStatus {
   settings: DailySettings;
+  diagnostics?: Array<{ code: DailyDiagnosticCode; tabs: number }>;
   totalTabs: number;
   verifiedTabs: number;
   partialTabs: number;

@@ -106,7 +106,7 @@ try {
   await b.evaluate("document.querySelector('#dailyComposer').click()");
   await b.waitFor("testApp.daily.masks.composer===true && !document.querySelector('#dailyComposer').disabled");
   await check("popup stores only an independent checkbox choice", "testApp.daily.profile==='custom' && document.querySelector('#dailyStatus').textContent.includes('Yazma alanı: 1/1')");
-  await check("unfinished intensive preset remains disabled", "document.querySelector('option[value=intensive]').disabled");
+  await check("intensive preset is available", "!document.querySelector('option[value=intensive]').disabled");
   assert.deepEqual(b.errors, []);
 } finally { await b.close(); }
 b = await browserHarness(fixture, preload.replace('profile:"off"', 'profile:"custom"').replace("composer:false", "composer:true"));

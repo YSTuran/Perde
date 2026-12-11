@@ -1,5 +1,6 @@
 import { DAILY_KEY, DEFAULT_DAILY, InvalidDailySettings, dailyMasks, migrateDaily, nextDaily, validDaily } from "../shared/daily.js";
 import { deadline } from "../shared/presentation.js";
+import { DAILY_DIAGNOSTICS, isEvaluationError } from "../shared/daily-diagnostics.js";
 
 let tail: Promise<void> = Promise.resolve();
 function serial<T>(operation: () => Promise<T>): Promise<T> {
@@ -50,18 +51,33 @@ function validStatus(status: DailyDocumentStatus, settings: DailySettings): bool
 }
 async function collect(settings: DailySettings, apply: boolean): Promise<DailyStatus> {
   const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
+  const failures: DailyDiagnosticCode[] = [];
   const states = await Promise.all(tabs.map(async (tab): Promise<DailyDocumentStatus | null> => {
+    const fail = (code: DailyDiagnosticCode): null => { failures.push(code); return null; };
+    let connectionFailed = false;
     try {
-      if (tab.id === undefined || tab.discarded) return null;
+      if (tab.discarded) return fail("discarded");
+      if (tab.id === undefined) return fail("connection");
+      const id = tab.id;
       const request: RuntimeRequest = apply ? { kind: "APPLY_DAILY_SETTINGS", settings } : { kind: "GET_DAILY_DOCUMENT" };
-      const reply: RuntimeReply = await deadline(chrome.tabs.sendMessage(tab.id, request, { frameId: 0 }));
-      if (!reply?.ok || !("dailyDocument" in reply)) return null;
+      const pending = Promise.resolve().then(() => chrome.tabs.sendMessage(id, request, { frameId: 0 }))
+        .catch(() => { connectionFailed = true; throw new Error("Daily connection failed"); });
+      const reply: RuntimeReply = await deadline(pending);
+      if (!reply || typeof reply !== "object" || !reply.ok || !("dailyDocument" in reply) || !reply.dailyDocument) return fail("reply");
       const status = reply.dailyDocument;
-      return validStatus(status, settings) ? status : null;
-    } catch { return null; }
+      if (status.version !== 7) return fail("version");
+      if (status.revision !== settings.revision) return fail("revision");
+      if (isEvaluationError(status.evaluationError)) return fail(status.evaluationError);
+      if (status.evaluationError !== undefined || !validStatus(status, settings)) return fail("status");
+      if (status.phase === "pending") failures.push("pending");
+      return status;
+    } catch { return fail(connectionFailed ? "connection" : "timeout"); }
   }));
   const issues: HeaderIssue[] = ["root", "limit", "tooltip", "title", "avatar", "layout", "controls"];
   return { settings, totalTabs: tabs.length,
+    diagnostics: (Object.keys(DAILY_DIAGNOSTICS) as DailyDiagnosticCode[])
+      .map((code) => ({ code, tabs: failures.filter((failure) => failure === code).length }))
+      .filter((issue) => issue.tabs > 0),
     verifiedTabs: states.filter((s) => s?.phase === "ready" || s?.phase === "off").length,
     partialTabs: states.filter((s) => s?.phase === "partial").length,
     blockedTabs: states.filter((s) => s?.phase === "blocked").length,

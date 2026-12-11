@@ -25,13 +25,13 @@ test("v3 migration keeps message and header choices; media defaults off for cust
   assert.throws(() => migrateDaily({ schemaVersion: 3, revision: 12, profile: "custom", masks: { ...masks, messageText: undefined } }));
 });
 
-test("independent media choice survives off/shared switches and never enables the intensive preset", () => {
+test("independent media choice survives off/shared switches and rejects unknown presets", () => {
   const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: true, composer: false, search: false, infoPanels: false };
   const custom = nextDaily(DEFAULT_DAILY, "custom", masks);
   const off = nextDaily(custom, "off");
   assert.equal(dailyMasks(off).media, false);
   assert.deepEqual(dailyMasks(nextDaily(nextDaily(off, "shared"), "custom")), masks);
-  assert.throws(() => nextDaily(custom, "intensive"));
+  assert.throws(() => nextDaily(custom, "unsupported"));
 });
 
 test("media verification independently rejects stale, old and contradictory acknowledgements", async () => {

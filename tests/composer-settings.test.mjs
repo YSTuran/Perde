@@ -43,7 +43,7 @@ test("draft-only choice survives presets, persists only booleans and is rejected
   assert.equal(JSON.stringify(local).includes("private"), false);
   for (const composer of [undefined, null, "true", 1])
     assert.throws(() => nextDaily(custom, "custom", { ...masks, composer }));
-  assert.throws(() => nextDaily(custom, "intensive"));
+  assert.throws(() => nextDaily(custom, "unsupported"));
 });
 
 test("draft verification rejects missing, stale, old and contradictory replies without forwarding page content", async () => {
