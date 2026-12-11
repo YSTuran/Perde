@@ -13,7 +13,9 @@ Genel arama kutusu odaklandığında son aramalar da korunur. Sorgu doluyken vey
 - Sağdaki `drawer-right` ve açık arama işaretleri desteklenir. Tanınan başlık arama düğmesine basıldıktan sonra panel gecikirse koruma doğrulanana kadar sayfa kapatılır. Daha önce tanınan panel işaretini kaybederse gizli tutulur. Bilinmeyen veya düzenlenebilir alan içeren sağ paneller tedbirli olarak gizlenebilir; bu davranış kişi/grup panellerinin tam desteklendiği anlamına gelmez.
 - Arama kutusunun opaklığı sıfırdır; gerçek düzenleme ve seçim korunur. Sonuçların alt öğeleri gizlidir; birincil yerel satır ve güvenle tanınan kontroller sabit etiketle açılır. Yerel araç ipucu, özel bileşen veya belirsiz yapıda etkileşim açılmaz. Mutlak/sabit konumlu sanal satırların yerleşimi korunur.
 - Her sonuç bölgesinde en fazla 250 satır, panelde en fazla 300 kontrol ve etkileşim yolunda en fazla 20 ata değerlendirilir. Sınır aşılırsa görünürlük açılmaz ve kısmi durum gösterilir. Belirsiz genel alan gizlenir; güvenli sınır bulunamazsa tam uyarı perdesi kullanılır.
-- Ayarlar aynı anahtarda şema 6 kullanır. Şema 1–5 mevcut tercihleri koruyarak taşınır; yeni arama tercihi kapalı başlar. V6 durum raporu aramayı ayrı sayar; eski, eksik ve tutarsız yanıtlar doğrulanmış sayılmaz.
+- 0.12.0’da ayarlar aynı anahtarda şema 6 kullanıyordu. Şema 1–5 mevcut tercihleri koruyarak taşınır; yeni arama tercihi kapalı başlar. Arama durumu ayrı sayılır; eski, eksik ve tutarsız yanıtlar doğrulanmış sayılmaz.
+
+0.13.0’da ayarlar şema 7’ye geçer; mevcut arama seçimi korunur. Bilgi paneli maskesinin sahiplendiği alanlarda arama maskesi alanları veya kontrolleri yeniden açmaz. Panel aramaya dönüştüğünde bağımsız arama tercihi uygulanır.
 
 Bu bir görsel maskelemedir; DOM içeriği silinmez. Tarayıcının kendi Ctrl+F penceresi, işletim sistemi/IME önerileri ve tanınmayan WhatsApp yüzeyleri bu özelliğin garantisi değildir. Tam Sunum kilidi ve onaylı mesaj önceliklidir. Ekran paylaşımında tam kilit kullanılmalıdır.
 
@@ -21,7 +23,9 @@ Seçici örnekleri: [genel arama alanı](https://greasyfork.org/en/scripts/58755
 
 ## Doğrulama ve canlı deneme
 
-175 Node testi ve toplam 244 sentetik Chrome kontrolü geçti. Aramaya ait 42 kontrol; gerçek klavye/fare girişi, temizleme, sonuç seçimi, kaydırma, input/contenteditable varyantları, yeni/sanal sonuçlar, gecikmeli panel, araç ipuçları, yeniden yükleme, bağımsız maskeler ve tam kilit önceliğini kapsar. Yapay içerik ve taklit uzantı API’si kullanılır; gerçek WhatsApp DOM’u ve uzantı mesaj taşıması canlı denemede doğrulanmalıdır.
+0.12.0 için 175 Node testi ve toplam 244 sentetik Chrome kontrolü geçti. Aramaya ait 42 kontrol; gerçek klavye/fare girişi, temizleme, sonuç seçimi, kaydırma, input/contenteditable varyantları, yeni/sanal sonuçlar, gecikmeli panel, araç ipuçları, yeniden yükleme, bağımsız maskeler ve tam kilit önceliğini kapsar. Yapay içerik ve taklit uzantı API’si kullanılır; gerçek WhatsApp DOM’u ve uzantı mesaj taşıması canlı denemede doğrulanmalıdır.
+
+Kullanıcı sonraki canlı denemesinde arama maskesinde sorun gözlemlemediğini bildirdi; bu bildirim aşağıdaki tüm maddelerin ayrı ayrı doğrulandığı anlamına gelmez.
 
 1. Perde’yi Chrome uzantılar sayfasından yeniden yükleyin ve bütün WhatsApp sekmelerini yenileyin. Sunum kilidini açık onayla kaldırın.
 2. Önce yalnızca **Arama metni ve sonuçları** kutusunu açın. Normal liste değişmemeli. Genel aramaya odaklanıp deneme metni yazın: sorgu, isim, fotoğraf ve önizlemeler görünmemeli.

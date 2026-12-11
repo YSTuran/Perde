@@ -13,9 +13,9 @@ test("v4 upgrades once, preserves all old choices and never enables draft maskin
       async set(value) { writes++; Object.assign(local, value); },
     } } };
     const settings = await readDaily();
-    assert.equal(settings.schemaVersion, 6);
+    assert.equal(settings.schemaVersion, 7);
     assert.equal(settings.profile, profile);
-    assert.deepEqual(settings.masks, { ...masks, composer: false, search: false });
+    assert.deepEqual(settings.masks, { ...masks, composer: false, search: false, infoPanels: false });
     assert.equal(dailyMasks(settings).composer, false);
     assert.deepEqual(await readDaily(), settings);
     assert.equal(writes, 1);
@@ -26,7 +26,7 @@ test("v4 upgrades once, preserves all old choices and never enables draft maskin
 });
 
 test("draft-only choice survives presets, persists only booleans and is rejected if malformed", async () => {
-  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: true, search: false };
+  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: true, search: false, infoPanels: false };
   const custom = nextDaily(DEFAULT_DAILY, "custom", masks);
   for (const profile of ["off", "shared"]) {
     const preset = nextDaily(custom, profile);
@@ -48,9 +48,9 @@ test("draft-only choice survives presets, persists only booleans and is rejected
 
 test("draft verification rejects missing, stale, old and contradictory replies without forwarding page content", async () => {
   const settings = nextDaily(DEFAULT_DAILY, "custom", {
-    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: true, search: false,
+    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: true, search: false, infoPanels: false,
   });
-  const base = { version: 6, searchPhase: "off", revision: settings.revision, listPhase: "off", headerPhase: "off", messagePhase: "off", mediaPhase: "off", rows: 0, blockedRows: 0 };
+  const base = { version: 7, infoPhase: "off", searchPhase: "off", revision: settings.revision, listPhase: "off", headerPhase: "off", messagePhase: "off", mediaPhase: "off", rows: 0, blockedRows: 0 };
   const states = [
     { ...base, phase: "ready", composerPhase: "ready" },
     { ...base, phase: "ready", composerPhase: "absent" },

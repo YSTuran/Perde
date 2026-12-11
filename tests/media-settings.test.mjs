@@ -13,9 +13,9 @@ test("v3 migration keeps message and header choices; media defaults off for cust
       async set(value) { writes++; Object.assign(local, value); },
     } } };
     const settings = await readDaily();
-    assert.equal(settings.schemaVersion, 6);
+    assert.equal(settings.schemaVersion, 7);
     assert.equal(settings.profile, profile);
-    assert.deepEqual(settings.masks, { ...masks, media: false, composer: false, search: false });
+    assert.deepEqual(settings.masks, { ...masks, media: false, composer: false, search: false, infoPanels: false });
     assert.equal(dailyMasks(settings).media, profile === "shared");
     assert.deepEqual(await readDaily(), settings);
     assert.equal(writes, 1);
@@ -26,7 +26,7 @@ test("v3 migration keeps message and header choices; media defaults off for cust
 });
 
 test("independent media choice survives off/shared switches and never enables the intensive preset", () => {
-  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: true, composer: false, search: false };
+  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: true, composer: false, search: false, infoPanels: false };
   const custom = nextDaily(DEFAULT_DAILY, "custom", masks);
   const off = nextDaily(custom, "off");
   assert.equal(dailyMasks(off).media, false);
@@ -36,9 +36,9 @@ test("independent media choice survives off/shared switches and never enables th
 
 test("media verification independently rejects stale, old and contradictory acknowledgements", async () => {
   const settings = nextDaily(DEFAULT_DAILY, "custom", {
-    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: true, composer: false, search: false,
+    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: true, composer: false, search: false, infoPanels: false,
   });
-  const base = { version: 6, searchPhase: "off", composerPhase: "off", revision: settings.revision, listPhase: "off", headerPhase: "off", messagePhase: "off", rows: 0, blockedRows: 0 };
+  const base = { version: 7, infoPhase: "off", searchPhase: "off", composerPhase: "off", revision: settings.revision, listPhase: "off", headerPhase: "off", messagePhase: "off", rows: 0, blockedRows: 0 };
   const states = [
     { ...base, phase: "ready", mediaPhase: "ready" },
     { ...base, phase: "ready", mediaPhase: "absent" },

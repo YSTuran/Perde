@@ -2,7 +2,7 @@
 
 Perde, WhatsApp Web icin gunluk gizlilik ve ekran paylasimi korumasi saglamayi hedefleyen bir Chrome Manifest V3 eklentisidir.
 
-Bu depo temel güvenlik iskeletini, Google Meet/Zoom Web/Teams Web fizibilitelerini, onaylı mesajı ve liste, konuşma başlığı, mesaj metni, medya, yazma alanı ve arama için günlük gizlilik prototipini içerir:
+Bu depo temel güvenlik iskeletini, Google Meet/Zoom Web/Teams Web fizibilitelerini, onaylı mesajı ve liste, konuşma başlığı, mesaj metni, medya, yazma alanı, arama ve bilgi panelleri için günlük gizlilik prototipini içerir:
 
 - Popup'tan manuel sunum kilidi
 - Yalnizca kilitleyen Chrome klavye kisayolu
@@ -25,10 +25,11 @@ Bu depo temel güvenlik iskeletini, Google Meet/Zoom Web/Teams Web fizibiliteler
 - Medya içeren mesajlar, açıklamalar, dosya kartları ve açılan görüntüleyici için bağımsız opak maske
 - Yazma alanındaki taslak için bağımsız maske; yazma, düzenleme ve gönderme korunur
 - Genel arama ve konuşma içi aramada bağımsız sorgu/sonuç maskesi; yazma, temizleme ve tanınan sonuç seçimi korunur
-- Liste, başlık, mesaj, medya, yazma ve arama alanları için ayrı doğrulama; tanınmayan alanların gizlenmesi
+- Kişi/grup bilgi panelleri ve ilgili pencerelerde bağımsız opak maske; yalnızca tanınan kapat/geri kontrolleri kullanılabilir
+- Liste, başlık, mesaj, medya, yazma, arama ve bilgi panelleri için ayrı doğrulama; tanınmayan alanların gizlenmesi
 - Tanınmayan satırlar/liste ve yanıtsız sekmeler için açık uyarı ve günlük profili kapatarak kurtarma
 
-Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Teams Web'in 3 Aralık'taki ilk canlı denemesinde ana belgeden bir katılım ve iki paylaşım döngüsü gözlenmiştir. Beş kilit olayının tamamında 1/1 DOM onayı alınmış, katılımda yaklaşık 7 ms ölçülmüş ve iki paylaşım bitişinde kilit değişmemiştir. Onaylı mesaj görünümü 0.6.0'da eklendi; kullanıcı 4 Aralık'ta paylaşımda görünmesini ve bitişte boş perdeye dönmesini gözledi. Diğer canlı kabul maddeleri ayrıca doğrulanmalıdır. 0.7.x sonrası kullanıcı canlı kontrollerinde sorun bildirmedi. 0.8.2 sonrası kullanıcı başlık maskelerinin çalıştığını, 0.8.3 sonrası hata kaydının tekrarlanmadığını bildirdi. Kullanıcı 0.9.0 mesaj metni maskesinin canlı denemede düzgün çalıştığını bildirdi. Kullanıcı 0.10.0 medya maskesinin canlı denemede sorunsuz çalıştığını bildirdi. Kullanıcı 0.11.0 yazma alanı maskesinin de sorunsuz çalıştığını bildirdi. 0.12.0 arama maskesini ekler; canlı kabulü bekliyor. Yoğun gizlilik, PIN ve hareketsizlik sonraki aşamalardır.
+Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; izleyici kaydının kare kare incelenmesiyle ilk kare güvenliği henüz doğrulanmamıştır. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Teams Web'in 3 Aralık'taki ilk canlı denemesinde ana belgeden bir katılım ve iki paylaşım döngüsü gözlenmiştir. Beş kilit olayının tamamında 1/1 DOM onayı alınmış, katılımda yaklaşık 7 ms ölçülmüş ve iki paylaşım bitişinde kilit değişmemiştir. Onaylı mesaj görünümü 0.6.0'da eklendi; kullanıcı 4 Aralık'ta paylaşımda görünmesini ve bitişte boş perdeye dönmesini gözledi. Diğer canlı kabul maddeleri ayrıca doğrulanmalıdır. 0.7.x sonrası kullanıcı canlı kontrollerinde sorun bildirmedi. 0.8.2 sonrası kullanıcı başlık maskelerinin çalıştığını, 0.8.3 sonrası hata kaydının tekrarlanmadığını bildirdi. Kullanıcı 0.9.0 mesaj metni maskesinin canlı denemede düzgün çalıştığını bildirdi. Kullanıcı 0.10.0 medya maskesinin canlı denemede sorunsuz çalıştığını bildirdi. Kullanıcı 0.11.0 yazma alanı maskesinin de sorunsuz çalıştığını bildirdi. Kullanıcı 0.12.0 arama maskesinde de sorun gözlemlemediğini bildirdi. 0.13.0 bilgi paneli maskesini ekler; canlı kabulü bekliyor. Yoğun gizlilik, PIN ve hareketsizlik sonraki aşamalardır.
 
 Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
 Zoom Web kapsamı, izin gerekçesi ve canlı deneme adımları [`docs/zoom-feasibility.md`](docs/zoom-feasibility.md) dosyasındadır.
@@ -42,6 +43,8 @@ Medya maskesinin kapsamı ve canlı denemesi [`docs/media-privacy.md`](docs/medi
 Yazma alanı maskesi, sınırları ve canlı denemesi [`docs/composer-privacy.md`](docs/composer-privacy.md) dosyasındadır.
 
 Arama maskesinin kapsamı ve canlı denemesi [`docs/search-privacy.md`](docs/search-privacy.md) dosyasındadır.
+
+Bilgi paneli maskesinin kapsamı ve canlı denemesi [`docs/panel-privacy.md`](docs/panel-privacy.md) dosyasındadır.
 
 Günlük profil kapsamı, DOM uyumluluğu, kurtarma ve canlı test adımları [`docs/daily-privacy.md`](docs/daily-privacy.md) dosyasındadır.
 
@@ -90,11 +93,13 @@ npm test
 
 ## Guvenlik siniri
 
-Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sohbet listesinin, konuşma başlığının ve seçildiğinde açık konuşmadaki mesaj metinlerini, medyayı, yazma ve arama alanlarını maskeler. Medya içeren mesajın açıklaması ve dosya adı da gizlenir. Açılan kişi/grup bilgi panelleri bu kapsamın dışındadır. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
+Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sohbet listesinin, konuşma başlığının ve seçildiğinde açık konuşmadaki mesaj metinlerini, medyayı, yazma ve arama alanlarını maskeler. Medya içeren mesajın açıklaması ve dosya adı da gizlenir. Kişi/grup bilgi panelleri ve tanınan ilgili pencereler ayrı bilgi paneli seçeneğiyle kapanır. Tanınmayan WhatsApp yüzeyleri için tam kapsam garantisi verilmez. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.12.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.13.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
 
-`0.12.0`, bağımsız **Arama metni ve sonuçları** seçeneğini ekler. Genel arama kutusu, arama sırasındaki sonuçlar ve konuşma içi arama paneli maskelenir. Ortak alan bu seçeneği açmaz; eski tercihler korunur. 175 otomatik test ve 244 sentetik Chrome kontrolü geçti. Yeni izin veya bağımlılık yoktur; arama için canlı kabul bekliyor.
+`0.13.0`, bağımsız **Kişi/grup bilgileri ve ilgili pencereler** seçeneğini ekler. Panel içeriği kapalı kalır; güvenle tanınan kapat/geri düğmeleri çalışır. Bilgi paneli, arama ve medya maskelerinin aynı yüzeyde çakışması önlenir. Mevcut tercihler şema 7’ye taşınır; yeni seçenek varsayılan kapalıdır. 178 otomatik test ve 281 sentetik Chrome kontrolü geçti. Yeni izin veya bağımlılık yoktur; bilgi panelinin canlı kabulü bekliyor.
+
+`0.12.0`, bağımsız **Arama metni ve sonuçları** seçeneğini ekler. Genel arama kutusu, arama sırasındaki sonuçlar ve konuşma içi arama paneli maskelenir. Ortak alan bu seçeneği açmaz; eski tercihler korunur. 175 otomatik test ve 244 sentetik Chrome kontrolü geçti. Yeni izin veya bağımlılık yoktur; kullanıcı sonraki canlı denemesinde sorun gözlemlemediğini bildirdi.
 
 `0.11.0`, bağımsız **Yazma alanındaki taslak** seçeneğini ekler. Taslak ve bu alandaki alıntı/bağlantı önizlemesi gizlenir; gerçek düzenleyici ve gönderme işlevi korunur. Ortak alan yazma maskesini açmaz; eski özel tercihler korunur. 171 otomatik test ve 202 sentetik Chrome kontrolü geçti. Yeni izin veya bağımlılık eklenmedi; kullanıcı yazma alanı maskesinin sorunsuz çalıştığını bildirdi.
 

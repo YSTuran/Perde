@@ -1,19 +1,19 @@
-# Günlük gizlilik — liste ve açık konuşma prototipi (0.12.0)
+# Günlük gizlilik — liste ve açık konuşma prototipi (0.13.0)
 
-Bu aşama WhatsApp Web'in sohbet listesindeki kişi/grup adını, avatarı ve son mesaj önizlemesini; açık konuşmanın başlığındaki isim/alt bilgi ve profil fotoğrafını kapsar. Bu bir görsel maskelemedir; içerik WhatsApp'ın DOM'unda kalır. Mesaj metinleri artık ayrı bir seçenekle maskelenir; kapsamı ve denemesi [mesaj maskesi](message-privacy.md) belgesindedir. Medya için ayrı [medya maskesi](media-privacy.md) seçeneği vardır. Yazma alanı için bağımsız [taslak maskesi](composer-privacy.md) vardır. [Arama maskesi](search-privacy.md) genel aramayı ve konuşma içi aramayı kapsar. Açılan kişi/grup bilgi panelleri, durumlar, bildirimler ve ses kapsama dahil değildir. Ekran paylaşımı için tam **Sunum kilidi** kullanılmalıdır.
+Bu aşama WhatsApp Web'in sohbet listesindeki kişi/grup adını, avatarı ve son mesaj önizlemesini; açık konuşmanın başlığındaki isim/alt bilgi ve profil fotoğrafını kapsar. Bu bir görsel maskelemedir; içerik WhatsApp'ın DOM'unda kalır. Mesaj metinleri artık ayrı bir seçenekle maskelenir; kapsamı ve denemesi [mesaj maskesi](message-privacy.md) belgesindedir. Medya için ayrı [medya maskesi](media-privacy.md) seçeneği vardır. Yazma alanı için bağımsız [taslak maskesi](composer-privacy.md) vardır. [Arama maskesi](search-privacy.md) genel aramayı ve konuşma içi aramayı kapsar. Açılan kişi/grup bilgi panelleri ve ilgili pencereler için bağımsız [bilgi paneli maskesi](panel-privacy.md) vardır. Durumlar, bildirimler, ses ve tanınmayan yüzeyler kapsam garantisine dahil değildir. Ekran paylaşımı için tam **Sunum kilidi** kullanılmalıdır.
 
 ## Profiller
 
 | Profil | Davranış |
 | --- | --- |
 | Kapalı | Günlük maskeler uygulanmaz; sunum kilidi bağımsızdır. Varsayılan budur. |
-| Ortak alan — liste, başlık ve medya | Liste/başlıktaki beş maske ve medya açılır; normal metin mesajları, yazma ve arama alanları görünür kalır. |
-| Özel — seçili alanlar | Listedeki üç, başlıktaki iki, mesaj metni, medya, yazma alanı ve arama maskesi bağımsız seçilir. |
+| Ortak alan — liste, başlık ve medya | Liste/başlıktaki beş maske ve medya açılır; normal metin mesajları, yazma, arama ve bilgi panelleri görünür kalır. |
+| Özel — seçili alanlar | Listedeki üç, başlıktaki iki, mesaj metni, medya, yazma alanı, arama ve bilgi paneli maskesi bağımsız seçilir. |
 | Yoğun gizlilik | Menüde pasiftir. Diğer yüzeyler tamamlanmadan tam kapsam izlenimi vermemek için etkinleştirilemez. |
 
-Bir maske kutusunu değiştirmek Özel profili seçer. Profil listesinden başka bir profile geçmek son özel tercihleri silmez. Özel'de dokuz kutu da kapalıysa günlük maskeleme kapalıdır. Fareyle üzerine gelmek maskeleri açmaz. Yalnızca başlık seçilmişse liste maskelenmez ve listenin tanınması gerekmez.
+Bir maske kutusunu değiştirmek Özel profili seçer. Profil listesinden başka bir profile geçmek son özel tercihleri silmez. Özel'de on kutu da kapalıysa günlük maskeleme kapalıdır. Fareyle üzerine gelmek maskeleri açmaz. Yalnızca başlık seçilmişse liste maskelenmez ve listenin tanınması gerekmez.
 
-0.7.x–0.11.x ayarları şema 6'ya yerinde taşınır. Profil ve mevcut özel tercihler korunur; yeni özel arama tercihi kapalı başlar. Ortak alan ön ayarı medyayı da içerir. Eski şemalarda bulunmayan diğer özel tercihler kapalıdır. Geçiş ve profil yazmaları aynı sırada işlenir; depolama hatası tercihleri varsayılanlarla değiştirmez. Uzantıyı ve açık WhatsApp sekmelerini yenileyin; eski v1/v2/v3/v4/v5 yanıtlar yeni korumayı doğrulayamaz.
+0.7.x–0.12.x ayarları şema 7'ye yerinde taşınır. Profil ve mevcut özel tercihler korunur; yeni özel bilgi paneli tercihi kapalı başlar; mevcut arama seçimi korunur. Ortak alan ön ayarı medyayı da içerir. Eski şemalarda bulunmayan diğer özel tercihler kapalıdır. Geçiş ve profil yazmaları aynı sırada işlenir; depolama hatası tercihleri varsayılanlarla değiştirmez. Uzantıyı ve açık WhatsApp sekmelerini yenileyin; eski v1/v2/v3/v4/v5/v6 yanıtlar yeni korumayı doğrulayamaz.
 
 Tam sunum kilidi ve onaylı mesaj bu ayarlardan önceliklidir. Günlük profil değiştirmek sunum kilidini açmaz, onaylı metni kaldırmaz veya toplantı ayarını değiştirmez. Kullanıcı sunum kilidini açtığında seçili günlük profil uygulanmaya devam eder. Paylaşım bitişinde onaylı metnin kaldırılıp boş sunum perdesine dönmesi önceki davranışı korur.
 
@@ -23,9 +23,10 @@ Arama etkinken normal listenin yerini alan bölge arama maskesiyle bütünüyle 
 
 Ayarlar ve açık WhatsApp sekmelerinin yanıtları profil değişikliğinde, menü açılışında ve **Günlük durumu denetle** ile okunur. Menüdeki sayılar son denetimin sonucudur; izleyiciye gönderilen bir kareyi veya tüm WhatsApp yüzeylerini doğrulamaz.
 
-- **Doğrulandı:** Güncel ayar revizyonu alınmıştır. Menü listeyi, başlığı, mesajı, medyayı, yazma ve arama alanlarını ayrı sayar; birinin onayı diğerinin korunduğu anlamına gelmez.
+- **Doğrulandı:** Güncel ayar revizyonu alınmıştır. Menü listeyi, başlığı, mesajı, medyayı, yazma, arama ve bilgi panellerini ayrı sayar; birinin onayı diğerinin korunduğu anlamına gelmez.
 - **Kısmi:** Tanınamayan liste satırları gizlenir. Başlıkta isim ve fotoğraf tanınıp yalnızca ek öğeler tanınamazsa seçili maskeler uygulanır, tanınan düğmeler kullanılabilir kalır ve yalnızca bilinmeyen ek öğeler gizlenir. Menü bunu tam doğrulamadan ayrı, sarı kısmi durumla gösterir. İsim/fotoğraf alanı veya güvenli sınırı belirlenemiyorsa başlık bütünüyle gizlenir.
 - **Açık konuşma yok:** Yalnızca tanınan karşılama işareti varsa bildirilir. Bu sekme başlık/mesaj/medya/yazma alanı doğrulanan sekme sayısına eklenmez.
+- **Açık bilgi paneli yok:** Bilgi paneli maskesi seçili olsa da açık tanınan panel yoktur; bu sekme panel doğrulama sayısına eklenmez. Panel kapalı kalıp bazı kapat/geri kontrolleri tanınamazsa kısmi durum gösterilir.
 - **Liste tanınamadı:** Liste bulunamazsa, uygun satır yoksa veya destek sınırı aşılırsa bütün sayfa opak uyarı perdesiyle kapatılır. Sayfa etkileşimi de engellenir.
 - **Başlık konumu bulunamadı:** Konuşma kökü/başlık bulunamazsa ve tanınan karşılama ekranı da yoksa sayfa kapatılır. Yeni bir karşılama tasarımı bu prototipte bu sonuca yol açabilir.
 - **Yanıt alınamadı:** Sekme atılmış, betiği eski, revizyonu farklı veya yanıtı zaman aşımına uğramış olabilir. Başarılı koruma sayılmaz; WhatsApp sekmesini yenileyin.
@@ -49,11 +50,11 @@ Gerçek alan ve alt öğeleri görünmezdir; yalnızca boş, opak bir yer tutucu
 
 Başlık seçicileri için [açık kaynak başlık referansı](https://github.com/arzumy/whatsapp-privacy-extension), [isim alanı referansı](https://enesosmanoglu.github.io/whatsapp_py/reference/css/) ve [karşılama işareti kaydı](https://github.com/wwebjs/whatsapp-web.js/issues/2427) incelendi. Bunlar güncel WhatsApp için resmî sözleşme veya canlı kabul kanıtı değildir.
 
-Kullanıcı 0.7.2 sonrası canlı kontrollerinde sorun bildirmedi. 8 Aralık 2026'daki başlık geliştirmesinde canlı arayüz araçları eski çalışma dizini nedeniyle bağlanamadı. Bu geliştirmede gerçek hesap açılmadı ve kişisel sohbetler okunmadı. Kullanıcı 0.8.2 sonrası başlık maskelerinin çalıştığını bildirdi. Kullanıcı 0.9.0 mesaj maskesinin de düzgün çalıştığını bildirdi. Kullanıcı 0.10.0 medya maskesini de sorunsuz denediğini bildirdi. Kullanıcı 0.11.0 yazma alanını da sorunsuz denediğini bildirdi. 0.12.0 arama maskesinin canlı kabulü bekliyor.
+Kullanıcı 0.7.2 sonrası canlı kontrollerinde sorun bildirmedi. 8 Aralık 2026'daki başlık geliştirmesinde canlı arayüz araçları eski çalışma dizini nedeniyle bağlanamadı. Bu geliştirmede gerçek hesap açılmadı ve kişisel sohbetler okunmadı. Kullanıcı 0.8.2 sonrası başlık maskelerinin çalıştığını bildirdi. Kullanıcı 0.9.0 mesaj maskesinin de düzgün çalıştığını bildirdi. Kullanıcı 0.10.0 medya maskesini de sorunsuz denediğini bildirdi. Kullanıcı 0.11.0 yazma alanını da sorunsuz denediğini bildirdi. Kullanıcı 0.12.0 arama maskesinde de sorun gözlemlemediğini bildirdi. 0.13.0 bilgi paneli maskesinin canlı kabulü bekliyor.
 
 ## Saklama ve yetki
 
-Yeni izin eklenmez. Yalnızca `chrome.storage.local` içindeki `perde.daily.settings.v1` anahtarında şema 6, revizyon, profil ve dokuz özel maske tercihi tutulur. Anahtar adı geçiş için korunmuştur. Sekmelere bu tercihler gönderilir; geri gelen v6 rapor yalnızca revizyon, durum, liste/başlık/mesaj/medya/yazma/arama durumları ve satır sayılarını içerir. Sınıflandırmada metinlerin yalnızca varlığı denetlenir; isim, mesaj ve avatar adresi kaydedilmez, loglanmaz veya ağa gönderilmez.
+Yeni izin eklenmez. Yalnızca `chrome.storage.local` içindeki `perde.daily.settings.v1` anahtarında şema 7, revizyon, profil ve on özel maske tercihi tutulur. Anahtar adı geçiş için korunmuştur. Sekmelere bu tercihler gönderilir; geri gelen v7 rapor yalnızca revizyon, durum, liste/başlık/mesaj/medya/yazma/arama/bilgi paneli durumları ve satır sayılarını içerir. Sınıflandırmada metinlerin yalnızca varlığı denetlenir; isim, mesaj ve avatar adresi kaydedilmez, loglanmaz veya ağa gönderilmez.
 
 Profil değişikliği yalnızca eklenti arayüzünden yapılabilir. Doğrulanmış ana WhatsApp belgesi ayarları okuyabilir. Değişiklikler sıraya alınır; eski revizyon yeni maskeleri açamaz. Günlük ayar kuyruğu tam sunum kilidinin kuyruğundan bağımsızdır; yavaş günlük sekme denetimi toplantı kilidini bekletmez.
 
@@ -67,18 +68,20 @@ node tests/messages.browser.mjs
 node tests/media.browser.mjs
 node tests/composer.browser.mjs
 node tests/search.browser.mjs
+node tests/panels.browser.mjs
 node tests/p1.browser.mjs
 ```
 
 İkinci komut Node.js 22+ ve Chrome gerektirir. Windows'ta varsayılan Chrome konumu kullanılır; farklı bir kurulumda `PERDE_CHROME_PATH` tanımlanabilir. Test kendi geçici Chrome profilini açıp kapatır, kullanıcı profiline bağlanmaz. Yalnızca localhost üzerinde yapay sohbetler ve taklit uzantı mesajları kullanılır. Ekran görüntüleri çıktıda verilen geçici klasörde kalır.
 
-- 175 otomatik test: mevcut kilit/toplantı/onaylı metin ve P1/P2 testleri; şema geçişi, eşzamanlı profil değişiklikleri, tercih koruma, yazma hatası, eski/tutarsız bölge onaylarının reddi ve bağımsız doğrulama.
+- 178 otomatik test: mevcut kilit/toplantı/onaylı metin ve P1/P2 testleri; şema geçişi, eşzamanlı profil değişiklikleri, tercih koruma, yazma hatası, eski/tutarsız bölge onaylarının reddi ve bağımsız doğrulama.
 - 22 sentetik Chrome kontrolü: üç maske, bağımsız seçim, iç içe satırlar, belirsiz/bozuk satırlar, anlık ekleme ve yeniden kullanım, listenin değişmesi, bozuk ayar, eski revizyon, tam kilit/onaylı metin önceliği, popup işlemleri ve dar görünüm.
 - 45 başlık Chrome kontrolü: kişi/grup, alt bilgi, ayrı tercihler, klavye odağı, araç ipuçları, başlık değişimi, eksik/belirsiz alanlar, karşılama ekranı, ilk yükleme/yenileme, gözlemci sınırı, tam kilit önceliği ve menü. Ayrıca test işareti olmayan isim, iç içe yerleşim ve kişi bilgisi düğmesi ile her iki maskenin ayrı/birlikte çalışması sınanır.
 - 39 mesaj Chrome kontrolü: bağımsız maske, gelen/giden mesajlar, alıntı/gönderen/bağlantı, yeni mesaj ve sanal satır değişimi, kaydırma, kayıtlı ayarla ilk yükleme/yenileme, güvenli geri dönüş ve popup.
 - 43 medya Chrome kontrolü: bağımsız seçim, fotoğraf/video/GIF/çıkartma/dosya/ses kartları, açıklamalar, arka plan medyası, kaydırma, yeni ve yeniden kullanılan öğeler, görüntüleyici kapatma, üst katman/tam ekran, eski şema ve menü.
 - 33 yazma alanı Chrome kontrolü: gerçek klavye/fare girişi, silme, zengin içerik ekleme, gönderme, taslak geri yükleme, sohbet değişimi, bağımsız seçenekler, yapı değişiklikleri, tam kilit, odak ve gözlemci yükü.
 - 42 arama Chrome kontrolü: genel/konuşma içi sorgu, sonuçların tamamı, temizleme, seçim, kaydırma, gecikmeli panel, yenileme, sanal satır konumu, araç ipuçları, bağımsız maske geçişleri, tam kilit ve gözlemci yükü.
+- 37 bilgi paneli Chrome kontrolü: kişi/grup içeriği, bağımsız profil penceresi, sonradan gelen üyeler, modal/popover, güvenli kapat/geri, araç ipuçları, arama/medya geçişi, tam perde önceliği, eski tercihlerin korunması ve gözlemci yükü.
 - 20 P1 Chrome kontrolü: üst katman/modal/tam ekran, rolünü kaybeden satırlar ve geri-ileri önbelleği.
 - Gerçek WhatsApp DOM'u, gerçek uzantı mesaj taşıması ve canlı toplantı akışı bu sentetik tarayıcı testinin kapsamı dışındadır.
 

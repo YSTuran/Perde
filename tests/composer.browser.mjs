@@ -7,7 +7,7 @@ const footer = '<footer id="draftFooter"><div id="reply"><b>Sentetik alıntı</b
 const fixture = JSON.parse(source.match(/^const fixture = (".*");$/m)[1])
   .replace("</section>", footer + "</section>")
   .replace("</style>", "footer{display:flex;flex-wrap:wrap;gap:10px;padding:14px;min-height:60px;margin-top:30px}#reply,#linkPreview{width:100%}#inputWrapper{flex:1;min-width:220px}#draft{min-height:40px;border:1px solid #888;padding:10px}#send{width:48px;min-height:44px}</style>");
-const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: true, search: false };
+const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: true, search: false, infoPanels: false };
 let b = await browserHarness(fixture, preload), passed = 0;
 async function check(name, expression) {
   assert.equal(await b.evaluate(expression), true, name); passed++; console.log("PASS " + name);

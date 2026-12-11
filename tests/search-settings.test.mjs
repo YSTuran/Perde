@@ -13,9 +13,9 @@ test("v5 migration keeps all choices, defaults search off, and persists only onc
       async set(value) { writes++; Object.assign(local, value); },
     } } };
     const settings = await readDaily();
-    assert.equal(settings.schemaVersion, 6);
+    assert.equal(settings.schemaVersion, 7);
     assert.equal(settings.profile, profile);
-    assert.deepEqual(settings.masks, { ...masks, search: false });
+    assert.deepEqual(settings.masks, { ...masks, search: false, infoPanels: false });
     assert.equal(dailyMasks(settings).search, false);
     assert.deepEqual(await readDaily(), settings);
     assert.equal(writes, 1);
@@ -26,7 +26,7 @@ test("v5 migration keeps all choices, defaults search off, and persists only onc
 });
 
 test("search-only preferences survive presets and never persist query/result fields", async () => {
-  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: true };
+  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: true, infoPanels: false };
   const custom = nextDaily(DEFAULT_DAILY, "custom", masks);
   for (const profile of ["off", "shared"]) {
     const preset = nextDaily(custom, profile);
@@ -45,9 +45,9 @@ test("search-only preferences survive presets and never persist query/result fie
 
 test("search status independently rejects old, stale, missing and contradictory acknowledgements", async () => {
   const settings = nextDaily(DEFAULT_DAILY, "custom", {
-    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: true,
+    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: true, infoPanels: false,
   });
-  const base = { version: 6, revision: settings.revision, listPhase: "off", headerPhase: "off", messagePhase: "off", mediaPhase: "off", composerPhase: "off", rows: 0, blockedRows: 0 };
+  const base = { version: 7, infoPhase: "off", revision: settings.revision, listPhase: "off", headerPhase: "off", messagePhase: "off", mediaPhase: "off", composerPhase: "off", rows: 0, blockedRows: 0 };
   const states = [
     { ...base, phase: "ready", searchPhase: "ready" }, { ...base, phase: "ready", searchPhase: "absent" },
     { ...base, phase: "partial", searchPhase: "partial", query: "private" },
@@ -65,8 +65,8 @@ test("search status independently rejects old, stale, missing and contradictory 
 });
 
 test("covered lists need an active search mask with matching protection, without invented row counts", async () => {
-  let settings = nextDaily(DEFAULT_DAILY, "custom", { ...DEFAULT_DAILY.masks, search: true });
-  let status = { version: 6, revision: settings.revision, phase: "ready", listPhase: "covered", headerPhase: "off", messagePhase: "off", mediaPhase: "off", composerPhase: "off", searchPhase: "ready", rows: 0, blockedRows: 0 };
+  let settings = nextDaily(DEFAULT_DAILY, "custom", { ...DEFAULT_DAILY.masks, search: true, infoPanels: false });
+  let status = { version: 7, infoPhase: "off", revision: settings.revision, phase: "ready", listPhase: "covered", headerPhase: "off", messagePhase: "off", mediaPhase: "off", composerPhase: "off", searchPhase: "ready", rows: 0, blockedRows: 0 };
   globalThis.chrome = { storage: { local: { async get() { return { [DAILY_KEY]: settings }; } } },
     tabs: { async query() { return [{ id: 1 }]; }, async sendMessage() { return { ok: true, dailyDocument: status }; } } };
   assert.equal((await getDailyStatus()).listVerifiedTabs, 1);
@@ -74,7 +74,7 @@ test("covered lists need an active search mask with matching protection, without
   assert.equal((await getDailyStatus()).unavailableTabs, 1);
   status = { ...status, rows: 0, searchPhase: "absent" };
   assert.equal((await getDailyStatus()).unavailableTabs, 1);
-  settings = nextDaily(settings, "custom", { ...settings.masks, search: false });
+  settings = nextDaily(settings, "custom", { ...settings.masks, search: false, infoPanels: false });
   status = { ...status, revision: settings.revision, searchPhase: "off" };
   assert.equal((await getDailyStatus()).unavailableTabs, 1);
 });

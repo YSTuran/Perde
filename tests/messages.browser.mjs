@@ -20,7 +20,7 @@ const conversation = `<div data-testid="conversation-panel-messages" id="message
 </div><footer><div id="composer" contenteditable="true">Sentetik taslak</div></footer>`;
 const fixture = JSON.parse(source.match(/^const fixture = (".*");$/m)[1])
   .replace(/<div id="baseMessages"[\s\S]*?<\/div>/, conversation);
-const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true, media: false, composer: false, search: false };
+const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true, media: false, composer: false, search: false, infoPanels: false };
 const b = await browserHarness(fixture, preload);
 let passed = 0;
 async function check(name, expression) {

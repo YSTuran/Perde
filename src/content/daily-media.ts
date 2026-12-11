@@ -22,10 +22,10 @@ const perdeDailyMedia = (() => {
   }
   function viewers(): { count: number; partial: boolean } {
     let partial = false;
-    for (const view of protectedViewers) if (!view.isConnected || !view.getClientRects().length ||
+    for (const view of protectedViewers) if (!view.isConnected || perdeDailyPanels.owns(view) || !view.getClientRects().length ||
       getComputedStyle(view).display === "none") protectedViewers.delete(view);
     const candidates = [...new Set([...protectedViewers, ...Array.from(document.body?.querySelectorAll<HTMLElement>(VIEW) ?? [])])];
-    const outer = candidates.filter((view) => !candidates.some((other) => other !== view && other.contains(view)) &&
+    const outer = candidates.filter((view) => !perdeDailyPanels.owns(view) && !candidates.some((other) => other !== view && other.contains(view)) &&
       view.getClientRects().length > 0 && getComputedStyle(view).display !== "none");
     // Retain covers even if a recycled viewer lost its selectors and the limit is reached.
     for (const view of outer) { mark(view, "viewer"); protectedViewers.add(view); }
@@ -59,7 +59,7 @@ const perdeDailyMedia = (() => {
     if (region.closest("[title]") || Array.from(region.childNodes).some((n) =>
       n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) return "blocked";
     const rows = Array.from(region.querySelectorAll<HTMLElement>(ROW)).filter((row) =>
-      !Array.from(protectedViewers).some((view) => view.contains(row)) &&
+      !perdeDailyPanels.owns(row) && !Array.from(protectedViewers).some((view) => view.contains(row)) &&
       (!row.parentElement?.closest(ROW) || !region!.contains(row.parentElement.closest(ROW))));
     if (rows.length > 500) return "blocked";
     const recognized = new Set(rows);
@@ -68,7 +68,7 @@ const perdeDailyMedia = (() => {
       if (++visited > 5000) throw new Error("Media structure limit");
       for (const child of Array.from(node.childNodes)) {
         if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) partial = true;
-        if (!(child instanceof HTMLElement) || recognized.has(child) || protectedViewers.has(child) ||
+        if (!(child instanceof HTMLElement) || recognized.has(child) || protectedViewers.has(child) || perdeDailyPanels.owns(child) ||
           child.matches("script, style, template")) continue;
         if (child.querySelector(ROW)) inspect(child);
         else if (child.textContent?.trim() || child.matches(MEDIA) || child.querySelector(MEDIA)) partial = true;

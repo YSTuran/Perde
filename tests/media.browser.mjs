@@ -20,7 +20,7 @@ const conversation = `<div id="messages" data-testid="conversation-panel-message
 const fixture = JSON.parse(source.match(/^const fixture = (".*");$/m)[1])
   .replace(/<div id="baseMessages"[\s\S]*?<\/div>/, conversation)
   .replace("</style>", "#messages>.message-in,#messages>.message-out{padding:12px;margin:10px;min-height:40px}</style>");
-const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: true, composer: false, search: false };
+const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: true, composer: false, search: false, infoPanels: false };
 const b = await browserHarness(fixture, preload);
 let passed = 0;
 async function check(name, expression) {
@@ -58,7 +58,7 @@ try {
   await check("wheel scrolling works over masked media", "q('#messages').scrollTop>0 && hidden('#photo img')");
   await apply({ ...masks, messageText: true });
   await check("combined text/media masks cannot restore each other's protected content", "hidden('#plain .selectable-text') && hidden('#photo img') && doc().mediaPhase==='ready'");
-  await apply({ ...masks, messageText: true, media: false, composer: false, search: false });
+  await apply({ ...masks, messageText: true, media: false, composer: false, search: false, infoPanels: false });
   await check("turning only media off preserves the text mask and restores recognized images", "hidden('#plain .selectable-text') && !hidden('#photo img')");
   await apply();
   await check("media inserted into a previously verified text row is hidden synchronously", `(() => {

@@ -10,7 +10,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   const inputs = { names: get<HTMLInputElement>("dailyNames"),
     avatars: get<HTMLInputElement>("dailyAvatars"), previews: get<HTMLInputElement>("dailyPreviews"),
     headerNames: get<HTMLInputElement>("dailyHeaderNames"), headerAvatars: get<HTMLInputElement>("dailyHeaderAvatars"),
-    messageText: get<HTMLInputElement>("dailyMessageText"), media: get<HTMLInputElement>("dailyMedia"), composer: get<HTMLInputElement>("dailyComposer"), search: get<HTMLInputElement>("dailySearch") };
+    messageText: get<HTMLInputElement>("dailyMessageText"), media: get<HTMLInputElement>("dailyMedia"), composer: get<HTMLInputElement>("dailyComposer"), search: get<HTMLInputElement>("dailySearch"), infoPanels: get<HTMLInputElement>("dailyInfoPanels") };
   const status = get<HTMLParagraphElement>("dailyStatus");
   const check = get<HTMLButtonElement>("checkDaily");
   const reset = get<HTMLButtonElement>("disableDaily");
@@ -86,6 +86,12 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       if (current.searchBlockedTabs) notes.push(current.searchBlockedTabs + " sekmede arama alanı tanınamadı ve gizli tutuldu.");
       if (current.searchAbsentTabs) areas.push(current.searchAbsentTabs + " sekmede arama alanı açık değil.");
     }
+    if (mask.infoPanels) {
+      areas.push("Bilgi panelleri: " + current.infoVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (current.infoPartialTabs) notes.push(current.infoPartialTabs + " sekmede panel gizli tutuldu; bazı kapatma/geri kontrolleri doğrulanamadı.");
+      if (current.infoBlockedTabs) notes.push(current.infoBlockedTabs + " sekmede bilgi paneli doğrulanamadı ve gizli tutuldu.");
+      if (current.infoAbsentTabs) areas.push(current.infoAbsentTabs + " sekmede açık bilgi paneli yok.");
+    }
     if (blockedTabs) notes.push(blockedTabs + " sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı.");
     if (unavailableTabs) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
     if (notes.length) {
@@ -100,7 +106,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     } else {
       status.className += " integration__status--success";
       status.textContent = areas.join(" ") + (!mask.messageText ? " Mesaj metni maskesi kapalı." : "") +
-        (!mask.media ? " Medya maskesi kapalı." : "") + (!mask.composer ? " Yazma alanı maskesi kapalı." : "") + (!mask.search ? " Arama maskesi kapalı." : "");
+        (!mask.media ? " Medya maskesi kapalı." : "") + (!mask.composer ? " Yazma alanı maskesi kapalı." : "") + (!mask.search ? " Arama maskesi kapalı." : "") + (!mask.infoPanels ? " Bilgi paneli maskesi kapalı." : "");
     }
   }
 
@@ -127,7 +133,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     void request({ kind: "SET_DAILY_SETTINGS", profile: "custom", masks: {
       names: inputs.names.checked, avatars: inputs.avatars.checked, previews: inputs.previews.checked,
       headerNames: inputs.headerNames.checked, headerAvatars: inputs.headerAvatars.checked,
-      messageText: inputs.messageText.checked, media: inputs.media.checked, composer: inputs.composer.checked, search: inputs.search.checked,
+      messageText: inputs.messageText.checked, media: inputs.media.checked, composer: inputs.composer.checked, search: inputs.search.checked, infoPanels: inputs.infoPanels.checked,
     } });
   });
   reset.addEventListener("click", () => { void request({ kind: "SET_DAILY_SETTINGS", profile: "off" }); });

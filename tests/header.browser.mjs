@@ -12,7 +12,7 @@ async function check(name, expression) {
   console.log("PASS " + name); passed++;
 }
 const apply = async (headerNames, headerAvatars, list = false) =>
-  b.evaluate("testApp.apply('custom'," + JSON.stringify({ names: list, avatars: list, previews: list, headerNames, headerAvatars, messageText: false, media: false, composer: false, search: false }) + ")");
+  b.evaluate("testApp.apply('custom'," + JSON.stringify({ names: list, avatars: list, previews: list, headerNames, headerAvatars, messageText: false, media: false, composer: false, search: false, infoPanels: false }) + ")");
 try {
   await b.call("Emulation.setDeviceMetricsOverride", { width: 1100, height: 740, deviceScaleFactor: 1, mobile: false });
   await b.go("/fixture");
@@ -93,7 +93,7 @@ try {
   await b.evaluate("testApp.apply('shared')");
   await check("both regions verified; header name, subtitle and photo hidden; controls and messages visible", `(() => {
     const d=testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument, css=s=>getComputedStyle(document.querySelector(s));
-    return d.version===6 && d.listPhase==='ready' && d.headerPhase==='ready' && d.phase==='ready' &&
+    return d.version===7 && d.listPhase==='ready' && d.headerPhase==='ready' && d.phase==='ready' &&
       css('#headerIdentity').visibility==='hidden' && css('#headerSubtitle').visibility==='hidden' &&
       css('#headerPhoto img').visibility==='hidden' && css('#headerControls button').visibility==='visible' &&
       css('.bubble').visibility==='visible' && !document.body.inert;

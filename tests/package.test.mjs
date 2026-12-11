@@ -11,8 +11,8 @@ test("built manifest registers the early WhatsApp protection", async () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.background.type, "module");
   assert.equal(whatsappScript.run_at, "document_start");
-  assert.deepEqual(whatsappScript.css, ["content/whatsapp.css", "content/daily.css", "content/messages.css", "content/media.css", "content/composer.css", "content/search.css"]);
-  assert.deepEqual(whatsappScript.js, ["content/daily-header.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js"]);
+  assert.deepEqual(whatsappScript.css, ["content/whatsapp.css", "content/daily.css", "content/messages.css", "content/media.css", "content/composer.css", "content/search.css", "content/panels.css"]);
+  assert.deepEqual(whatsappScript.js, ["content/daily-header.js", "content/daily-panels.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js"]);
 });
 
 test("built manifest keeps Google Meet access optional", async () => {
@@ -54,7 +54,7 @@ test("Zoom remains optional and the installable package includes all Zoom script
   const html = await readFile(new URL("../dist/popup/popup.html", import.meta.url), "utf8");
   for (const id of ["zoomToggle", "zoomJoinToggle", "refreshZoomButton", "zoomTimingReport"])
     assert.ok(html.includes('id="' + id + '"'));
-  assert.equal(manifest.version, "0.12.0");
+  assert.equal(manifest.version, "0.13.0");
 });
 
 test("Teams stays optional and its scripts and unique popup controls ship in the installable package", async () => {

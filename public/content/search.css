@@ -1,7 +1,7 @@
 /* New fields/panels and every unknown result are covered before classification.
  * A verified native input stays focusable at opacity zero, including emoji. */
-:root[data-perde-search-active="true"] :is(#side [contenteditable], #side input, [data-testid="chat-list-search-container"], [data-testid="drawer-right"]:has(:is(input, [contenteditable])), [data-testid="search-messages"], [data-testid="conversation-search"], [data-perde-search-surface]),
-:root[data-perde-search-active="true"] :is(#side [contenteditable], [data-testid="chat-list-search-container"], [data-testid="drawer-right"]:has(:is(input, [contenteditable])), [data-testid="search-messages"], [data-testid="conversation-search"], [data-perde-search-surface]) * {
+:root[data-perde-search-active="true"] :is(#side [contenteditable], #side input, [data-testid="chat-list-search-container"], [data-testid="drawer-right"]:has(:is(input, [contenteditable])), [data-testid="search-messages"], [data-testid="conversation-search"], [data-perde-search-surface]):where(:not([data-perde-info-surface]):not([data-perde-info-surface] *)),
+:root[data-perde-search-active="true"] :is(#side [contenteditable], [data-testid="chat-list-search-container"], [data-testid="drawer-right"]:has(:is(input, [contenteditable])), [data-testid="search-messages"], [data-testid="conversation-search"], [data-perde-search-surface]) *:where(:not([data-perde-info-surface]):not([data-perde-info-surface] *)) {
   visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
 /* Surface opacity is kept so explicitly restored descendants can paint.

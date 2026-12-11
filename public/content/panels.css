@@ -1,0 +1,41 @@
+/* Static guards precede classification, including new modal/top-layer content. */
+:root[data-perde-info-active="true"] body [data-testid="drawer-right"]:has([data-testid="chat-info-drawer"], [data-testid="contact-info-drawer"], [data-testid="group-info-drawer"]),
+:root[data-perde-info-active="true"] body [data-testid="drawer-right"]:has([data-testid="chat-info-drawer"], [data-testid="contact-info-drawer"], [data-testid="group-info-drawer"]) *,
+:root[data-perde-info-active="true"] body :is([data-testid="chat-info-drawer"], [data-testid="contact-info-drawer"], [data-testid="group-info-drawer"], [data-testid="group-participants"], [data-testid="contact-card"], [data-testid="profile-picture-viewer"], [data-testid="drawer-right"]:not(:has(input, [contenteditable])), [data-perde-info-surface]),
+:root[data-perde-info-active="true"] body :is([data-testid="chat-info-drawer"], [data-testid="contact-info-drawer"], [data-testid="group-info-drawer"], [data-testid="group-participants"], [data-testid="contact-card"], [data-testid="profile-picture-viewer"], [data-testid="drawer-right"]:not(:has(input, [contenteditable])), [data-perde-info-surface]) *,
+:root[data-perde-info-active="true"][data-perde-info-opening="true"] body [data-testid="drawer-right"],
+:root[data-perde-info-active="true"][data-perde-info-opening="true"] body [data-testid="drawer-right"] *,
+:root[data-perde-info-active="true"]:is([data-perde-info-context="true"], [data-perde-info-opening="true"]) body :is([role="dialog"], [aria-modal="true"], dialog[open], [data-animate-modal-popup], [role="menu"], :popover-open, :fullscreen),
+:root[data-perde-info-active="true"]:is([data-perde-info-context="true"], [data-perde-info-opening="true"]) body :is([role="dialog"], [aria-modal="true"], dialog[open], [data-animate-modal-popup], [role="menu"], :popover-open, :fullscreen) * {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+:root[data-perde-info-active="true"] body [data-perde-info-static] { position: relative !important; }
+:root[data-perde-info-active="true"] body [data-perde-info-surface] { isolation: isolate !important; }
+:root[data-perde-info-active="true"] body [data-perde-info-surface]::backdrop { background: #16372f !important; }
+:root[data-perde-info-active="true"] body :is([data-perde-info-surface], [data-perde-info-path])::before,
+:root[data-perde-info-active="true"] body :is([data-perde-info-surface], [data-perde-info-path])::after {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+/* No restoration outside the unlocked, verified daily view. This also applies
+ * to dialogs/popovers painted above ordinary body stacking contexts. */
+:root[data-perde-info-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) body :is([data-perde-info-surface], [data-perde-info-path], [data-perde-info-control]) { opacity: 1 !important; }
+:root[data-perde-info-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) body [data-perde-info-surface]::before {
+  content: "Bilgi paneli gizli" !important; position: absolute !important; inset: 0 !important; z-index: -1 !important;
+  display: grid !important; place-items: center !important; padding: 24px !important;
+  background: #16372f !important; color: #e4f5ec !important;
+  font: 14px system-ui, sans-serif !important; -webkit-text-fill-color: #e4f5ec !important;
+  visibility: visible !important; opacity: 1 !important; pointer-events: none !important;
+}
+:root[data-perde-info-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) body [data-perde-info-control] {
+  visibility: visible !important; pointer-events: auto !important;
+  background: #285947 !important; color: transparent !important; -webkit-text-fill-color: transparent !important;
+  font-size: 0 !important; text-shadow: none !important; text-decoration: none !important;
+}
+:root[data-perde-info-active="true"] body [data-perde-info-control]::before { content: none !important; }
+:root[data-perde-info-active="true"] body [data-perde-info-control]::after {
+  content: "×" !important; position: absolute !important; inset: 0 !important;
+  display: grid !important; place-items: center !important;
+  color: #e4f5ec !important; -webkit-text-fill-color: #e4f5ec !important;
+  font: 24px system-ui, sans-serif !important; pointer-events: none !important;
+}
+:root[data-perde-info-active="true"] body [data-perde-info-control="back"]::after { content: "←" !important; }

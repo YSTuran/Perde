@@ -135,17 +135,17 @@ type DailyProfile = "off" | "shared" | "custom";
 interface DailyMasks {
   names: boolean; avatars: boolean; previews: boolean;
   headerNames: boolean; headerAvatars: boolean;
-  messageText: boolean; media: boolean; composer: boolean; search: boolean;
+  messageText: boolean; media: boolean; composer: boolean; search: boolean; infoPanels: boolean;
 }
 interface DailySettings {
-  schemaVersion: 6;
+  schemaVersion: 7;
   revision: number;
   profile: DailyProfile;
   masks: DailyMasks; // Saved custom choices, including while another profile is active.
 }
 type HeaderIssue = "root" | "limit" | "tooltip" | "title" | "avatar" | "layout" | "controls";
 interface DailyDocumentStatus {
-  version: 6;
+  version: 7;
   revision: number;
   phase: "off" | "ready" | "partial" | "blocked" | "pending";
   rows: number;
@@ -157,6 +157,7 @@ interface DailyDocumentStatus {
   mediaPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   composerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   searchPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
+  infoPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
 }
 interface DailyStatus {
   settings: DailySettings;
@@ -187,6 +188,10 @@ interface DailyStatus {
   searchPartialTabs: number;
   searchBlockedTabs: number;
   searchAbsentTabs: number;
+  infoVerifiedTabs: number;
+  infoPartialTabs: number;
+  infoBlockedTabs: number;
+  infoAbsentTabs: number;
 }
 
 type RuntimeRequest =

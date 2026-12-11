@@ -86,7 +86,7 @@ const perdeDailySearch = (() => {
     if (!active) { panels.clear(); opening = false; return "off"; }
     // Early global-field failures must not uncover a recycled right panel.
     for (const panel of Array.from(panels)) {
-      if (!panel.isConnected) panels.delete(panel); else surface(panel);
+      if (!panel.isConnected || perdeDailyPanels.owns(panel)) panels.delete(panel); else surface(panel);
     }
     if (!side) return !panels.size && !opening && perdeDailyHeader.isWelcome() ? "absent" : "pending";
     const fields = inputs(side);
@@ -97,7 +97,7 @@ const perdeDailySearch = (() => {
     const phases = [classify(side, globalInput, covered)];
     // Retain a known search panel if virtual rendering removes its selectors.
     for (const panel of Array.from(document.querySelectorAll<HTMLElement>(DRAWER))) {
-      if (!side.contains(panel) && (opening || inputs(panel).length || panel.matches('[data-testid="search-messages"], [data-testid="conversation-search"]'))) panels.add(panel);
+      if (!side.contains(panel) && !perdeDailyPanels.owns(panel) && (opening || inputs(panel).length || panel.matches('[data-testid="search-messages"], [data-testid="conversation-search"]'))) panels.add(panel);
     }
     if (opening && !panels.size) return "pending";
     if (panels.size) opening = false;

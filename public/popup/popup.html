@@ -41,7 +41,7 @@
       <section class="card integration daily" aria-labelledby="dailyTitle">
         <p class="eyebrow">GÜNLÜK GİZLİLİK</p>
         <h2 id="dailyTitle">Liste ve açık konuşma</h2>
-        <p class="integration__description">Liste, başlık, mesaj metinleri, medya, yazma ve arama alanlarını ayrı ayarlayın. Kişi/grup bilgi panelleri kapsam dışındadır.</p>
+        <p class="integration__description">Liste, başlık, mesaj metinleri, medya, yazma, arama ve kişi/grup bilgi panellerini ayrı ayarlayın.</p>
         <label class="field-label" for="dailyProfile">Gizlilik profili</label>
         <select id="dailyProfile" aria-describedby="dailyScope" disabled>
           <option value="off">Kapalı</option>
@@ -71,7 +71,12 @@
           <label><input id="dailySearch" type="checkbox" disabled> Arama metni ve sonuçları</label>
         </fieldset>
         <p class="integration__description">Arama maskesi genel aramayı ve konuşma içi arama panelini kapsar. Sonuçlar içerikleri görünmeden seçilebilir. Açılan sohbetin içeriği diğer maske seçimlerinize bağlıdır.</p>
-        <p id="dailyScope" class="integration__description">Medya maskesi medya içeren mesajı açıklama ve dosya adıyla birlikte kapatır; açık görüntüleyiciyi de gizler. Ortak alan liste, başlık ve medyayı maskeler; normal metinleri, yazma ve arama alanlarını açık bırakır. Bir kutuyu değiştirmek Özel profili seçer. Ses engellenmez. Sunum kilidi tüm sayfayı kapatır.</p>
+        <fieldset class="daily-masks">
+          <legend>Bilgi panellerinde gizle</legend>
+          <label><input id="dailyInfoPanels" type="checkbox" disabled> Kişi/grup bilgileri ve ilgili pencereler</label>
+        </fieldset>
+        <p class="integration__description">İsim, fotoğraf, telefon, açıklama ve üye listeleri kapanır. Yalnızca tanınan kapatma ve geri düğmeleri kullanılabilir. Bilgi paneli açıkken çıkan diğer pencereler de gizlenebilir.</p>
+        <p id="dailyScope" class="integration__description">Medya maskesi medya içeren mesajı açıklama ve dosya adıyla birlikte kapatır; açık görüntüleyiciyi de gizler. Ortak alan liste, başlık ve medyayı maskeler; normal metinleri, yazma, arama ve bilgi panellerini açık bırakır. Bir kutuyu değiştirmek Özel profili seçer. Ses engellenmez. Sunum kilidi tüm sayfayı kapatır.</p>
         <p class="integration__description">Yazma alanı maskesi açıkken taslak görünmez; yazma ve gönderme devam eder. Alıntı, bağlantı önizlemesi ve bu alandaki diğer araç düğmeleri gizlenir. Gönderilen mesajlar için ayrıca Mesaj metinleri maskesini açın.</p>
         <p id="dailyStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
         <button id="checkDaily" class="button button--text" type="button" disabled>Günlük durumu denetle</button>

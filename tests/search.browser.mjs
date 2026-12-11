@@ -8,7 +8,7 @@ const fixture = JSON.parse(source.match(/^const fixture = (".*");$/m)[1])
   .replace('<div id="pane-side">', search + '<div id="pane-side">')
   .replace('<section class="conversation"', '</section><section class="conversation"')
   .replace("</style>", '#side{width:350px;flex-shrink:0}#searchHeader{display:flex;padding:12px;gap:6px}#queryField{flex:1;min-width:0}#query{box-sizing:border-box;width:100%;height:40px}#clear{width:40px}#drawer{position:fixed;right:0;top:0;width:330px;height:100vh;background:white;padding:16px;z-index:2}#drawer header{display:flex;padding:8px;gap:8px}#drawer input,[contenteditable]{height:38px;min-width:160px}#drawerResults{height:350px;overflow:auto}.result{height:64px;padding:8px;margin:8px;border:1px solid #ccc}#drawer button{min-width:36px;min-height:36px}</style>');
-const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: true };
+const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: true, infoPanels: false };
 let b = await browserHarness(fixture, preload), passed = 0;
 async function check(name, expression) {
   assert.equal(await b.evaluate(expression), true, name); passed++; console.log("PASS " + name);

@@ -7,17 +7,17 @@ test("v2 migration preserves each profile and header choices without opting into
   const masks = { names: false, avatars: true, previews: false, headerNames: true, headerAvatars: false };
   for (const profile of ["off", "shared", "custom"]) {
     const upgraded = migrateDaily({ schemaVersion: 2, revision: 42, profile, masks, text: "private" });
-    assert.equal(upgraded.schemaVersion, 6);
+    assert.equal(upgraded.schemaVersion, 7);
     assert.equal(upgraded.profile, profile);
     assert.ok(upgraded.revision > 42);
-    assert.deepEqual(upgraded.masks, { ...masks, messageText: false, media: false, composer: false, search: false });
+    assert.deepEqual(upgraded.masks, { ...masks, messageText: false, media: false, composer: false, search: false, infoPanels: false });
     assert.equal(JSON.stringify(upgraded).includes("private"), false);
   }
   assert.throws(() => migrateDaily({ schemaVersion: 3, revision: 42, profile: "custom", masks }));
 });
 
 test("message-only preference is independent and survives shared and off presets", () => {
-  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true, media: false, composer: false, search: false };
+  const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true, media: false, composer: false, search: false, infoPanels: false };
   const custom = nextDaily(DEFAULT_DAILY, "custom", masks);
   const shared = nextDaily(custom, "shared");
   assert.equal(dailyMasks(shared).messageText, false);
@@ -29,9 +29,9 @@ test("message-only preference is independent and survives shared and off presets
 
 test("message verification distinguishes absent, partial, blocked, stale and legacy documents", async () => {
   const settings = nextDaily(DEFAULT_DAILY, "custom", {
-    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true, media: false, composer: false, search: false,
+    names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true, media: false, composer: false, search: false, infoPanels: false,
   });
-  const base = { version: 6, searchPhase: "off", composerPhase: "off", mediaPhase: "off", revision: settings.revision, listPhase: "off", headerPhase: "off", rows: 0, blockedRows: 0 };
+  const base = { version: 7, infoPhase: "off", searchPhase: "off", composerPhase: "off", mediaPhase: "off", revision: settings.revision, listPhase: "off", headerPhase: "off", rows: 0, blockedRows: 0 };
   const statuses = [
     { ...base, phase: "ready", messagePhase: "ready" },
     { ...base, phase: "ready", messagePhase: "absent" },
