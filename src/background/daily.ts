@@ -20,24 +20,30 @@ export function readDaily(): Promise<DailySettings> {
   return serial(readStored);
 }
 function validStatus(status: DailyDocumentStatus, settings: DailySettings): boolean {
-  if (!status || status.version !== 3 || status.revision !== settings.revision ||
-    !["off", "ready", "partial", "blocked", "pending"].includes(status.listPhase) ||
+  if (!status || status.version !== 6 || status.revision !== settings.revision ||
+    !["off", "covered", "ready", "partial", "blocked", "pending"].includes(status.listPhase) ||
     !["off", "ready", "partial", "absent", "blocked", "pending"].includes(status.headerPhase) ||
     !["off", "ready", "partial", "absent", "blocked", "pending"].includes(status.messagePhase) ||
+    !["off", "ready", "partial", "absent", "blocked", "pending"].includes(status.mediaPhase) ||
+    !["off", "ready", "partial", "absent", "blocked", "pending"].includes(status.composerPhase) ||
+    !["off", "ready", "partial", "absent", "blocked", "pending"].includes(status.searchPhase) ||
     !Number.isSafeInteger(status.rows) || status.rows < 0 ||
     !Number.isSafeInteger(status.blockedRows) || status.blockedRows < 0 || status.blockedRows > status.rows) return false;
   const masks = dailyMasks(settings);
   const listActive = masks.names || masks.avatars || masks.previews;
   const headerActive = masks.headerNames || masks.headerAvatars;
   if ((status.listPhase === "off") !== !listActive || (status.headerPhase === "off") !== !headerActive) return false;
-  if ((status.messagePhase === "off") !== !masks.messageText) return false;
+  if ((status.messagePhase === "off") !== !masks.messageText || (status.mediaPhase === "off") !== !masks.media) return false;
+  if ((status.composerPhase === "off") !== !masks.composer) return false;
+  if ((status.searchPhase === "off") !== !masks.search) return false;
+  if (status.listPhase === "covered" && (!masks.search || !["ready", "partial", "blocked"].includes(status.searchPhase) || status.rows || status.blockedRows)) return false;
   if (status.listPhase === "ready" && (!status.rows || status.blockedRows)) return false;
   if (status.listPhase === "partial" && !status.blockedRows) return false;
   if (status.headerPhase === "partial" && status.headerIssue !== "controls") return false;
   const expected = status.listPhase === "pending" ? "pending"
-    : status.listPhase === "blocked" || status.headerPhase === "pending" || status.messagePhase === "pending" ? "blocked"
-    : [status.listPhase, status.headerPhase, status.messagePhase].some((p) => p === "partial" || p === "blocked") ? "partial"
-    : listActive || headerActive || masks.messageText ? "ready" : "off";
+    : status.listPhase === "blocked" || status.headerPhase === "pending" || status.messagePhase === "pending" || status.mediaPhase === "pending" || status.composerPhase === "pending" || status.searchPhase === "pending" ? "blocked"
+    : [status.listPhase, status.headerPhase, status.messagePhase, status.mediaPhase, status.composerPhase, status.searchPhase].some((p) => p === "partial" || p === "blocked") ? "partial"
+    : listActive || headerActive || masks.messageText || masks.media || masks.composer || masks.search ? "ready" : "off";
   return status.phase === expected;
 }
 async function collect(settings: DailySettings, apply: boolean): Promise<DailyStatus> {
@@ -58,7 +64,7 @@ async function collect(settings: DailySettings, apply: boolean): Promise<DailySt
     partialTabs: states.filter((s) => s?.phase === "partial").length,
     blockedTabs: states.filter((s) => s?.phase === "blocked").length,
     unavailableTabs: states.filter((s) => !s || s.phase === "pending").length,
-    listVerifiedTabs: states.filter((s) => s?.listPhase === "ready").length,
+    listVerifiedTabs: states.filter((s) => s?.listPhase === "ready" || s?.listPhase === "covered").length,
     headerVerifiedTabs: states.filter((s) => s?.headerPhase === "ready").length,
     headerPartialTabs: states.filter((s) => s?.headerPhase === "partial").length,
     headerAbsentTabs: states.filter((s) => s?.headerPhase === "absent").length,
@@ -67,6 +73,18 @@ async function collect(settings: DailySettings, apply: boolean): Promise<DailySt
     messagePartialTabs: states.filter((s) => s?.messagePhase === "partial").length,
     messageAbsentTabs: states.filter((s) => s?.messagePhase === "absent").length,
     messageBlockedTabs: states.filter((s) => s?.messagePhase === "blocked" || s?.messagePhase === "pending").length,
+    mediaVerifiedTabs: states.filter((s) => s?.mediaPhase === "ready").length,
+    mediaPartialTabs: states.filter((s) => s?.mediaPhase === "partial").length,
+    mediaAbsentTabs: states.filter((s) => s?.mediaPhase === "absent").length,
+    mediaBlockedTabs: states.filter((s) => s?.mediaPhase === "blocked" || s?.mediaPhase === "pending").length,
+    composerVerifiedTabs: states.filter((s) => s?.composerPhase === "ready").length,
+    composerPartialTabs: states.filter((s) => s?.composerPhase === "partial").length,
+    composerAbsentTabs: states.filter((s) => s?.composerPhase === "absent").length,
+    composerBlockedTabs: states.filter((s) => s?.composerPhase === "blocked" || s?.composerPhase === "pending").length,
+    searchVerifiedTabs: states.filter((s) => s?.searchPhase === "ready").length,
+    searchPartialTabs: states.filter((s) => s?.searchPhase === "partial").length,
+    searchAbsentTabs: states.filter((s) => s?.searchPhase === "absent").length,
+    searchBlockedTabs: states.filter((s) => s?.searchPhase === "blocked" || s?.searchPhase === "pending").length,
     // Only predefined reason codes cross into the popup, never DOM strings.
     headerIssues: issues.map((code) => ({ code, tabs: states.filter((s) =>
       (s?.headerPhase === "blocked" || s?.headerPhase === "pending" || s?.headerPhase === "partial") && s.headerIssue === code).length }))

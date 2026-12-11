@@ -1,0 +1,58 @@
+/* New fields/panels and every unknown result are covered before classification.
+ * A verified native input stays focusable at opacity zero, including emoji. */
+:root[data-perde-search-active="true"] :is(#side [contenteditable], #side input, [data-testid="chat-list-search-container"], [data-testid="drawer-right"]:has(:is(input, [contenteditable])), [data-testid="search-messages"], [data-testid="conversation-search"], [data-perde-search-surface]),
+:root[data-perde-search-active="true"] :is(#side [contenteditable], [data-testid="chat-list-search-container"], [data-testid="drawer-right"]:has(:is(input, [contenteditable])), [data-testid="search-messages"], [data-testid="conversation-search"], [data-perde-search-surface]) * {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+/* Surface opacity is kept so explicitly restored descendants can paint.
+ * The full presentation curtain still hides the entire body. */
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface])[data-perde-search-surface],
+:root[data-perde-search-active="true"] :is([data-testid="drawer-right"], [data-testid="search-messages"], [data-testid="conversation-search"])[data-perde-search-surface] {
+  opacity: 1 !important;
+}
+:root[data-perde-search-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) :is(#side, [data-perde-search-surface]) [data-perde-search-path] {
+  opacity: 1 !important;
+}
+:root[data-perde-search-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) :is(#side, [data-perde-search-surface]) [data-perde-search-part]:not([data-perde-search-part="input"]):not([data-perde-search-part="field"]):not([data-perde-search-part="scroll"]) {
+  visibility: visible !important; opacity: 1 !important; pointer-events: auto !important;
+  font-size: 0 !important; color: transparent !important; -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important; text-decoration: none !important;
+  background: #23463c !important;
+}
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="input"],
+:root[data-perde-search-active="true"] [data-perde-search-part="input"] * {
+  opacity: 0 !important; visibility: visible !important;
+}
+:root[data-perde-search-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) :is(#side, [data-perde-search-surface]) [data-perde-search-part="input"] {
+  pointer-events: auto !important;
+}
+:root[data-perde-search-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) :is(#side, [data-perde-search-surface]) [data-perde-search-part="field"]::after { visibility: visible !important; }
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) :is([data-perde-search-part="field"], [data-perde-search-part="row"], [data-perde-search-part="control"], [data-perde-search-part="back"]) {
+  border-radius: 5px !important;
+}
+:root[data-perde-search-active="true"] [data-perde-search-static] { position: relative !important; }
+:root[data-perde-search-active="true"] [data-perde-search-surface] { isolation: isolate !important; }
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part]::before {
+  content: none !important;
+}
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) :is([data-perde-search-part="field"], [data-perde-search-part="row"], [data-perde-search-part="control"], [data-perde-search-part="back"])::after {
+  content: "Sonuç gizli" !important; position: absolute !important; inset: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  font: 13px system-ui, sans-serif !important; color: #e6f7ee !important; -webkit-text-fill-color: #e6f7ee !important;
+  background: #23463c !important; pointer-events: none !important; border-radius: 5px !important;
+}
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="field"]::after { content: "Arama metni gizli" !important; }
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="control"]::after { content: "×" !important; }
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="back"]::after { content: "←" !important; }
+:root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="row"] { min-height: 36px !important; }
+:root[data-perde-search-active="true"] [data-perde-search-surface]:not([data-perde-search-part="field"])::before,
+:root[data-perde-search-active="true"] [data-perde-search-surface]:not([data-perde-search-part="field"])::after,
+:root[data-perde-search-active="true"] [data-perde-search-path]:not([data-perde-search-part])::before,
+:root[data-perde-search-active="true"] [data-perde-search-path]:not([data-perde-search-part])::after,
+:root[data-perde-search-active="true"] [data-perde-search-part="scroll"]::after {
+  visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
+}
+:root[data-perde-search-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) [data-perde-search-surface]:not([data-perde-search-part="field"])::before {
+  content: "" !important; position: absolute !important; inset: 0 !important; z-index: -1 !important;
+  background: #183c32 !important; visibility: visible !important; opacity: 1 !important; pointer-events: none !important;
+}

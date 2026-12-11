@@ -135,25 +135,28 @@ type DailyProfile = "off" | "shared" | "custom";
 interface DailyMasks {
   names: boolean; avatars: boolean; previews: boolean;
   headerNames: boolean; headerAvatars: boolean;
-  messageText: boolean;
+  messageText: boolean; media: boolean; composer: boolean; search: boolean;
 }
 interface DailySettings {
-  schemaVersion: 3;
+  schemaVersion: 6;
   revision: number;
   profile: DailyProfile;
   masks: DailyMasks; // Saved custom choices, including while another profile is active.
 }
 type HeaderIssue = "root" | "limit" | "tooltip" | "title" | "avatar" | "layout" | "controls";
 interface DailyDocumentStatus {
-  version: 3;
+  version: 6;
   revision: number;
   phase: "off" | "ready" | "partial" | "blocked" | "pending";
   rows: number;
   blockedRows: number;
-  listPhase: "off" | "ready" | "partial" | "blocked" | "pending";
+  listPhase: "off" | "covered" | "ready" | "partial" | "blocked" | "pending";
   headerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   headerIssue?: HeaderIssue;
   messagePhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
+  mediaPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
+  composerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
+  searchPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
 }
 interface DailyStatus {
   settings: DailySettings;
@@ -172,6 +175,18 @@ interface DailyStatus {
   messagePartialTabs: number;
   messageBlockedTabs: number;
   messageAbsentTabs: number;
+  mediaVerifiedTabs: number;
+  mediaPartialTabs: number;
+  mediaBlockedTabs: number;
+  mediaAbsentTabs: number;
+  composerVerifiedTabs: number;
+  composerPartialTabs: number;
+  composerBlockedTabs: number;
+  composerAbsentTabs: number;
+  searchVerifiedTabs: number;
+  searchPartialTabs: number;
+  searchBlockedTabs: number;
+  searchAbsentTabs: number;
 }
 
 type RuntimeRequest =

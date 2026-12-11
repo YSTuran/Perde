@@ -133,7 +133,7 @@ function render(result?: VerificationResult): void {
     const active = currentDaily && dailyActive(currentDaily.settings);
     const uncertain = !currentDaily || currentDaily.unavailableTabs > 0 || currentDaily.blockedTabs > 0 || currentDaily.partialTabs > 0;
     const onlyPartial = currentDaily && currentDaily.partialTabs > 0 && currentDaily.unavailableTabs === 0 &&
-      currentDaily.blockedTabs === 0 && currentDaily.headerBlockedTabs === 0 && currentDaily.messageBlockedTabs === 0;
+      currentDaily.blockedTabs === 0 && currentDaily.headerBlockedTabs === 0 && currentDaily.messageBlockedTabs === 0 && currentDaily.mediaBlockedTabs === 0 && currentDaily.composerBlockedTabs === 0 && currentDaily.searchBlockedTabs === 0;
     statusBadge.className = uncertain ? "status status--warning" : active ? "status" : "status status--off";
     statusBadge.textContent = onlyPartial ? "Günlük koruma kısmi"
       : uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";

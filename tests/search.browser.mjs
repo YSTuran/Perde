@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { browserHarness } from "./helpers/browser.mjs";
+const source = await readFile(new URL("./daily.browser.mjs", import.meta.url), "utf8");
+const preload = JSON.parse(source.match(/^const preload = (".*");$/m)[1]);
+const search = '<section id="side"><header id="searchHeader"><div id="queryField"><input id="query" type="search" role="textbox" placeholder="Ara"></div><button id="clear" aria-label="Aramayı temizle"><span data-icon="x-alt">Temizle</span></button></header>';
+const fixture = JSON.parse(source.match(/^const fixture = (".*");$/m)[1])
+  .replace('<div id="pane-side">', search + '<div id="pane-side">')
+  .replace('<section class="conversation"', '</section><section class="conversation"')
+  .replace("</style>", '#side{width:350px;flex-shrink:0}#searchHeader{display:flex;padding:12px;gap:6px}#queryField{flex:1;min-width:0}#query{box-sizing:border-box;width:100%;height:40px}#clear{width:40px}#drawer{position:fixed;right:0;top:0;width:330px;height:100vh;background:white;padding:16px;z-index:2}#drawer header{display:flex;padding:8px;gap:8px}#drawer input,[contenteditable]{height:38px;min-width:160px}#drawerResults{height:350px;overflow:auto}.result{height:64px;padding:8px;margin:8px;border:1px solid #ccc}#drawer button{min-width:36px;min-height:36px}</style>');
+const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: true };
+let b = await browserHarness(fixture, preload), passed = 0;
+async function check(name, expression) {
+  assert.equal(await b.evaluate(expression), true, name); passed++; console.log("PASS " + name);
+}
+const apply = (choices = masks) => b.evaluate("testApp.apply('custom'," + JSON.stringify(choices) + ")");
+const settle = () => b.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+async function click(selector) {
+  const point = await b.evaluate("(()=>{const r=document.querySelector(" + JSON.stringify(selector) + ").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+  for (const type of ["mousePressed", "mouseReleased"]) await b.call("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
+}
+async function init() {
+  await b.evaluate(`window.q=s=>document.querySelector(s);
+    window.hidden=s=>{let n=q(s);if(getComputedStyle(n).visibility==='hidden')return true;while(n){if(getComputedStyle(n).opacity==='0')return true;n=n.parentElement}return false};
+    window.doc=()=>testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument;
+    window.opened=0;window.cleanList=q('#pane-side').innerHTML;
+    q('#known').onclick=()=>opened++;
+    q('#clear').onclick=()=>{q('#query').value='';q('#query').dispatchEvent(new Event('input',{bubbles:true}));};
+    window.drawer=()=>{const d=document.createElement('aside');d.id='drawer';d.dataset.testid='drawer-right';
+      d.innerHTML='<header><div><input id="chatQuery" type="text" placeholder="Mesajlarda ara"></div><button id="close" aria-label="Kapat"><span data-icon="x">Kapat</span></button></header><h2 id="privateHeading">Sentetik kişi adı</h2><div id="drawerResults" data-testid="search-results"><div class="result" role="listitem" id="result"><div data-testid="cell-frame-container" id="resultAction"><span title="Sentetik kişi" id="resultName">Sentetik kişi</span><p id="snippet">Sentetik eşleşen mesaj 🟢</p><img id="thumb" width="30" height="30"></div></div></div>';
+      d.querySelector('#close').onclick=()=>d.remove();d.querySelector('#resultAction').onclick=()=>opened++;document.body.append(d);return d;};`);
+}
+try {
+  await b.call("Emulation.setDeviceMetricsOverride", { width: 1200, height: 850, deviceScaleFactor: 1, mobile: false });
+  await b.go("/fixture"); await b.waitFor("document.documentElement.dataset.perdeDailyReady==='true'"); await init();
+  await apply();
+  await check("idle global field is masked while normal chat list and conversation stay visible", "doc().searchPhase==='ready' && hidden('#query') && !hidden('#known') && !hidden('#baseMessages .selectable-text')");
+  await click("#query");
+  await check("focusing search protects recent results without breaking native input", "document.activeElement===q('#query') && q('#side').hasAttribute('data-perde-search-surface') && hidden('#known [data-testid=cell-frame-title]')");
+  await b.call("Input.insertText", { text: "Sentetik arama 🟢" });
+  await check("real search typing hides the query, names, avatars and previews", "q('#query').value==='Sentetik arama 🟢' && hidden('#query') && hidden('#fallback img') && hidden('#known [data-testid=cell-frame-secondary]') && doc().searchPhase==='ready'");
+  await check("search input keeps its normal font size and focus after verification", "parseFloat(getComputedStyle(q('#query')).fontSize)>0 && document.activeElement===q('#query')");
+  await click("#known");
+  await check("native result selection still works without revealing its contents", "opened===1 && hidden('#known [data-testid=cell-frame-title]') && !hidden('#baseMessages .selectable-text')");
+  await b.evaluate("q('#query').focus();q('#query').select()");
+  await b.call("Input.insertText", { text: "Başka deneme" });
+  await check("select and replace work without exposing query or selection", "q('#query').value==='Başka deneme' && hidden('#query')");
+  await click("#clear");
+  await check("clear action preserves the native handler and restores idle list", "q('#query').value==='' && !q('#side').hasAttribute('data-perde-search-surface') && !hidden('#known')");
+  await b.evaluate("q('#query').value='yeniden';q('#query').dispatchEvent(new Event('input',{bubbles:true}))");
+  await check("input event covers a newly populated query", "hidden('#known [data-testid=cell-frame-title]')");
+  await check("new unknown results start hidden synchronously", "q('#pane-side').insertAdjacentHTML('beforeend','<div id=\"unknown\">Sentetik bilinmeyen sonuç 🟢</div>');hidden('#unknown')");
+  await b.evaluate("q('#pane-side').innerHTML='<div role=\"status\">Sentetik sorgu için sonuç yok</div>';q('#query').focus()");
+  await apply({ ...masks, names: true, avatars: true, previews: true });
+  await check("empty search results do not let the list mask lock the whole page", "doc().listPhase==='covered' && doc().searchPhase==='ready' && !document.body.inert && hidden('#pane-side [role=status]')");
+  await b.evaluate("q('#pane-side').innerHTML=cleanList;q('#query').value='';q('#query').blur();q('#query').dispatchEvent(new Event('input',{bubbles:true}))");
+  await check("leaving search resumes independent list masks", "doc().listPhase==='ready' && !q('#side').hasAttribute('data-perde-search-surface') && getComputedStyle(q('#fallback img')).opacity==='0'");
+  await apply();
+  await check("new in-chat search panel is concealed before observer classification", "drawer();hidden('#privateHeading') && hidden('#snippet')");
+  await settle();
+  await check("in-chat query and complete results are masked; close and native row stay usable", "doc().searchPhase==='ready' && hidden('#chatQuery') && hidden('#resultName') && hidden('#snippet') && hidden('#thumb') && !hidden('#close') && !hidden('#resultAction')");
+  await check("drawer keeps its native fixed positioning with an opaque background", "getComputedStyle(q('#drawer')).position==='fixed' && getComputedStyle(q('#drawer'),'::before').visibility==='visible' && getComputedStyle(q('#drawer'),'::before').backgroundColor==='rgb(24, 60, 50)'");
+  await b.evaluate("q('#resultAction').style.position='absolute'");
+  await settle();
+  await check("virtualized absolute rows retain their original positioning", "getComputedStyle(q('#resultAction')).position==='absolute' && hidden('#snippet')");
+  await b.evaluate("q('#resultAction').style.position='';q('#resultAction').insertAdjacentHTML('beforeend','<button id=\"resultMenu\">Özel bağlam menüsü</button>')");
+  await check("nested row tools stay hidden without invalidating the primary result", "doc().searchPhase==='ready' && hidden('#resultMenu')");
+  await click("#chatQuery"); await b.call("Input.insertText", { text: "Konuşma araması 🟢" });
+  await check("native in-chat search remains editable", "q('#chatQuery').value==='Konuşma araması 🟢' && hidden('#chatQuery') && document.activeElement===q('#chatQuery')");
+  await click("#resultAction");
+  await check("nested native cell selection still invokes its original handler", "opened===2 && hidden('#snippet')");
+  console.log("SCREENSHOT " + await b.screenshot("search-mask"));
+  await b.evaluate("q('#drawerResults').insertAdjacentHTML('beforeend','<div id=\"lateResult\" role=\"listitem\" class=\"result\"><span>Sentetik yeni sonuç</span></div>')");
+  await settle();
+  await check("late and recycled results keep their mask", "hidden('#lateResult span') && q('#lateResult').dataset.perdeSearchPart==='row'");
+  await b.evaluate("q('#resultAction').tabIndex=0;q('#resultAction').focus()");
+  await check("verified native result remains keyboard focusable", "document.activeElement===q('#resultAction') && hidden('#snippet')");
+  await b.evaluate("for(let i=0;i<10;i++)q('#drawerResults').insertAdjacentHTML('beforeend','<div class=\"result extra\" role=\"listitem\"><span>Sentetik sonuç</span></div>')");
+  await settle();
+  const wheel = await b.evaluate("(()=>{const r=q('#resultAction').getBoundingClientRect();return {x:r.left+30,y:r.top+10}})()");
+  await b.call("Input.dispatchMouseEvent", { type: "mouseWheel", ...wheel, deltaX: 0, deltaY: 150 });
+  await settle();
+  await check("masked search results still scroll with the native wheel", "q('#drawerResults').scrollTop>0 && hidden('#snippet')");
+  await b.evaluate("document.querySelectorAll('.extra').forEach(n=>n.remove());q('#drawerResults').scrollTop=0");
+  await b.evaluate("q('#resultAction').title='Sentetik özel sorgu'");
+  await check("native result tooltip cannot leak through a clickable row", "doc().searchPhase==='partial' && hidden('#resultAction')");
+  await b.evaluate("q('#resultAction').removeAttribute('title');q('#chatQuery').parentElement.title='Sentetik sorgu'");
+  await check("unsafe input wrapper stays hidden and loses interaction", "doc().searchPhase==='partial' && hidden('#chatQuery') && getComputedStyle(q('#chatQuery')).pointerEvents==='none'");
+  await b.evaluate("q('#chatQuery').parentElement.removeAttribute('title');q('#drawer').removeAttribute('data-testid')");
+  await settle();
+  await check("search panel losing its identifying selector retains protection", "q('#drawer').hasAttribute('data-perde-search-surface') && hidden('#snippet')");
+  await b.evaluate("window.savedQuery=q('#query');savedQuery.remove()");
+  await check("global input failure cannot uncover a recycled right panel", "doc().searchPhase==='blocked' && hidden('#snippet') && q('#drawer').hasAttribute('data-perde-search-surface')");
+  await b.evaluate("q('#queryField').append(savedQuery)");
+  await b.evaluate("q('#chatQuery').remove()");
+  await check("lost search input cannot claim full verification", "doc().searchPhase==='blocked' && hidden('#snippet')");
+  await b.evaluate("q('#drawer').remove();drawer()");
+  await settle();
+  await b.evaluate("testApp.send({kind:'APPLY_STATE',state:{...testApp.state,mode:'locked',revision:2}})");
+  await check("full presentation curtain hides search controls and blocks editing", "document.body.inert && hidden('#close') && getComputedStyle(q('#chatQuery')).pointerEvents==='none'");
+  await b.evaluate("testApp.send({kind:'APPLY_STATE',state:{...testApp.state,mode:'unlocked',revision:3}})");
+  await check("unlock resumes search masking", "!document.body.inert && hidden('#chatQuery') && !hidden('#close')");
+  await click("#close");
+  await check("native close dismisses the in-chat search panel", "!q('#drawer') && testApp.daily.masks.search");
+  await b.evaluate("q('#headerControls button').click()");
+  await check("search intent keeps a late panel covered until it is recognized", "doc().searchPhase==='pending' && document.body.inert");
+  await b.evaluate("const d=document.createElement('aside');d.id='loadingDrawer';d.dataset.testid='drawer-right';d.textContent='Sentetik yüklenen özel sonuç';document.body.append(d)");
+  await settle();
+  await check("loading search drawer stays covered without an editor", "doc().searchPhase==='blocked' && hidden('#loadingDrawer')");
+  await b.evaluate("q('#loadingDrawer').remove();drawer()");
+  await settle();
+  await check("late editor allows search to recover automatically", "doc().searchPhase==='ready' && !document.body.inert && hidden('#snippet')");
+  await b.evaluate("q('#drawer').remove();const host=document.createElement('privacy-result');host.id='shadowResult';host.setAttribute('role','listitem');host.attachShadow({mode:'open'}).innerHTML='<span style=\"visibility:visible\">Sentetik özel sonuç</span>';q('#pane-side').append(host);q('#query').value='aktif';q('#query').dispatchEvent(new Event('input',{bubbles:true}))");
+  await check("unknown shadow result cannot be made visible as a native row", "doc().searchPhase==='partial' && hidden('#shadowResult') && !q('#shadowResult').hasAttribute('data-perde-search-part')");
+  await b.evaluate("q('#shadowResult').remove();q('#query').value='';q('#query').dispatchEvent(new Event('input',{bubbles:true}))");
+  await apply({ ...masks, headerNames: true, headerAvatars: true, messageText: true, media: true });
+  await b.evaluate("window.headerScans=0;window.messageScans=0;const oldHeader=perdeDailyHeader.evaluate;perdeDailyHeader.evaluate=(m)=>{headerScans++;return oldHeader(m)};const oldMessages=perdeDailyMessages.evaluate;perdeDailyMessages.evaluate=(m)=>{messageScans++;return oldMessages(m)};for(let i=0;i<100;i++){q('#query').value='Sentetik '+i;q('#query').dispatchEvent(new Event('input',{bubbles:true}))}");
+  await settle();
+  await check("typing in search does not rescan the conversation or header", "headerScans===0 && messageScans===0 && hidden('#query')");
+  await apply();
+  await b.evaluate("q('#query').outerHTML='<div id=\"query\" contenteditable=\"true\" role=\"textbox\">Sentetik zengin sorgu <img id=\"queryEmoji\" width=\"20\" height=\"20\"></div>'");
+  await settle();
+  await check("contenteditable search variant masks rich content too", "doc().searchPhase==='ready' && hidden('#query') && hidden('#queryEmoji')");
+  await click("#query"); await b.call("Input.insertText", { text: " ek" });
+  await check("contenteditable search still accepts native keyboard input", "q('#query').textContent.includes(' ek') && hidden('#query')");
+  await b.evaluate("q('#query').remove();q('#side').insertAdjacentHTML('afterbegin','<div><input type=\"search\" id=\"query\" value=\"geri gelen\"></div>')");
+  await settle();
+  await check("replaced search editor and restored query remain masked", "doc().searchPhase==='ready' && hidden('#query') && hidden('#known [data-testid=cell-frame-title]')");
+  await b.evaluate("testApp.apply('shared')");
+  await check("shared preset leaves search off", "doc().searchPhase==='off' && !hidden('#query')");
+  await b.evaluate("testApp.apply('custom')");
+  await check("custom search preference survives preset switching", "doc().searchPhase==='ready' && hidden('#query')");
+  await b.evaluate("testApp.apply('off')");
+  await check("off removes owned marks and restores original query without changing it", "q('#query').value==='geri gelen' && !hidden('#query') && !q('[data-perde-search-surface]') && !q('[data-perde-search-part]')");
+  await b.go("/popup/popup.html"); await b.waitFor("!document.querySelector('#dailySearch').disabled");
+  await b.evaluate("document.querySelector('#dailySearch').click()");
+  await b.waitFor("testApp.daily.masks.search===true && !document.querySelector('#dailySearch').disabled");
+  await check("popup saves an independent preference and shows search verification", "testApp.daily.profile==='custom' && document.querySelector('#dailyStatus').textContent.includes('Arama: 1/1')");
+  assert.deepEqual(b.errors, []);
+} finally { await b.close(); }
+b = await browserHarness(fixture.replace('placeholder="Ara"', 'placeholder="Ara" value="Kayıtlı sorgu"'), preload.replace('profile:"off"', 'profile:"custom"').replace("search:false", "search:true"));
+try {
+  await b.go("/fixture"); await b.waitFor("document.documentElement.dataset.perdeDailyReady==='true'"); await init();
+  await check("saved preference masks a restored search on reload", "doc().searchPhase==='ready' && hidden('#query') && hidden('#known [data-testid=cell-frame-title]') && !document.body.inert");
+  assert.deepEqual(b.errors, []);
+} finally { await b.close(); }
+console.log("PASS " + passed + " search browser checks");

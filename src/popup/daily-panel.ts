@@ -10,7 +10,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   const inputs = { names: get<HTMLInputElement>("dailyNames"),
     avatars: get<HTMLInputElement>("dailyAvatars"), previews: get<HTMLInputElement>("dailyPreviews"),
     headerNames: get<HTMLInputElement>("dailyHeaderNames"), headerAvatars: get<HTMLInputElement>("dailyHeaderAvatars"),
-    messageText: get<HTMLInputElement>("dailyMessageText") };
+    messageText: get<HTMLInputElement>("dailyMessageText"), media: get<HTMLInputElement>("dailyMedia"), composer: get<HTMLInputElement>("dailyComposer"), search: get<HTMLInputElement>("dailySearch") };
   const status = get<HTMLParagraphElement>("dailyStatus");
   const check = get<HTMLButtonElement>("checkDaily");
   const reset = get<HTMLButtonElement>("disableDaily");
@@ -68,6 +68,24 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       if (current.messageBlockedTabs) notes.push(current.messageBlockedTabs + " sekmede mesaj alanı doğrulanamadı ve gizli tutuldu.");
       if (current.messageAbsentTabs) areas.push(current.messageAbsentTabs + " sekmede açık konuşma yok.");
     }
+    if (mask.media) {
+      areas.push("Medya: " + current.mediaVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (current.mediaPartialTabs) notes.push(current.mediaPartialTabs + " sekmede tanınmayan mesaj veya görüntüleyici öğeleri gizli tutuldu.");
+      if (current.mediaBlockedTabs) notes.push(current.mediaBlockedTabs + " sekmede medya alanı doğrulanamadı ve gizli tutuldu.");
+      if (current.mediaAbsentTabs) areas.push(current.mediaAbsentTabs + " sekmede açık konuşma yok.");
+    }
+    if (mask.composer) {
+      areas.push("Yazma alanı: " + current.composerVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (current.composerPartialTabs) notes.push(current.composerPartialTabs + " sekmede taslak gizlendi; gönderme düğmesi doğrulanamadı.");
+      if (current.composerBlockedTabs) notes.push(current.composerBlockedTabs + " sekmede yazma alanı tanınamadı ve gizli tutuldu.");
+      if (current.composerAbsentTabs) areas.push(current.composerAbsentTabs + " sekmede açık konuşma yok.");
+    }
+    if (mask.search) {
+      areas.push("Arama: " + current.searchVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (current.searchPartialTabs) notes.push(current.searchPartialTabs + " sekmede tanınmayan arama öğeleri gizli tutuldu; bazı kontroller kullanılamayabilir.");
+      if (current.searchBlockedTabs) notes.push(current.searchBlockedTabs + " sekmede arama alanı tanınamadı ve gizli tutuldu.");
+      if (current.searchAbsentTabs) areas.push(current.searchAbsentTabs + " sekmede arama alanı açık değil.");
+    }
     if (blockedTabs) notes.push(blockedTabs + " sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı.");
     if (unavailableTabs) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
     if (notes.length) {
@@ -81,8 +99,8 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       status.textContent = "Profil kaydedildi. Açık WhatsApp Web sekmesi bulunamadı; görünüm henüz doğrulanmadı.";
     } else {
       status.className += " integration__status--success";
-      status.textContent = areas.join(" ") + (mask.messageText
-        ? " Medya, yazma alanı ve arama sonuçları bu maskenin dışında." : " Mesaj metni maskesi kapalı.");
+      status.textContent = areas.join(" ") + (!mask.messageText ? " Mesaj metni maskesi kapalı." : "") +
+        (!mask.media ? " Medya maskesi kapalı." : "") + (!mask.composer ? " Yazma alanı maskesi kapalı." : "") + (!mask.search ? " Arama maskesi kapalı." : "");
     }
   }
 
@@ -109,7 +127,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     void request({ kind: "SET_DAILY_SETTINGS", profile: "custom", masks: {
       names: inputs.names.checked, avatars: inputs.avatars.checked, previews: inputs.previews.checked,
       headerNames: inputs.headerNames.checked, headerAvatars: inputs.headerAvatars.checked,
-      messageText: inputs.messageText.checked,
+      messageText: inputs.messageText.checked, media: inputs.media.checked, composer: inputs.composer.checked, search: inputs.search.checked,
     } });
   });
   reset.addEventListener("click", () => { void request({ kind: "SET_DAILY_SETTINGS", profile: "off" }); });

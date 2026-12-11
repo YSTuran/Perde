@@ -41,11 +41,11 @@
       <section class="card integration daily" aria-labelledby="dailyTitle">
         <p class="eyebrow">GÜNLÜK GİZLİLİK</p>
         <h2 id="dailyTitle">Liste ve açık konuşma</h2>
-        <p class="integration__description">Liste, başlık ve mesaj metinlerini ayrı ayarlayın. Medya, yazma alanı, arama sonuçları ve açılan kişi/grup bilgileri bu kapsamın dışındadır.</p>
+        <p class="integration__description">Liste, başlık, mesaj metinleri, medya, yazma ve arama alanlarını ayrı ayarlayın. Kişi/grup bilgi panelleri kapsam dışındadır.</p>
         <label class="field-label" for="dailyProfile">Gizlilik profili</label>
         <select id="dailyProfile" aria-describedby="dailyScope" disabled>
           <option value="off">Kapalı</option>
-          <option value="shared">Ortak alan — liste ve başlık</option>
+          <option value="shared">Ortak alan — liste, başlık ve medya</option>
           <option value="custom">Özel — seçili alanlar</option>
           <option value="intensive" disabled>Yoğun gizlilik — henüz hazır değil</option>
         </select>
@@ -63,8 +63,16 @@
         <fieldset class="daily-masks">
           <legend>Açık konuşmada gizle</legend>
           <label><input id="dailyMessageText" type="checkbox" disabled> Mesaj metinleri</label>
+          <label><input id="dailyMedia" type="checkbox" disabled> Medya ve dosya kartları</label>
+          <label><input id="dailyComposer" type="checkbox" disabled> Yazma alanındaki taslak</label>
         </fieldset>
-        <p id="dailyScope" class="integration__description">Mesaj maskesi alıntıları, gönderen adlarını ve bağlantı yazılarını da gizler. Ortak alan liste ve başlığı maskeler; mesaj metinlerini açık bırakır. Bir kutuyu değiştirmek Özel profili seçer. Sunum kilidi tüm sayfayı kapatır.</p>
+        <fieldset class="daily-masks">
+          <legend>Aramada gizle</legend>
+          <label><input id="dailySearch" type="checkbox" disabled> Arama metni ve sonuçları</label>
+        </fieldset>
+        <p class="integration__description">Arama maskesi genel aramayı ve konuşma içi arama panelini kapsar. Sonuçlar içerikleri görünmeden seçilebilir. Açılan sohbetin içeriği diğer maske seçimlerinize bağlıdır.</p>
+        <p id="dailyScope" class="integration__description">Medya maskesi medya içeren mesajı açıklama ve dosya adıyla birlikte kapatır; açık görüntüleyiciyi de gizler. Ortak alan liste, başlık ve medyayı maskeler; normal metinleri, yazma ve arama alanlarını açık bırakır. Bir kutuyu değiştirmek Özel profili seçer. Ses engellenmez. Sunum kilidi tüm sayfayı kapatır.</p>
+        <p class="integration__description">Yazma alanı maskesi açıkken taslak görünmez; yazma ve gönderme devam eder. Alıntı, bağlantı önizlemesi ve bu alandaki diğer araç düğmeleri gizlenir. Gönderilen mesajlar için ayrıca Mesaj metinleri maskesini açın.</p>
         <p id="dailyStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
         <button id="checkDaily" class="button button--text" type="button" disabled>Günlük durumu denetle</button>
         <button id="disableDaily" class="button button--text" type="button" disabled>Günlük profili kapat</button>

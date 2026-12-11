@@ -4,27 +4,31 @@
   const ROW = '[role="row"], [role="listitem"], [data-testid^="list-item-"]';
   let settings: DailySettings | null = null;
   let revision = -1, generation = 0, scheduled = false, watching = false;
-  let scheduledMessagesOnly = false;
+  // Batch only the affected areas: list/header (1), messages/media (2), composer (4), search (8).
+  let scheduledAreas = 0;
   let pane: HTMLElement | null = null;
   let marks = new Set<HTMLElement>(), rows = new Set<HTMLElement>();
   let headerPhase: DailyDocumentStatus["headerPhase"] = "pending";
   let messagePhase: DailyDocumentStatus["messagePhase"] = "pending";
-  let status: DailyDocumentStatus = { version: 3, revision: -1, phase: "pending", rows: 0, blockedRows: 0,
-    listPhase: "pending", headerPhase, messagePhase };
+  let mediaPhase: DailyDocumentStatus["mediaPhase"] = "pending";
+  let composerPhase: DailyDocumentStatus["composerPhase"] = "pending";
+  let searchPhase: DailyDocumentStatus["searchPhase"] = "pending";
+  let status: DailyDocumentStatus = { version: 6, revision: -1, phase: "pending", rows: 0, blockedRows: 0,
+    listPhase: "pending", headerPhase, messagePhase, mediaPhase, composerPhase, searchPhase };
   root.dataset.perdeDailyReady = "false";
   root.dataset.perdeDailyBlocked = "true";
 
   function valid(value: unknown): value is DailySettings {
     if (!value || typeof value !== "object") return false;
     const v = value as Partial<DailySettings>, m = v.masks;
-    return v.schemaVersion === 3 && Number.isSafeInteger(v.revision) && v.revision! >= 0 &&
+    return v.schemaVersion === 6 && Number.isSafeInteger(v.revision) && v.revision! >= 0 &&
       ["off", "shared", "custom"].includes(v.profile ?? "") && !!m &&
       typeof m.names === "boolean" && typeof m.avatars === "boolean" && typeof m.previews === "boolean" &&
-      typeof m.headerNames === "boolean" && typeof m.headerAvatars === "boolean" && typeof m.messageText === "boolean";
+      typeof m.headerNames === "boolean" && typeof m.headerAvatars === "boolean" && typeof m.messageText === "boolean" && typeof m.media === "boolean" && typeof m.composer === "boolean" && typeof m.search === "boolean";
   }
   function flags(): DailyMasks {
-    if (!settings || settings.profile === "off") return { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false };
-    return settings.profile === "shared" ? { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true, messageText: false } : settings.masks;
+    if (!settings || settings.profile === "off") return { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: false, media: false, composer: false, search: false };
+    return settings.profile === "shared" ? { names: true, avatars: true, previews: true, headerNames: true, headerAvatars: true, messageText: false, media: true, composer: false, search: false } : settings.masks;
   }
   function cleanup(): void {
     for (const node of marks) node.removeAttribute("data-perde-daily-mask");
@@ -33,10 +37,10 @@
   }
   function publish(listPhase: DailyDocumentStatus["listPhase"], count = 0, blocked = 0): void {
     const phase = listPhase === "pending" ? "pending"
-      : listPhase === "blocked" || headerPhase === "pending" || messagePhase === "pending" ? "blocked"
-      : [listPhase, headerPhase, messagePhase].some((p) => p === "partial" || p === "blocked") ? "partial"
-      : listPhase === "off" && headerPhase === "off" && messagePhase === "off" ? "off" : "ready";
-    status = { version: 3, revision, phase, rows: count, blockedRows: blocked, listPhase, headerPhase, messagePhase };
+      : listPhase === "blocked" || headerPhase === "pending" || messagePhase === "pending" || mediaPhase === "pending" || composerPhase === "pending" || searchPhase === "pending" ? "blocked"
+      : [listPhase, headerPhase, messagePhase, mediaPhase, composerPhase, searchPhase].some((p) => p === "partial" || p === "blocked") ? "partial"
+      : listPhase === "off" && headerPhase === "off" && messagePhase === "off" && mediaPhase === "off" && composerPhase === "off" && searchPhase === "off" ? "off" : "ready";
+    status = { version: 6, revision, phase, rows: count, blockedRows: blocked, listPhase, headerPhase, messagePhase, mediaPhase, composerPhase, searchPhase };
     const issue = perdeDailyHeader.issue();
     if ((headerPhase === "blocked" || headerPhase === "pending" || headerPhase === "partial") && issue) status.headerIssue = issue;
     root.dataset.perdeDailyBlocked = String(phase === "blocked" || phase === "pending");
@@ -54,15 +58,23 @@
     }
     return null;
   }
-  function evaluate(messagesOnly = false): void {
+  function evaluate(areas = 15): void {
     scheduled = false;
     const mask = flags();
-    if (messagesOnly && settings && mask.messageText) {
-      messagePhase = perdeDailyMessages.evaluate(true);
+    if (areas !== 15 && settings) {
+      if (areas & 2) {
+        messagePhase = perdeDailyMessages.evaluate(mask.messageText);
+        mediaPhase = perdeDailyMedia.evaluate(mask.media);
+      }
+      if (areas & 4) composerPhase = perdeDailyComposer.evaluate(mask.composer);
+      if (areas & 8) {
+        searchPhase = perdeDailySearch.evaluate(mask.search);
+        if ((mask.names || mask.avatars || mask.previews) && ((status.listPhase === "covered") !== perdeDailySearch.coversList())) { evaluate(); return; }
+      }
       publish(status.listPhase, status.rows, status.blockedRows); return;
     }
     const listActive = mask.names || mask.avatars || mask.previews;
-    const active = listActive || mask.headerNames || mask.headerAvatars || mask.messageText;
+    const active = listActive || mask.headerNames || mask.headerAvatars || mask.messageText || mask.media || mask.composer || mask.search;
     // Existing list CSS must not hide rows when only header masks are selected.
     root.dataset.perdeDailyActive = String(listActive);
     for (const key of ["names", "avatars", "previews"] as const)
@@ -70,17 +82,21 @@
     if (!settings) { headerPhase = "pending"; publish("pending"); return; }
     headerPhase = perdeDailyHeader.evaluate(mask);
     messagePhase = perdeDailyMessages.evaluate(mask.messageText);
+    mediaPhase = perdeDailyMedia.evaluate(mask.media);
+    composerPhase = perdeDailyComposer.evaluate(mask.composer);
+    searchPhase = perdeDailySearch.evaluate(mask.search);
     if (!active) {
       observer.disconnect(); watching = false; pane = null; cleanup(); publish("off"); return;
     }
     if (!watching) {
       observer.observe(root, { childList: true, subtree: true, attributes: true,
         characterData: true,
-        attributeFilter: ["id", "role", "data-testid", "data-icon", "src", "class", "title", "style", "contenteditable"] });
+        attributeFilter: ["id", "role", "data-testid", "data-icon", "src", "class", "title", "style", "contenteditable", "open", "popover", "aria-modal", "aria-label", "disabled", "data-animate-modal-popup", "download"] });
       watching = true;
     }
     if (!listActive) { pane = null; cleanup(); publish("off"); return; }
     pane = document.getElementById("pane-side");
+    if (perdeDailySearch.coversList()) { cleanup(); publish("covered"); return; }
     if (!pane) { cleanup(); publish("blocked"); return; }
     const candidates = Array.from(pane.querySelectorAll<HTMLElement>(ROW));
     const visibleRows = candidates.filter((row) => {
@@ -131,19 +147,19 @@
     marks = nextMarks; rows = nextRows;
     publish(blocked ? "partial" : "ready", visibleRows.length + unknownBranches.size, blocked);
   }
-  function safeEvaluate(messagesOnly = false): void {
-    try { evaluate(messagesOnly); } catch {
-      perdeDailyHeader.clear(); perdeDailyMessages.clear();
-      headerPhase = "pending"; messagePhase = "pending"; publish("blocked"); scheduled = false;
+  function safeEvaluate(areas = 15): void {
+    try { evaluate(areas); } catch {
+      perdeDailyHeader.clear(); perdeDailyMessages.clear(); perdeDailyMedia.clear(); perdeDailyComposer.clear(); perdeDailySearch.clear();
+      headerPhase = "pending"; messagePhase = "pending"; mediaPhase = "pending"; composerPhase = "pending"; searchPhase = "pending"; publish("blocked"); scheduled = false;
     }
   }
-  function schedule(messagesOnly: boolean): void {
-    if (scheduled) { scheduledMessagesOnly &&= messagesOnly; return; }
+  function schedule(areas: number): void {
+    if (scheduled) { scheduledAreas |= areas; return; }
     scheduled = true;
-    scheduledMessagesOnly = messagesOnly;
+    scheduledAreas = areas;
     // MutationObserver + microtask batching completes before the next paint.
     // CSS also covers new/unclassified rows immediately.
-    queueMicrotask(() => safeEvaluate(scheduledMessagesOnly));
+    queueMicrotask(() => safeEvaluate(scheduledAreas));
   }
   const observer = new MutationObserver((mutations) => {
     const mask = flags();
@@ -152,16 +168,24 @@
       return Array.from(mutation.removedNodes).some((node) => node === pane || node.contains(pane));
     }));
     const headerChanged = (mask.headerNames || mask.headerAvatars) && perdeDailyHeader.affected(mutations);
-    if (listChanged || headerChanged || (mask.messageText && perdeDailyMessages.affected(mutations)))
-      schedule(!listChanged && !headerChanged);
+    if (listChanged || headerChanged) { schedule(15); return; }
+    const conversation = (mask.messageText && perdeDailyMessages.affected(mutations)) ||
+      (mask.media && perdeDailyMedia.affected(mutations));
+    const composer = mask.composer && perdeDailyComposer.affected(mutations);
+    const search = mask.search && perdeDailySearch.affected(mutations);
+    if (conversation || composer || search) schedule((conversation ? 2 : 0) | (composer ? 4 : 0) | (search ? 8 : 0));
   });
+  for (const event of ["beforeinput", "input", "focusin", "focusout", "click"])
+    document.addEventListener(event, (e) => { if (flags().search && perdeDailySearch.onInput(e)) schedule(8); }, true);
+  document.addEventListener("fullscreenchange", () => { if (flags().media) schedule(2); });
+  document.addEventListener("toggle", () => { if (flags().media) schedule(2); }, true);
   function apply(value: unknown): boolean {
     if (!valid(value)) { settings = null; publish("pending"); return false; }
     if (value.revision < revision) return true;
     revision = value.revision;
-    settings = { schemaVersion: 3, revision, profile: value.profile,
+    settings = { schemaVersion: 6, revision, profile: value.profile,
       masks: { names: value.masks.names, avatars: value.masks.avatars, previews: value.masks.previews,
-        headerNames: value.masks.headerNames, headerAvatars: value.masks.headerAvatars, messageText: value.masks.messageText } };
+        headerNames: value.masks.headerNames, headerAvatars: value.masks.headerAvatars, messageText: value.masks.messageText, media: value.masks.media, composer: value.masks.composer, search: value.masks.search } };
     safeEvaluate(); return true;
   }
   chrome.storage.onChanged.addListener((changes, area) => {

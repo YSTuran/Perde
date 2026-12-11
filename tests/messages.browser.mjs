@@ -6,10 +6,10 @@ const source = await readFile(new URL("./daily.browser.mjs", import.meta.url), "
 const preload = JSON.parse(source.match(/^const preload = (".*");$/m)[1]);
 const conversation = `<div data-testid="conversation-panel-messages" id="messages">
   <div class="message-in" id="incoming" style="padding:12px;margin:12px;min-height:40px">
-    <span id="sender">Sentetik grup üyesi</span><span id="text">Sentetik gelen mesaj</span>
+    <span id="sender">Sentetik grup üyesi</span><span id="text" class="selectable-text">Sentetik gelen mesaj</span>
     <blockquote id="quote">Sentetik alıntı ve gönderen</blockquote>
     <a id="link" href="#private">Sentetik bağlantı başlığı ve açıklaması</a>
-    <img id="emoji" alt="Sentetik emoji" width="16" height="16">
+    <img id="emoji" class="emoji" alt="Sentetik emoji" width="16" height="16">
     <button id="reaction">Sentetik tepki</button><time>10:00</time>
   </div>
   <div class="message-out" id="outgoing" style="padding:12px;margin:12px;min-height:40px">
@@ -19,8 +19,8 @@ const conversation = `<div data-testid="conversation-panel-messages" id="message
   </div>
 </div><footer><div id="composer" contenteditable="true">Sentetik taslak</div></footer>`;
 const fixture = JSON.parse(source.match(/^const fixture = (".*");$/m)[1])
-  .replace(/<p class="bubble">.*?<\/p>/, conversation);
-const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true };
+  .replace(/<div id="baseMessages"[\s\S]*?<\/div>/, conversation);
+const masks = { names: false, avatars: false, previews: false, headerNames: false, headerAvatars: false, messageText: true, media: false, composer: false, search: false };
 const b = await browserHarness(fixture, preload);
 let passed = 0;
 async function check(name, expression) {
@@ -147,7 +147,7 @@ try {
   await check("popup enables only the message mask when clicked from off",
     "testApp.daily.profile==='custom' && testApp.daily.masks.messageText && Object.values(testApp.daily.masks).filter(Boolean).length===1");
   await check("popup shows message verification and media exclusion without horizontal overflow",
-    "document.getElementById('dailyStatus').textContent.includes('Mesajlar: 1/1') && document.getElementById('dailyStatus').textContent.includes('Medya') && document.documentElement.scrollWidth<=innerWidth");
+    "document.getElementById('dailyStatus').textContent.includes('Mesajlar: 1/1') && document.getElementById('dailyStatus').textContent.includes('Medya maskesi kapalı') && document.documentElement.scrollWidth<=innerWidth");
   console.log("SCREENSHOT " + await b.screenshot("messages-popup"));
   await b.evaluate("testApp.status=()=>({...originalStatus(),verifiedTabs:0,partialTabs:1,messageVerifiedTabs:0,messagePartialTabs:1});document.getElementById('checkDaily').click()");
   await b.waitFor("!document.getElementById('checkDaily').disabled");

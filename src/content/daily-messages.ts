@@ -17,11 +17,8 @@ const perdeDailyMessages = (() => {
     main = document.getElementById("main"); region = null;
     if (!active) return "off";
     if (!main) return perdeDailyHeader.isWelcome() ? "absent" : "pending";
-    let candidates = main.querySelectorAll<HTMLElement>(REGION);
-    if (!candidates.length) candidates = main.querySelectorAll<HTMLElement>('[role="application"]');
-    if (candidates.length !== 1) return "pending";
-    region = candidates[0]!;
-    if (region.closest("header, footer") || region.querySelector("header, footer, [contenteditable=true]")) return "pending";
+    region = findRegion(main);
+    if (!region) return "pending";
     mark(region, "blocked");
     if (region.closest("[title]")) return "blocked";
     // A visible scroll surface must never contain unclassified direct text.
@@ -64,5 +61,12 @@ const perdeDailyMessages = (() => {
       Array.from(mutation.addedNodes).concat(Array.from(mutation.removedNodes))
         .some((node) => node === region || node.contains(region) || node === main || node.contains(main)));
   }
-  return { evaluate, affected, clear };
+  function findRegion(container: HTMLElement): HTMLElement | null {
+    let candidates = container.querySelectorAll<HTMLElement>(REGION);
+    if (!candidates.length) candidates = container.querySelectorAll<HTMLElement>('[role="application"]');
+    const candidate = candidates.length === 1 ? candidates[0]! : null;
+    return candidate && !candidate.closest("header, footer") &&
+      !candidate.querySelector("header, footer, [contenteditable=true]") ? candidate : null;
+  }
+  return { evaluate, affected, clear, findRegion, rowSelector: ROW };
 })();
