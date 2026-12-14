@@ -8,238 +8,214 @@
   </head>
   <body>
     <main class="shell">
-      <header class="topbar">
-        <div class="brand">
-          <span class="mark" aria-hidden="true">P</span>
-          <strong>Perde</strong>
+      <header class="menu-header">
+        <div class="topbar">
+          <div class="brand"><span class="mark" aria-hidden="true">P</span><strong>Perde</strong></div>
+          <span id="statusBadge" class="status status--pending" role="status" aria-live="polite">Kontrol ediliyor</span>
         </div>
-        <span id="statusBadge" class="status status--pending" role="status" aria-live="polite">
-          Kontrol ediliyor
-        </span>
+        <h1 id="presentationTitle" class="sr-only">Sunum kilidi</h1>
+        <p id="summary" class="summary">WhatsApp Web koruma durumu okunuyor.</p>
+        <div class="lock-actions">
+          <button id="lockButton" class="button button--primary" type="button" disabled>Sunumu kilitle</button>
+          <button id="unlockButton" class="button button--secondary" type="button" hidden disabled>Kilidi aç</button>
+          <button id="cancelUnlockButton" class="button button--text" type="button" hidden>Vazgeç</button>
+        </div>
+        <div id="verification" class="verification" role="status" hidden></div>
+        <div id="menuNotice" class="menu-notice" role="status" aria-live="polite" hidden>
+          <span id="menuNoticeText"></span>
+          <button id="inspectNotices" class="button button--text" type="button">İncele</button>
+        </div>
+        <p id="feedback" class="feedback" aria-live="polite"></p>
       </header>
 
-      <section class="card" aria-labelledby="presentationTitle">
-        <p class="eyebrow">SUNUM KORUMASI</p>
-        <h1 id="presentationTitle">Sunum kilidi</h1>
-        <p id="summary" class="summary">
-          WhatsApp Web sekmelerinin koruma durumu okunuyor.
-        </p>
+      <nav id="menuTabs" class="menu-tabs" role="tablist" aria-label="Perde bölümleri">
+        <button id="privacyTab" type="button" role="tab" aria-selected="true" aria-controls="privacyPanel" tabindex="0">Gizlilik</button>
+        <button id="presentationTab" type="button" role="tab" aria-selected="false" aria-controls="presentationPanel" tabindex="-1">Sunum</button>
+        <button id="meetingsTab" type="button" role="tab" aria-selected="false" aria-controls="meetingsPanel" tabindex="-1">Toplantılar</button>
+      </nav>
 
-        <div id="verification" class="verification" hidden></div>
-
-        <button id="lockButton" class="button button--primary" type="button" disabled>
-          Sunumu kilitle
-        </button>
-        <button id="unlockButton" class="button button--secondary" type="button" hidden disabled>
-          Kilidi aç
-        </button>
-        <button id="cancelUnlockButton" class="button button--text" type="button" hidden>
-          Vazgeç
-        </button>
-      </section>
-
-      <section class="card integration daily" aria-labelledby="dailyTitle">
-        <p class="eyebrow">GÜNLÜK GİZLİLİK</p>
-        <h2 id="dailyTitle">Liste ve açık konuşma</h2>
-        <p class="integration__description">Liste, başlık, mesaj metinleri, medya, yazma, arama ve kişi/grup bilgi panellerini ayrı ayarlayın.</p>
-        <label class="field-label" for="dailyProfile">Gizlilik profili</label>
-        <select id="dailyProfile" aria-describedby="dailyScope" disabled>
-          <option value="off">Kapalı</option>
-          <option value="shared">Ortak alan — liste, başlık ve medya</option>
-          <option value="custom">Özel — seçili alanlar</option>
-          <option value="intensive">Yoğun gizlilik — tüm günlük maskeler</option>
-        </select>
-        <fieldset class="daily-masks">
-          <legend>Sohbet listesinde gizle</legend>
-          <label><input id="dailyNames" type="checkbox" disabled> Kişi ve grup isimleri</label>
-          <label><input id="dailyAvatars" type="checkbox" disabled> Profil fotoğrafları</label>
-          <label><input id="dailyPreviews" type="checkbox" disabled> Son mesaj önizlemeleri</label>
-        </fieldset>
-        <fieldset class="daily-masks">
-          <legend>Açık konuşma başlığında gizle</legend>
-          <label><input id="dailyHeaderNames" type="checkbox" disabled> Kişi/grup ismi ve alt bilgi</label>
-          <label><input id="dailyHeaderAvatars" type="checkbox" disabled> Profil fotoğrafı</label>
-        </fieldset>
-        <fieldset class="daily-masks">
-          <legend>Açık konuşmada gizle</legend>
-          <label><input id="dailyMessageText" type="checkbox" disabled> Mesaj metinleri</label>
-          <label><input id="dailyMedia" type="checkbox" disabled> Medya ve dosya kartları</label>
-          <label><input id="dailyComposer" type="checkbox" disabled> Yazma alanındaki taslak</label>
-        </fieldset>
-        <fieldset class="daily-masks">
-          <legend>Aramada gizle</legend>
-          <label><input id="dailySearch" type="checkbox" disabled> Arama metni ve sonuçları</label>
-        </fieldset>
-        <p class="integration__description">Arama maskesi genel aramayı ve konuşma içi arama panelini kapsar. Sonuçlar içerikleri görünmeden seçilebilir. Açılan sohbetin içeriği diğer maske seçimlerinize bağlıdır.</p>
-        <fieldset class="daily-masks">
-          <legend>Bilgi panellerinde gizle</legend>
-          <label><input id="dailyInfoPanels" type="checkbox" disabled> Kişi/grup bilgileri ve ilgili pencereler</label>
-        </fieldset>
-        <p class="integration__description">İsim, fotoğraf, telefon, açıklama ve üye listeleri kapanır. Yalnızca tanınan kapatma ve geri düğmeleri kullanılabilir. Bilgi paneli açıkken çıkan diğer pencereler de gizlenebilir.</p>
-        <p id="dailyScope" class="integration__description">Medya maskesi medya içeren mesajı açıklama ve dosya adıyla birlikte kapatır; açık görüntüleyiciyi de gizler. Ortak alan liste, başlık ve medyayı maskeler; normal metinleri, yazma, arama ve bilgi panellerini açık bırakır. Yoğun gizlilik tüm günlük maskeleri açar; Özel tercihlerinizi korur. Bir kutuyu değiştirmek ekrandaki seçimlerle Özel profiline geçer. Ses engellenmez. Sunum kilidi tüm sayfayı kapatır.</p>
-        <p class="integration__description">Yazma alanı maskesi açıkken taslak görünmez; yazma ve gönderme devam eder. Alıntı, bağlantı önizlemesi ve bu alandaki diğer araç düğmeleri gizlenir. Gönderilen mesajlar için ayrıca Mesaj metinleri maskesini açın.</p>
-        <p id="dailyStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
-        <button id="checkDaily" class="button button--text" type="button" disabled>Günlük durumu denetle</button>
-        <button id="disableDaily" class="button button--text" type="button" disabled>Günlük profili kapat</button>
-      </section>
-
-      <section class="card integration presentation" aria-labelledby="approvedTitle">
-        <p class="eyebrow">SUNUM</p>
-        <h2 id="approvedTitle">Onaylı mesaj</h2>
-        <p id="presentationStatus" class="integration__status" role="status" aria-live="polite">Metin durumu okunuyor.</p>
-        <div id="presentationEditor">
-          <label class="field-label" for="presentationTarget">Gösterilecek WhatsApp sekmesi</label>
-          <select id="presentationTarget" disabled><option value="">Sekmeler okunuyor</option></select>
-          <button id="refreshPresentationTargets" class="button button--text" type="button" disabled>Sekme listesini yenile</button>
-          <button id="readPresentationSelection" class="button button--secondary" type="button" disabled>WhatsApp'ta seçili metni al</button>
-          <label class="field-label" for="presentationDraft">Metin</label>
-          <textarea id="presentationDraft" maxlength="1000" rows="4" placeholder="Seçili metni alın veya buraya yapıştırın." autocomplete="off" spellcheck="false" disabled></textarea>
-          <span id="presentationCount" class="character-count">0 / 1000</span>
-          <button id="previewPresentation" class="button button--primary" type="button" disabled>Önizle</button>
-        </div>
-        <div id="presentationPreview" hidden>
-          <p id="presentationPreviewTarget" class="integration__description"></p>
-          <p class="integration__description">Yalnızca aşağıdaki düz metin gösterilecek. Kişisel bilgileri kontrol edin.</p>
-          <p id="presentationPreviewText" class="message-preview" tabindex="0" aria-label="Gösterilecek metnin önizlemesi"></p>
-          <button id="approvePresentation" class="button button--primary" type="button" disabled>Onayla ve göster</button>
-          <button id="editPresentation" class="button button--text" type="button">Düzenle</button>
-        </div>
-        <button id="clearPresentation" class="button button--secondary" type="button" hidden>Metni kaldır</button>
-        <button id="checkPresentation" class="button button--text" type="button">Metin durumunu denetle</button>
-        <p id="presentationFeedback" class="integration__description" role="status" aria-live="polite"></p>
-        <p class="integration__description">Önizlemeyi paylaşım başlamadan önce hazırlayın. Popup tüm ekran paylaşımında görünebilir. Algılanmayan veya masaüstünden yapılan paylaşımları önce siz durdurun.</p>
-      </section>
-
-      <details class="settings-group">
-        <summary>Toplantı ayarları ve test ölçümleri</summary>
-
-      <section class="card integration" aria-labelledby="meetTitle">
-        <div class="integration__heading">
-          <div>
-            <p class="eyebrow">FİZİBİLİTE</p>
-            <h2 id="meetTitle">Google Meet</h2>
+      <div id="menuContent" class="menu-content">
+        <section id="privacyPanel" class="menu-panel daily" role="tabpanel" aria-labelledby="privacyTab">
+          <h2 id="dailyTitle">Günlük gizlilik</h2>
+          <label class="field-label" for="dailyProfile">Gizlilik profili</label>
+          <select id="dailyProfile" aria-describedby="dailyScope" disabled>
+            <option value="off">Kapalı</option>
+            <option value="shared">Ortak alan</option>
+            <option value="custom">Özel</option>
+            <option value="intensive">Yoğun gizlilik</option>
+          </select>
+          <p id="dailyScope" class="integration__description">Profil kapsamı okunuyor.</p>
+          <details id="dailyMaskOptions" class="disclosure">
+            <summary>Maskeleri düzenle <span id="dailyMaskCount" class="count">— / 10</span></summary>
+            <details class="mask-group" data-mask-group open>
+              <summary>Sohbet listesi <span class="count" data-group-count>— / 3</span></summary>
+              <fieldset class="daily-masks">
+                <legend class="sr-only">Sohbet listesinde gizle</legend>
+                <label><input id="dailyNames" type="checkbox" disabled> Kişi ve grup isimleri</label>
+                <label><input id="dailyAvatars" type="checkbox" disabled> Profil fotoğrafları</label>
+                <label><input id="dailyPreviews" type="checkbox" disabled> Son mesaj önizlemeleri</label>
+              </fieldset>
+            </details>
+            <details class="mask-group" data-mask-group>
+              <summary>Konuşma başlığı <span class="count" data-group-count>— / 2</span></summary>
+              <fieldset class="daily-masks">
+                <legend class="sr-only">Açık konuşma başlığında gizle</legend>
+                <label><input id="dailyHeaderNames" type="checkbox" disabled> Kişi/grup ismi ve alt bilgi</label>
+                <label><input id="dailyHeaderAvatars" type="checkbox" disabled> Profil fotoğrafı</label>
+              </fieldset>
+            </details>
+            <details class="mask-group" data-mask-group>
+              <summary>Açık konuşma <span class="count" data-group-count>— / 3</span></summary>
+              <fieldset class="daily-masks">
+                <legend class="sr-only">Açık konuşmada gizle</legend>
+                <label><input id="dailyMessageText" type="checkbox" disabled> Mesaj metinleri</label>
+                <label><input id="dailyMedia" type="checkbox" disabled> Medya ve dosya kartları</label>
+                <label><input id="dailyComposer" type="checkbox" disabled> Yazma alanındaki taslak</label>
+              </fieldset>
+            </details>
+            <details class="mask-group" data-mask-group>
+              <summary>Arama ve bilgi panelleri <span class="count" data-group-count>— / 2</span></summary>
+              <fieldset class="daily-masks">
+                <legend class="sr-only">Arama ve bilgi panellerinde gizle</legend>
+                <label><input id="dailySearch" type="checkbox" disabled> Arama metni ve sonuçları</label>
+                <label><input id="dailyInfoPanels" type="checkbox" disabled> Kişi/grup bilgileri ve ilgili pencereler</label>
+              </fieldset>
+            </details>
+          </details>
+          <p id="dailyQuickStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
+          <div class="inline-actions">
+            <button id="checkDaily" class="button button--text" type="button" disabled>Denetle</button>
+            <button class="button button--text" type="button" data-reveal="dailyReport">Ayrıntılar</button>
+            <button id="disableDaily" class="button button--text" type="button" disabled>Profili kapat</button>
           </div>
-          <label class="switch" aria-label="Google Meet otomatik kilitleme">
-            <input id="meetToggle" type="checkbox" role="switch" disabled>
-            <span class="switch__track" aria-hidden="true"></span>
-          </label>
-        </div>
-        <p class="integration__description">
-          Ekran paylaşımı istendiğinde WhatsApp sekmelerini kilitler. İptal veya bitiş kilidi açmaz.
-        </p>
-        <p id="meetStatus" class="integration__status" role="status" aria-live="polite">
-          Meet entegrasyonu kontrol ediliyor.
-        </p>
-        <div id="meetJoinOptions" class="join-options join-options--disabled">
-          <label class="join-options__label" for="meetJoinToggle">
-            <input id="meetJoinToggle" type="checkbox" disabled aria-describedby="meetJoinDescription">
-            <span>Toplantıya katılırken de kilitle</span>
-          </label>
-          <p id="meetJoinDescription" class="integration__description">
-            Katılım algılandığında WhatsApp'ı erkenden kilitler. Her katılımda bir kez uygulanır.
-          </p>
-          <p id="meetJoinStatus" class="integration__status" role="status" aria-live="polite">
-            Google Meet otomatik koruması açıldığında kullanılabilir.
-          </p>
-          <button id="refreshJoinButton" class="button button--text" type="button" disabled>Durumu denetle</button>
-          <p id="joinCheckFeedback" class="integration__description" role="status" aria-live="polite"></p>
-        </div>
-        <details id="meetDiagnostics" class="diagnostics">
-          <summary>Test ölçümleri</summary>
-          <p class="integration__description">
-            Son 30 olay bu tarayıcı oturumunda tutulur. Mesaj, toplantı adresi veya görüntü kaydedilmez.
-            DOM yanıtı, görüntünün çizildiği ya da izleyiciye ulaştığı an değildir.
-          </p>
-          <div class="diagnostics__actions">
-            <button id="refreshTimingButton" class="button button--secondary" type="button">Yenile</button>
-            <button id="clearTimingButton" class="button button--secondary" type="button">Temizle</button>
+        </section>
+
+        <section id="presentationPanel" class="menu-panel presentation" role="tabpanel" aria-labelledby="presentationTab" hidden>
+          <h2 id="approvedTitle">Onaylı mesaj</h2>
+          <p id="presentationStatus" class="integration__status" role="status" aria-live="polite">Metin durumu okunuyor.</p>
+          <div id="presentationEditor">
+            <label class="field-label" for="presentationTarget">Gösterilecek WhatsApp sekmesi</label>
+            <select id="presentationTarget" disabled><option value="">Sekmeler okunuyor</option></select>
+            <div class="inline-actions">
+              <button id="refreshPresentationTargets" class="button button--text" type="button" disabled>Sekmeleri yenile</button>
+              <button id="readPresentationSelection" class="button button--text" type="button" disabled>Seçili metni al</button>
+            </div>
+            <label class="field-label" for="presentationDraft">Metin</label>
+            <textarea id="presentationDraft" maxlength="1000" rows="3" placeholder="Yalnızca paylaşmak istediğiniz metni yazın." autocomplete="off" spellcheck="false" disabled></textarea>
+            <span id="presentationCount" class="character-count">0 / 1000</span>
+            <button id="previewPresentation" class="button button--primary" type="button" disabled>Önizle</button>
           </div>
-          <pre id="meetTimingReport" class="diagnostics__report" tabindex="0" aria-label="Meet zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
-        </details>
-      </section>
-
-      <section class="card integration" aria-labelledby="zoomTitle">
-        <div class="integration__heading">
-          <div><p class="eyebrow">FİZİBİLİTE</p><h2 id="zoomTitle">Zoom Web</h2></div>
-          <label class="switch" aria-label="Zoom Web otomatik kilitleme">
-            <input id="zoomToggle" type="checkbox" role="switch" disabled>
-            <span class="switch__track" aria-hidden="true"></span>
-          </label>
-        </div>
-        <p class="integration__description">Tarayıcıdaki Zoom paylaşım isteğinde WhatsApp'ı kilitler. İptal ve bitiş perdeyi açmaz. Zoom masaüstü uygulamasını algılamaz.</p>
-        <p id="zoomStatus" class="integration__status" role="status" aria-live="polite">Zoom durumu okunuyor.</p>
-        <div id="zoomJoinOptions" class="join-options join-options--disabled">
-          <label class="join-options__label" for="zoomJoinToggle">
-            <input id="zoomJoinToggle" type="checkbox" disabled aria-describedby="zoomJoinDescription">
-            <span>Toplantıya katılırken de kilitle</span>
-          </label>
-          <p id="zoomJoinDescription" class="integration__description">Görüşme kontrolleri tanındığında bir kez kilitler. Katılım algılama deneyseldir.</p>
-          <p id="zoomJoinStatus" class="integration__status" role="status" aria-live="polite">Zoom otomatik koruması açıkken kullanılabilir.</p>
-        </div>
-        <button id="refreshZoomButton" class="button button--text" type="button">Durumu denetle</button>
-        <p id="zoomFeedback" class="integration__description" role="status" aria-live="polite"></p>
-        <details id="zoomDiagnostics" class="diagnostics">
-          <summary>Zoom test ölçümleri</summary>
-          <p class="integration__description">Son 30 Zoom olayı bu tarayıcı oturumunda tutulur. Toplantı bağlantısı, kişi bilgisi, görüntü veya ses kaydedilmez.</p>
-          <div class="diagnostics__actions">
-            <button id="refreshZoomTimingButton" class="button button--secondary" type="button">Yenile</button>
-            <button id="clearZoomTimingButton" class="button button--secondary" type="button">Temizle</button>
+          <div id="presentationPreview" hidden>
+            <p id="presentationPreviewTarget" class="integration__description"></p>
+            <p class="integration__description">Yalnızca aşağıdaki düz metin gösterilecek. Kişisel bilgileri kontrol edin.</p>
+            <p id="presentationPreviewText" class="message-preview" tabindex="0" aria-label="Gösterilecek metnin önizlemesi"></p>
+            <button id="approvePresentation" class="button button--primary" type="button" disabled>Onayla ve göster</button>
+            <button id="editPresentation" class="button button--text" type="button">Düzenle</button>
           </div>
-          <pre id="zoomTimingReport" class="diagnostics__report" tabindex="0" aria-label="Zoom zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
-        </details>
-      </section>
+          <button id="clearPresentation" class="button button--secondary" type="button" hidden>Metni kaldır</button>
+          <button id="checkPresentation" class="button button--text" type="button">Metin durumunu denetle</button>
+          <p id="presentationFeedback" class="integration__description" role="status" aria-live="polite"></p>
+          <p class="integration__description">Metni paylaşım başlamadan önce hazırlayın. Bu menü de ekran paylaşımında görünebilir.</p>
+        </section>
 
-      <section class="card integration" aria-labelledby="teamsTitle">
-        <div class="integration__heading">
-          <div><p class="eyebrow">FİZİBİLİTE</p><h2 id="teamsTitle">Teams Web</h2></div>
-          <label class="switch" aria-label="Teams Web otomatik kilitleme">
-            <input id="teamsToggle" type="checkbox" role="switch" disabled>
-            <span class="switch__track" aria-hidden="true"></span>
-          </label>
-        </div>
-        <p class="integration__description">Tarayıcıdaki Teams paylaşım isteğinde WhatsApp'ı kilitler. İptal ve bitiş perdeyi açmaz. Teams masaüstü uygulamasını algılamaz.</p>
-        <p id="teamsStatus" class="integration__status" role="status" aria-live="polite">Teams durumu okunuyor.</p>
-        <div id="teamsJoinOptions" class="join-options join-options--disabled">
-          <label class="join-options__label" for="teamsJoinToggle">
-            <input id="teamsJoinToggle" type="checkbox" disabled aria-describedby="teamsJoinDescription">
-            <span>Toplantıya katılırken de kilitle</span>
-          </label>
-          <p id="teamsJoinDescription" class="integration__description">Görüşme kontrolleri tanındığında bir kez kilitler. Katılım algılama deneyseldir.</p>
-          <p id="teamsJoinStatus" class="integration__status" role="status" aria-live="polite">Teams otomatik koruması açıkken kullanılabilir.</p>
-        </div>
-        <button id="refreshTeamsButton" class="button button--text" type="button">Durumu denetle</button>
-        <p id="teamsFeedback" class="integration__description" role="status" aria-live="polite"></p>
-        <details id="teamsDiagnostics" class="diagnostics">
-          <summary>Teams test ölçümleri</summary>
-          <p class="integration__description">Son 30 Teams olayı bu tarayıcı oturumunda tutulur. Toplantı bağlantısı, kişi bilgisi, görüntü veya ses kaydedilmez.</p>
-          <div class="diagnostics__actions">
-            <button id="refreshTeamsTimingButton" class="button button--secondary" type="button">Yenile</button>
-            <button id="clearTeamsTimingButton" class="button button--secondary" type="button">Temizle</button>
-          </div>
-          <pre id="teamsTimingReport" class="diagnostics__report" tabindex="0" aria-label="Teams zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
-        </details>
-      </section>
+        <section id="meetingsPanel" class="menu-panel" role="tabpanel" aria-labelledby="meetingsTab" hidden>
+          <h2>Toplantı ayarları</h2>
+          <p class="integration__description">Paylaşım bitince veya iptal edilince kilit kendiliğinden açılmaz.</p>
+          <details id="meetSettings" class="platform disclosure">
+            <summary><span id="meetTitle">Google Meet</span><span id="meetCompact" class="count">Denetleniyor…</span></summary>
+            <div class="platform-body">
+              <label class="integration__heading" for="meetToggle"><span>Paylaşımda otomatik kilitle</span>
+                <span class="switch"><input id="meetToggle" type="checkbox" role="switch" disabled><span class="switch__track" aria-hidden="true"></span></span>
+              </label>
+              <p id="meetStatus" class="integration__status" role="status" aria-live="polite">Meet entegrasyonu kontrol ediliyor.</p>
+              <div id="meetJoinOptions" class="join-options join-options--disabled">
+                <label class="join-options__label" for="meetJoinToggle"><input id="meetJoinToggle" type="checkbox" disabled aria-describedby="meetJoinDescription"><span>Toplantıya katılırken de kilitle</span></label>
+                <p id="meetJoinDescription" class="integration__description">Katılım algılandığında bir kez erken kilit uygular.</p>
+                <p id="meetJoinStatus" class="integration__status" role="status" aria-live="polite">Google Meet otomatik koruması açıldığında kullanılabilir.</p>
+              </div>
+              <button id="refreshJoinButton" class="button button--text" type="button" disabled>Durumu denetle</button>
+              <p id="joinCheckFeedback" class="integration__description" role="status" aria-live="polite"></p>
+            </div>
+          </details>
+          <details id="zoomSettings" class="platform disclosure">
+            <summary><span id="zoomTitle">Zoom Web</span><span id="zoomCompact" class="count">Denetleniyor…</span></summary>
+            <div class="platform-body">
+              <label class="integration__heading" for="zoomToggle"><span>Paylaşımda otomatik kilitle</span>
+                <span class="switch"><input id="zoomToggle" type="checkbox" role="switch" disabled><span class="switch__track" aria-hidden="true"></span></span>
+              </label>
+              <p id="zoomStatus" class="integration__status" role="status" aria-live="polite">Zoom durumu okunuyor.</p>
+              <div id="zoomJoinOptions" class="join-options join-options--disabled">
+                <label class="join-options__label" for="zoomJoinToggle"><input id="zoomJoinToggle" type="checkbox" disabled aria-describedby="zoomJoinDescription"><span>Toplantıya katılırken de kilitle</span></label>
+                <p id="zoomJoinDescription" class="integration__description">Görüşme kontrolleri tanındığında bir kez kilitler.</p>
+                <p id="zoomJoinStatus" class="integration__status" role="status" aria-live="polite">Zoom otomatik koruması açıkken kullanılabilir.</p>
+              </div>
+              <button id="refreshZoomButton" class="button button--text" type="button">Durumu denetle</button>
+              <p id="zoomFeedback" class="integration__description" role="status" aria-live="polite"></p>
+            </div>
+          </details>
+          <details id="teamsSettings" class="platform disclosure">
+            <summary><span id="teamsTitle">Teams Web</span><span id="teamsCompact" class="count">Denetleniyor…</span></summary>
+            <div class="platform-body">
+              <label class="integration__heading" for="teamsToggle"><span>Paylaşımda otomatik kilitle</span>
+                <span class="switch"><input id="teamsToggle" type="checkbox" role="switch" disabled><span class="switch__track" aria-hidden="true"></span></span>
+              </label>
+              <p id="teamsStatus" class="integration__status" role="status" aria-live="polite">Teams durumu okunuyor.</p>
+              <div id="teamsJoinOptions" class="join-options join-options--disabled">
+                <label class="join-options__label" for="teamsJoinToggle"><input id="teamsJoinToggle" type="checkbox" disabled aria-describedby="teamsJoinDescription"><span>Toplantıya katılırken de kilitle</span></label>
+                <p id="teamsJoinDescription" class="integration__description">Görüşme kontrolleri tanındığında bir kez kilitler.</p>
+                <p id="teamsJoinStatus" class="integration__status" role="status" aria-live="polite">Teams otomatik koruması açıkken kullanılabilir.</p>
+              </div>
+              <button id="refreshTeamsButton" class="button button--text" type="button">Durumu denetle</button>
+              <p id="teamsFeedback" class="integration__description" role="status" aria-live="polite"></p>
+            </div>
+          </details>
+          <p class="integration__description">Bu seçenekler web toplantıları içindir; Zoom ve Teams masaüstü uygulamalarını algılamaz.</p>
+          <button class="button button--text" type="button" data-reveal="meetingReports">Toplantı ölçümlerini aç</button>
+        </section>
 
-      </details>
-
-      <section class="scope" aria-labelledby="scopeTitle">
-        <h2 id="scopeTitle">Bu sürümde</h2>
-        <ul>
-          <li>Manuel düğme ve yalnızca kilitleyen kısayol</li>
-          <li>Hedef sekmede önizlenmiş ve onaylanmış metin gösterimi</li>
-          <li>Yeni ve yenilenen WhatsApp sekmelerinde güvenli başlangıç</li>
-          <li>Yanıtsız sekmeler için doğrulama uyarısı</li>
-          <li>İsteğe bağlı Google Meet paylaşım algılama prototipi</li>
-          <li>Meet altında isteğe bağlı katılım kilidi</li>
-          <li>Zoom Web için ayrı paylaşım ve katılım prototipi</li>
-          <li>Teams Web için ayrı paylaşım ve katılım prototipi</li>
-        </ul>
-      </section>
-
-      <p id="feedback" class="feedback" aria-live="polite"></p>
+        <section id="helpPanel" class="menu-panel" aria-labelledby="helpTitle" hidden>
+          <div class="section-heading"><h2 id="helpTitle" tabindex="-1">Yardım ve tanı</h2><button id="backFromHelp" class="button button--text" type="button">Geri</button></div>
+          <details id="currentWarnings" class="disclosure" hidden>
+            <summary>İlgilenilmesi gereken durumlar</summary>
+            <div id="menuNoticeList" class="notice-list"></div>
+          </details>
+          <details id="dailyReport" class="disclosure">
+            <summary>Günlük koruma raporu</summary>
+            <p id="dailyStatus" class="integration__status">Günlük ayarlar okunuyor.</p>
+            <button class="button button--text" type="button" data-reveal="dailyQuickStatus">Gizlilik bölümüne dön</button>
+          </details>
+          <details id="meetingReports" class="disclosure">
+            <summary>Toplantı test ölçümleri</summary>
+            <p class="integration__description">Son 30 olay bu tarayıcı oturumunda tutulur. Mesaj, toplantı adresi, görüntü veya ses kaydedilmez. DOM yanıtı, görüntünün izleyiciye ulaştığı an değildir.</p>
+            <details id="meetDiagnostics" class="diagnostics">
+              <summary>Google Meet</summary>
+              <div class="inline-actions"><button id="refreshTimingButton" class="button button--text" type="button">Yenile</button><button id="clearTimingButton" class="button button--text" type="button">Temizle</button></div>
+              <pre id="meetTimingReport" class="diagnostics__report" tabindex="0" aria-label="Meet zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
+            </details>
+            <details id="zoomDiagnostics" class="diagnostics">
+              <summary>Zoom Web</summary>
+              <div class="inline-actions"><button id="refreshZoomTimingButton" class="button button--text" type="button">Yenile</button><button id="clearZoomTimingButton" class="button button--text" type="button">Temizle</button></div>
+              <pre id="zoomTimingReport" class="diagnostics__report" tabindex="0" aria-label="Zoom zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
+            </details>
+            <details id="teamsDiagnostics" class="diagnostics">
+              <summary>Teams Web</summary>
+              <div class="inline-actions"><button id="refreshTeamsTimingButton" class="button button--text" type="button">Yenile</button><button id="clearTeamsTimingButton" class="button button--text" type="button">Temizle</button></div>
+              <pre id="teamsTimingReport" class="diagnostics__report" tabindex="0" aria-label="Teams zamanlama ölçümleri" aria-live="polite">Ölçümler yükleniyor.</pre>
+            </details>
+          </details>
+          <details class="disclosure">
+            <summary id="scopeTitle">Koruma kapsamı</summary>
+            <p class="integration__description">Sunum kilidi tüm WhatsApp Web sayfasını kapatır. Günlük gizlilik yalnızca seçtiğiniz alanları maskeler; ekran paylaşımı için tam kilidi kullanın. Ses ve işletim sistemi bildirimleri gizlenmez.</p>
+            <p class="integration__description">Ortak alan liste, başlık ve medyayı; Yoğun gizlilik tüm günlük alanları gizler. Profiller arasında geçiş yapmak Özel tercihlerinizi korur. Bir kutuyu değiştirmek ekrandaki seçimlerle Özel profiline geçer.</p>
+            <p class="integration__description">Medya maskesi açıklama, dosya adı ve açık görüntüleyiciyi de kapatır. Taslak maskesinde yazma ve gönderme devam eder; gönderilen metinleri gizlemek için mesaj maskesini de açın.</p>
+            <p class="integration__description">Arama maskesi genel ve konuşma içi aramayı kapsar. Sonuçlar içerikleri görünmeden seçilebilir; açılan sohbetin görünümü diğer maskelere bağlıdır. Bilgi panellerinde yalnızca tanınan kapat/geri düğmeleri görünür kalır.</p>
+            <p class="integration__description">Toplantı algılama deneyseldir. Paylaşmadan önce WhatsApp'taki perdeyi kontrol edin. Algılanmayan veya masaüstünden yapılan paylaşımları kilidi açmadan önce kendiniz durdurun.</p>
+          </details>
+        </section>
+      </div>
+      <footer class="menu-footer"><span>Alt + Shift + L · Kilitle</span><button id="openHelp" class="button button--text" type="button" aria-controls="helpPanel" aria-expanded="false">Yardım ve tanı</button></footer>
     </main>
-
     <script type="module" src="popup.js"></script>
+    <script type="module" src="menu.js"></script>
   </body>
 </html>
-

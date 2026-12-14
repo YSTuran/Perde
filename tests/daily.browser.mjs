@@ -83,7 +83,7 @@ try {
   await check("explicit full unlock resumes the selected daily profile",
     "document.body.inert===false && testApp.send({kind:'GET_PRESENTATION_DOCUMENT'}).presentationDocument.approvedMessageId===null && document.documentElement.dataset.perdeDailyNames==='true'");
 
-  await browser.call("Emulation.setDeviceMetricsOverride", { width:360,height:1000,deviceScaleFactor:1,mobile:false });
+  await browser.call("Emulation.setDeviceMetricsOverride", { width:520,height:600,deviceScaleFactor:1,mobile:false });
   await browser.go("/popup/popup.html");
   await browser.waitFor("document.getElementById('dailyProfile').disabled===false && document.getElementById('statusBadge').textContent==='Koruma kapalı'");
   await browser.evaluate("document.getElementById('dailyProfile').value='shared';document.getElementById('dailyProfile').dispatchEvent(new Event('change'))");
@@ -94,7 +94,7 @@ try {
   await browser.waitFor("document.getElementById('dailyProfile').value==='custom' && !document.getElementById('checkDaily').disabled");
   await check("individual popup toggle selects custom and saves only chosen fields",
     "testApp.daily.masks.avatars===false && testApp.daily.masks.names===true && testApp.daily.masks.previews===true");
-  await check("popup fits the narrow viewport without horizontal scrolling", "document.documentElement.scrollWidth<=innerWidth");
+  await check("popup fits its fixed viewport without horizontal scrolling", "document.documentElement.scrollWidth<=innerWidth");
   console.log("SCREENSHOT " + await browser.screenshot("daily-popup"));
   await browser.evaluate("testApp.unavailable=true;document.getElementById('checkDaily').click()");
   await browser.waitFor("!document.getElementById('checkDaily').disabled");

@@ -49,7 +49,7 @@ try {
   const recovered = await getDailyStatus();
   check("successful retry clears diagnostics and releases the verification curtain",
     recovered.verifiedTabs === 1 && recovered.diagnostics.length === 0 && await b.evaluate("!document.body.inert"));
-  await b.call("Emulation.setDeviceMetricsOverride", { width: 360, height: 850, deviceScaleFactor: 1, mobile: false });
+  await b.call("Emulation.setDeviceMetricsOverride", { width: 520, height: 600, deviceScaleFactor: 1, mobile: false });
   await b.go("/popup/popup.html"); await b.waitFor("!document.querySelector('#checkDaily').disabled");
   await b.evaluate("testApp.status=()=>(" + JSON.stringify(mediaFailure) + ");document.querySelector('#checkDaily').click()");
   await b.waitFor("!document.querySelector('#checkDaily').disabled");

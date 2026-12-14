@@ -1,5 +1,6 @@
 import { DEFAULT_DAILY, MASK_KEYS, dailyActive, dailyMasks } from "../shared/daily.js";
 import { DAILY_DIAGNOSTICS } from "../shared/daily-diagnostics.js";
+import { initDailySummary } from "./daily-summary.js";
 
 export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): void {
   const get = <T extends HTMLElement>(id: string): T => {
@@ -16,12 +17,13 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   const check = get<HTMLButtonElement>("checkDaily");
   const reset = get<HTMLButtonElement>("disableDaily");
   let current: DailyStatus | null = null, busy = false;
+  const renderSummary = initDailySummary();
 
   function render(): void {
     profile.disabled = busy;
     check.disabled = busy;
     reset.disabled = busy;
-    check.textContent = busy ? "Denetleniyor…" : "Günlük durumu denetle";
+    check.textContent = busy ? "Denetleniyor…" : "Denetle";
     check.setAttribute("aria-busy", String(busy));
     const settings = current?.settings;
     if (settings) profile.value = settings.profile;
@@ -30,6 +32,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
       inputs[key].checked = mask[key];
       inputs[key].disabled = busy || !settings;
     }
+    renderSummary(current, busy, mask);
     status.className = "integration__status";
     if (busy) { status.textContent = "Profil ve açık WhatsApp sekmeleri kontrol ediliyor…"; return; }
     if (!current) {

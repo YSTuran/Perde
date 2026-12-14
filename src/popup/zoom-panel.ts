@@ -42,7 +42,10 @@ export function initZoomPanel(refreshState: () => Promise<boolean>): void {
     status.className = "integration__status";
     joinStatus.className = "integration__status";
     if (busy) status.textContent = "Zoom ayarları güncelleniyor…";
-    else if (!current) status.textContent = "Zoom durumu okunamadı. Durumu denetle ile tekrar deneyin.";
+    else if (!current) {
+      status.className += " integration__status--warning";
+      status.textContent = "Zoom durumu okunamadı. Durumu denetle ile tekrar deneyin.";
+    }
     else if (!current.enabled) status.textContent = "Kapalı. Açarken yalnızca zoom.us ve alt alanları için site izni istenir.";
     else if (!current.scriptsRegistered || current.reloadRequired) {
       status.className += " integration__status--warning";

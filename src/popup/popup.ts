@@ -127,7 +127,7 @@ function render(result?: VerificationResult): void {
     summary.textContent = awaitingUnlockConfirmation
       ? (currentPresentation?.captureBusy ? "Paylaşım algılandı. Kilidi açarsanız WhatsApp izleyiciye görünebilir. Onaylıyor musunuz?"
         : "Kilidi açmak WhatsApp içeriğini yeniden görünür yapar. Devam etmek istediğinizi onaylayın.")
-      : "Sunum perdesi açık. Yeni ve yenilenen WhatsApp Web sekmeleri de kapalı kalır.";
+      : "Sunum kilidi açık. Yeni WhatsApp sekmeleri de kilitlenir.";
     unlockButton.textContent = awaitingUnlockConfirmation ? "Evet, kilidi aç" : "Kilidi aç";
   } else {
     const active = currentDaily && dailyActive(currentDaily.settings);
@@ -138,8 +138,8 @@ function render(result?: VerificationResult): void {
     statusBadge.textContent = onlyPartial ? "Günlük koruma kısmi"
       : uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";
     summary.textContent = active
-      ? "Günlük profil seçili alanları maskeler. Ekran paylaşmadan önce tüm sayfayı kapatan sunum kilidini kullanın."
-      : "Sunumdan önce tüm WhatsApp Web sekmelerini opak perdeyle kapatın.";
+      ? "Sunum kilidi kapalı. Paylaşmadan önce tüm sayfayı kilitleyin."
+      : "Sunum kilidi kapalı. Tüm WhatsApp sekmelerini kilitleyin.";
     lockButton.disabled = false;
   }
 

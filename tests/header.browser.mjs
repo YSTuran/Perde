@@ -188,7 +188,7 @@ try {
   await check("a malformed new schema cannot silently disable header protection",
     "testApp.send({kind:'GET_DAILY_DOCUMENT'}).dailyDocument.phase==='pending'");
   await b.evaluate("testApp.apply('off')");
-  await b.call("Emulation.setDeviceMetricsOverride", { width: 360, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await b.call("Emulation.setDeviceMetricsOverride", { width: 520, height: 600, deviceScaleFactor: 1, mobile: false });
   await b.go("/popup/popup.html");
   await b.waitFor("!document.getElementById('dailyHeaderNames').disabled");
   await b.evaluate("document.getElementById('dailyHeaderNames').click()");

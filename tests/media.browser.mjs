@@ -138,7 +138,7 @@ try {
     "testApp.send({kind:'APPLY_DAILY_SETTINGS',settings:{...testApp.daily,profile:'off',revision:0}}).dailyDocument.mediaPhase==='ready' && hidden('#photo img')");
   await b.evaluate("testApp.changeStorage({...testApp.daily,masks:{...testApp.daily.masks,media:undefined}})");
   await check("corrupt new settings stay covered", "doc().phase==='pending' && document.body.inert");
-  await b.call("Emulation.setDeviceMetricsOverride", { width: 360, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await b.call("Emulation.setDeviceMetricsOverride", { width: 520, height: 600, deviceScaleFactor: 1, mobile: false });
   await b.go("/popup/popup.html");
   await b.waitFor("!document.getElementById('dailyMedia').disabled");
   await b.evaluate("document.getElementById('dailyMedia').click()");

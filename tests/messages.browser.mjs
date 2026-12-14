@@ -139,7 +139,7 @@ try {
   await b.evaluate("testApp.changeStorage({...testApp.daily,masks:{...testApp.daily.masks,messageText:undefined}})");
   await check("malformed settings cannot silently disable message masking", "doc().phase==='pending' && document.body.inert");
   await b.evaluate("testApp.apply('off')");
-  await b.call("Emulation.setDeviceMetricsOverride", { width: 360, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await b.call("Emulation.setDeviceMetricsOverride", { width: 520, height: 600, deviceScaleFactor: 1, mobile: false });
   await b.go("/popup/popup.html");
   await b.waitFor("!document.getElementById('dailyMessageText').disabled");
   await b.evaluate("window.originalStatus=testApp.status;testApp.status=()=>({...originalStatus(),messageVerifiedTabs:testApp.daily.masks.messageText?1:0});document.getElementById('dailyMessageText').click()");

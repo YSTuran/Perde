@@ -4,6 +4,7 @@ Perde, WhatsApp Web icin gunluk gizlilik ve ekran paylasimi korumasi saglamayi h
 
 Bu depo temel güvenlik iskeletini, Google Meet/Zoom Web/Teams Web fizibilitelerini, onaylı mesajı ve liste, konuşma başlığı, mesaj metni, medya, yazma alanı, arama ve bilgi panelleri için günlük gizlilik prototipini içerir:
 
+- Gizlilik, Sunum ve Toplantılar sekmeleri; sabit kilit düğmesi ve Yardım ve tanı bölümü
 - Popup'tan manuel sunum kilidi
 - Yalnizca kilitleyen Chrome klavye kisayolu
 - Ayni profildeki WhatsApp Web sekmelerine merkezi durum yayini
@@ -95,9 +96,11 @@ npm test
 
 Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sohbet listesinin, konuşma başlığının ve seçildiğinde açık konuşmadaki mesaj metinlerini, medyayı, yazma ve arama alanlarını maskeler. Medya içeren mesajın açıklaması ve dosya adı da gizlenir. Kişi/grup bilgi panelleri ve tanınan ilgili pencereler ayrı bilgi paneli seçeneğiyle kapanır. Tanınmayan WhatsApp yüzeyleri için tam kapsam garantisi verilmez. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet otomasyonu deneysel olarak uygulanmıştır; izleyicide ilk kare koruması henüz doğrulanmamıştır. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
 
-`0.14.2` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Popup'taki **Google Meet → Test ölçümleri**, **Zoom Web → Zoom test ölçümleri** ve **Teams Web → Teams test ölçümleri** alanları platform başına son 30 olayı oturum belleğinde tutar; DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+`0.15.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Toplantı ölçümleri **Yardım ve tanı → Toplantı test ölçümleri** bölümündedir; platform başına son 30 olayı oturum belleğinde tutar. DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
 
-`0.14.2`, sohbet açık değilken yeni Windows indirme ekranının tanınmaması nedeniyle kalan doğrulama perdesini düzeltir. Ortak karşılama kontrolü ayrı küçük bir modüldedir; başlık, mesaj, medya ve yazma alanları açık konuşma yok olarak raporlanırken liste maskeleri sürer. Sohbet açma/kapatma, kayıtlı profille yenileme, bilinmeyen ekranın kapalı kalması ve tam kilit önceliği sınandı. 185 otomatik test ve 367 sentetik Chrome kontrolü geçti. Görsellerdeki sabit uygulama yazıları temel alındı; gerçek WhatsApp üzerinde düzeltmenin canlı kabulü bekleniyor.
+`0.15.0`, menüyü **Gizlilik / Sunum / Toplantılar** sekmelerine ayırır. Kilit ve önemli uyarılar üstte, yardım bağlantısı altta kalır; yalnızca içerik bölümü kayar. Hazır profiller kısa özetle gösterilir, maske ayrıntıları ve platform ayarları gerektiğinde açılır. Ayrıntılı raporlar Yardım ve tanıdadır. Taslak/önizleme sekme geçişlerinde korunur. 185 otomatik test ve 407 sentetik Chrome kontrolü geçti. Kullanım ve canlı kabul adımları [sekmeli menü](docs/popup-menu.md) belgesindedir.
+
+`0.14.2`, sohbet açık değilken yeni Windows indirme ekranının tanınmaması nedeniyle kalan doğrulama perdesini düzeltir. Ortak karşılama kontrolü ayrı küçük bir modüldedir; başlık, mesaj, medya ve yazma alanları açık konuşma yok olarak raporlanırken liste maskeleri sürer. Sohbet açma/kapatma, kayıtlı profille yenileme, bilinmeyen ekranın kapalı kalması ve tam kilit önceliği sınandı. 185 otomatik test ve 367 sentetik Chrome kontrolü geçti. Görsellerdeki sabit uygulama yazıları temel alındı; kullanıcı sonraki gerçek WhatsApp denemesinde sorunun çözüldüğünü doğruladı.
 
 `0.14.1`, günlük koruma sorunlarını ayırmak için tanı raporlaması ekler. Bağlantı, zaman aşımı, sürüm/revizyon farkı, tutarsız rapor ve denetimin kesildiği alan menüde ayrı gösterilir. Yalnızca sabit neden kodları ve sekme sayıları aktarılır; hata metni, yığın izi veya sohbet içeriği saklanmaz. 185 otomatik test ve 318 sentetik Chrome kontrolü geçti. Bu tanı sürümünde canlı hatanın tetikleyicisi henüz kesinleşmemişti; sonraki sohbet kapalı ekran bulgusu 0.14.2 bölümündedir.
 

@@ -1,4 +1,6 @@
-# Günlük gizlilik — liste ve açık konuşma prototipi (0.14.2)
+# Günlük gizlilik — liste ve açık konuşma prototipi (0.15.0)
+
+0.15.0 menüsünde profiller **Gizlilik**, kısa kontrol **Denetle**, tam alan raporu **Ayrıntılar / Yardım ve tanı** bölümündedir. Maskeler **Maskeleri düzenle** altında açılır. [Sekmeli menü kullanımı](popup-menu.md).
 
 Bu aşama WhatsApp Web'in sohbet listesindeki kişi/grup adını, avatarı ve son mesaj önizlemesini; açık konuşmanın başlığındaki isim/alt bilgi ve profil fotoğrafını kapsar. Bu bir görsel maskelemedir; içerik WhatsApp'ın DOM'unda kalır. Mesaj metinleri artık ayrı bir seçenekle maskelenir; kapsamı ve denemesi [mesaj maskesi](message-privacy.md) belgesindedir. Medya için ayrı [medya maskesi](media-privacy.md) seçeneği vardır. Yazma alanı için bağımsız [taslak maskesi](composer-privacy.md) vardır. [Arama maskesi](search-privacy.md) genel aramayı ve konuşma içi aramayı kapsar. Açılan kişi/grup bilgi panelleri ve ilgili pencereler için bağımsız [bilgi paneli maskesi](panel-privacy.md) vardır. Durumlar, bildirimler, ses ve tanınmayan yüzeyler kapsam garantisine dahil değildir. Ekran paylaşımı için tam **Sunum kilidi** kullanılmalıdır.
 
@@ -106,6 +108,7 @@ node tests/panels.browser.mjs
 node tests/intensive.browser.mjs
 node tests/daily-diagnostics.browser.mjs
 node tests/welcome.browser.mjs
+node tests/menu.browser.mjs
 node tests/p1.browser.mjs
 ```
 
@@ -123,6 +126,7 @@ node tests/p1.browser.mjs
 - 11 tanı Chrome kontrolü: gerçek içerik raporunun worker doğrulamasına verilmesi, altı modülde hata enjeksiyonu, gerçek liste sınırı, normal medya yokluğu, kurtarma ve popup tanı metni.
 - 49 karşılama Chrome kontrolü: yeni indirme kartı, hazır/tekil maskeler, olmayan alanların ayrı sayılması, liste koruması, sohbet açma/kapatma, ilk yükleme/yenileme, sahte/gizli/eksik işaretlerin reddi, menü ve tam kilit önceliği.
 - 20 P1 Chrome kontrolü: üst katman/modal/tam ekran, rolünü kaybeden satırlar ve geri-ileri önbelleği.
+- 40 menü Chrome kontrolü: sekmeler/klavye, sabit kilit, profil özetleri, taslak/önizleme, uyarı bağlantıları, platform izinleri, ölçümler ve dar/kısa pencere yerleşimi.
 - Gerçek WhatsApp DOM'u, gerçek uzantı mesaj taşıması ve canlı toplantı akışı bu sentetik tarayıcı testinin kapsamı dışındadır.
 
 ## Canlı kabul adımları
