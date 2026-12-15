@@ -3,6 +3,7 @@ import { initZoomPanel } from "./zoom-panel.js";
 import { initTeamsPanel } from "./teams-panel.js";
 import { initPresentationPanel } from "./presentation-panel.js";
 import { initDailyPanel } from "./daily-panel.js";
+import { initPrivacyExtras } from "./privacy-extras.js";
 import { dailyActive } from "../shared/daily.js";
 
 const statusBadge = getElement<HTMLSpanElement>("statusBadge");
@@ -134,7 +135,8 @@ function render(result?: VerificationResult): void {
     const uncertain = !currentDaily || currentDaily.unavailableTabs > 0 || currentDaily.blockedTabs > 0 || currentDaily.partialTabs > 0;
     const onlyPartial = currentDaily && currentDaily.partialTabs > 0 && currentDaily.unavailableTabs === 0 &&
       currentDaily.blockedTabs === 0 && currentDaily.headerBlockedTabs === 0 && currentDaily.messageBlockedTabs === 0 && currentDaily.mediaBlockedTabs === 0 && currentDaily.composerBlockedTabs === 0 && currentDaily.searchBlockedTabs === 0 && currentDaily.infoBlockedTabs === 0;
-    statusBadge.className = uncertain ? "status status--warning" : active ? "status" : "status status--off";
+    statusBadge.className = currentDaily?.hiddenItemsOnly ? "status status--info"
+      : uncertain ? "status status--warning" : active ? "status" : "status status--off";
     statusBadge.textContent = onlyPartial ? "Günlük koruma kısmi"
       : uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";
     summary.textContent = active
@@ -441,6 +443,7 @@ void refreshMeetIntegration().then(() => refreshState());
 initZoomPanel(refreshState);
 initTeamsPanel(refreshState);
 initPresentationPanel(refreshState);
+initPrivacyExtras();
 initDailyPanel((value) => {
   currentDaily = value;
   // A daily response must not erase a failed full-curtain acknowledgement.

@@ -112,7 +112,7 @@ const perdeDailySearch = (() => {
     const target = event.target;
     if (event.type === "click" && target instanceof Element) {
       const button = target.closest(BUTTON);
-      if (!button?.closest("#main > header") || !button.querySelector('[data-icon="search"], [data-icon="wds-ic-search"]')) return false;
+      if (!button?.closest("#main header") || !button.querySelector('[data-icon="search"], [data-icon="wds-ic-search"]')) return false;
       opening = !Array.from(panels).some((p) => p.isConnected);
       return true;
     }

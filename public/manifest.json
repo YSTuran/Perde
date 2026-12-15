@@ -6,6 +6,7 @@
   "description": "WhatsApp Web sekmelerini sunumdan önce opak bir perdeyle kilitler.",
   "minimum_chrome_version": "116",
   "permissions": ["scripting", "storage", "tabs", "alarms"],
+  "optional_permissions": ["idle"],
   "host_permissions": ["https://web.whatsapp.com/*"],
   "optional_host_permissions": [
     "https://meet.google.com/*",
@@ -34,8 +35,8 @@
   "content_scripts": [
     {
       "matches": ["https://web.whatsapp.com/*"],
-      "css": ["content/whatsapp.css", "content/daily.css", "content/messages.css", "content/media.css", "content/composer.css", "content/search.css", "content/panels.css"],
-      "js": ["content/daily-welcome.js", "content/daily-header.js", "content/daily-panels.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js"],
+      "css": ["content/whatsapp.css", "content/daily.css", "content/messages.css", "content/media.css", "content/composer.css", "content/search.css", "content/panels.css", "content/reveal.css"],
+      "js": ["content/daily-welcome.js", "content/daily-header.js", "content/daily-panels.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js", "content/daily-reveal.js"],
       "run_at": "document_start",
       "all_frames": false
     }

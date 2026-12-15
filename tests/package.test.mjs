@@ -11,8 +11,9 @@ test("built manifest registers the early WhatsApp protection", async () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.background.type, "module");
   assert.equal(whatsappScript.run_at, "document_start");
-  assert.deepEqual(whatsappScript.css, ["content/whatsapp.css", "content/daily.css", "content/messages.css", "content/media.css", "content/composer.css", "content/search.css", "content/panels.css"]);
-  assert.deepEqual(whatsappScript.js, ["content/daily-welcome.js", "content/daily-header.js", "content/daily-panels.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js"]);
+  assert.deepEqual(whatsappScript.css, ["content/whatsapp.css", "content/daily.css", "content/messages.css", "content/media.css", "content/composer.css", "content/search.css", "content/panels.css", "content/reveal.css"]);
+  assert.deepEqual(whatsappScript.js, ["content/daily-welcome.js", "content/daily-header.js", "content/daily-panels.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js", "content/daily-reveal.js"]);
+  assert.deepEqual(manifest.optional_permissions, ["idle"]);
 });
 
 test("built manifest keeps Google Meet access optional", async () => {

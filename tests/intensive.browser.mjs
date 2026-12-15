@@ -74,7 +74,7 @@ try {
   await check("a recovered region resumes intensive without changing preferences", "doc().composerPhase==='ready' && !document.body.inert && hidden('#draft') && testApp.daily.profile==='intensive'");
   await b.call("Emulation.setDeviceMetricsOverride", { width: 520, height: 600, deviceScaleFactor: 1, mobile: false });
   await b.go("/popup/popup.html"); await b.waitFor("!document.querySelector('#dailyProfile').disabled");
-  await b.evaluate("window.q=s=>document.querySelector(s);testApp.daily.masks=" + JSON.stringify(choices) + ";window.controls=[...document.querySelectorAll('.daily-masks input')]");
+  await b.evaluate("window.q=s=>document.querySelector(s);testApp.daily.masks=" + JSON.stringify(choices) + ";window.controls=[...document.querySelectorAll('#dailyMaskOptions .daily-masks input')]");
   await select("intensive");
   await check("popup selects all ten checkboxes without overwriting custom storage", "controls.length===10 && controls.every(n=>n.checked&&!n.disabled) && testApp.daily.masks.names && !testApp.daily.masks.media");
   await check("intensive label fits the fixed popup", "document.documentElement.scrollWidth<=innerWidth && q('#dailyProfile').getBoundingClientRect().right<=innerWidth");

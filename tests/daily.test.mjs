@@ -228,6 +228,24 @@ test("partially recognized headers count applied masks separately from fully ver
   assert.equal(result.headerBlockedTabs, 0);
   assert.deepEqual(result.headerIssues, [{ code: "controls", tabs: 1 }]);
 });
+test("hidden extras are informational only when every tab confirms the remaining controls and masks", async () => {
+  const h = harness([{ id: 1 }, { id: 2 }]);
+  h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "intensive");
+  const doc = { version: 7, revision: h.local[DAILY_KEY].revision, phase: "partial", rows: 20, blockedRows: 1,
+    headerPhase: "partial", headerIssue: "controls", listPhase: "partial", messagePhase: "partial", mediaPhase: "partial",
+    partialRowsOnly: true, searchPhase: "ready", composerPhase: "ready", infoPhase: "absent" };
+  for (const [change, informational] of [
+    [{}, true], [{ partialRowsOnly: undefined }, false], [{ blockedRows: 20 }, false],
+    [{ headerPhase: "blocked", headerIssue: "avatar" }, false], [{ messagePhase: "blocked" }, false],
+    [{ mediaPhase: "blocked" }, false], [{ infoPhase: "partial" }, false], [{ searchPhase: "partial" }, false],
+    [{ composerPhase: "partial" }, false], [{ phase: "blocked", listPhase: "blocked" }, false],
+    [{ revision: -1 }, false],
+  ]) {
+    h.respond((id) => ({ ok: true, dailyDocument: id === 1 ? doc : { ...doc, ...change } }));
+    assert.equal((await getDailyStatus()).hiddenItemsOnly, informational, JSON.stringify(change));
+  }
+});
+
 test("a partial header must not claim full success or hide missing identity/tooltip failures", async () => {
   const h = harness();
   h.local[DAILY_KEY] = nextDaily(DEFAULT_DAILY, "shared");

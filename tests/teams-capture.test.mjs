@@ -73,12 +73,17 @@ test("missing capture API reports an unavailable hook", () => {
 
 test("Teams isolated bridge rejects foreign windows, malformed signals and page-forged joins", async () => {
   const messages = [], listeners = [];
-  let receiver;
+  let receiver, probeId;
   const window = { location: { origin: "https://teams.live.com" },
-    postMessage() {}, addEventListener(_, fn) { listeners.push(fn); } };
+    postMessage(data) { probeId = data.probeId; }, addEventListener(_, fn) { listeners.push(fn); } };
   const chrome = { runtime: { id: "extension", onMessage: { addListener(fn) { receiver = fn; } },
     sendMessage: async (value) => { messages.push(value); } } };
-  vm.runInNewContext(isolated, { window, chrome, setTimeout: (fn) => fn() });
+  vm.runInNewContext(isolated, { window, chrome, crypto: { randomUUID: () => "probe-12345678" },
+    setTimeout: () => 1, clearTimeout() {} });
+  const acknowledgeProbe = () => listeners[0]({ source: window, origin: window.location.origin,
+    data: { source: "perde-teams-main", version: 1, platform: "teams", type: "bridge-ready", ready: true, probeId } });
+  acknowledgeProbe();
+  await flush();
   const valid = { source: "perde-teams-main", version: 1, platform: "teams", type: "capture-requested",
     attemptId: "12345678-abcd", occurredAt: 100 };
   const fire = (data, overrides = {}) => listeners[0]({ source: window, origin: window.location.origin, data, ...overrides });
@@ -93,9 +98,10 @@ test("Teams isolated bridge rejects foreign windows, malformed signals and page-
   await flush();
   assert.equal(messages.length, 2);
   assert.equal(messages[1].signal.secret, undefined);
-  fire({ ...valid, type: "bridge-ready", ready: true });
   let response;
   receiver({ kind: "GET_TEAMS_BRIDGE_STATUS" }, { id: "extension" }, (value) => { response = value; });
+  acknowledgeProbe();
+  await flush();
   assert.equal(response.bridgeStatus.ready, true);
 });
 

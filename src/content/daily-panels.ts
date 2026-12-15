@@ -18,7 +18,9 @@ const perdeDailyPanels = (() => {
     return active && Array.from(covered).some((root) => root.isConnected && (root === node || root.contains(node)));
   }
   function visible(node: HTMLElement): boolean {
-    return node.isConnected && !!node.getClientRects().length && !node.closest("[hidden]") && getComputedStyle(node).display !== "none";
+    if (!node.isConnected || node.closest('[hidden], [aria-hidden="true"]') || getComputedStyle(node).display === "none") return false;
+    const rect = node.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 && rect.left < innerWidth && rect.top < innerHeight;
   }
   function isSearch(node: HTMLElement): boolean {
     if (node.matches(INFO) || node.querySelector(INFO)) return false;
@@ -33,7 +35,7 @@ const perdeDailyPanels = (() => {
   }
   function kind(button: HTMLElement): "close" | "back" | null {
     const label = button.getAttribute("aria-label") ?? button.getAttribute("title") ?? "";
-    const icon = button.querySelector("[data-icon]")?.getAttribute("data-icon") ?? "";
+    const icon = (button.matches("[data-icon]") ? button : button.querySelector("[data-icon]"))?.getAttribute("data-icon") ?? "";
     if (CLOSE.test(label) || button.matches('[data-testid="btn-closer-drawer"]') ||
       ["x", "x-alt", "x-viewer", "wds-ic-x"].includes(icon)) return "close";
     return BACK.test(label) || ["back", "back-alt", "wds-ic-arrow-left"].includes(icon) ? "back" : null;
@@ -97,7 +99,7 @@ const perdeDailyPanels = (() => {
     if (!(target instanceof Element)) return false;
     const action = target.closest<HTMLElement>(BUTTON + ', [role="menuitem"]');
     const label = action?.getAttribute("aria-label") ?? "";
-    const header = target.closest("#main > header");
+    const header = target.closest("#main header");
     const identity = header && (target.closest('[data-perde-header-part="identity"], [data-perde-header-part="avatar"]') ||
       (action && !action.querySelector('[data-icon="search"], [data-icon="menu"], [data-icon*="call"]') &&
         action.querySelector('[data-testid="conversation-info-header-chat-title"], span[title], img, [data-icon^="default-"]')));

@@ -1,5 +1,6 @@
 import { DEFAULT_DAILY, MASK_KEYS, dailyActive, dailyMasks } from "../shared/daily.js";
 import { DAILY_DIAGNOSTICS } from "../shared/daily-diagnostics.js";
+import { STRUCTURE_LABELS, validStructure } from "../shared/daily-structure.js";
 import { initDailySummary } from "./daily-summary.js";
 
 export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): void {
@@ -16,6 +17,25 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   const status = get<HTMLParagraphElement>("dailyStatus");
   const check = get<HTMLButtonElement>("checkDaily");
   const reset = get<HTMLButtonElement>("disableDaily");
+  const structureCheck = get<HTMLButtonElement>("dailyStructureCheck");
+  const structureReport = get<HTMLPreElement>("dailyStructureReport");
+  structureCheck.addEventListener("click", () => {
+    structureCheck.disabled = true;
+    structureReport.hidden = false;
+    structureReport.textContent = "Yapı denetleniyor…";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void Promise.race([
+      chrome.runtime.sendMessage({ kind: "GET_DAILY_STRUCTURE" } satisfies RuntimeRequest) as Promise<RuntimeReply>,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Timeout")), 6000); }),
+    ]).then((reply) => {
+      if (!reply.ok || !("dailyStructures" in reply)) throw new Error("Missing report");
+      structureReport.textContent = reply.dailyStructures.length ? reply.dailyStructures.map((report, index) =>
+        "WhatsApp sekmesi " + (index + 1) + "\n" + (validStructure(report)
+          ? (Object.keys(STRUCTURE_LABELS) as Array<keyof DailyStructure>).map((key) => STRUCTURE_LABELS[key] + ": " + report[key]).join("\n")
+          : "Sekmeden yanıt alınamadı.")).join("\n\n") : "Açık WhatsApp sekmesi bulunamadı.";
+    }).catch(() => { structureReport.textContent = "Rapor alınamadı. WhatsApp sekmesini yenileyip tekrar deneyin."; })
+      .finally(() => { clearTimeout(timer); structureCheck.disabled = false; });
+  });
   let current: DailyStatus | null = null, busy = false;
   const renderSummary = initDailySummary();
 
@@ -43,13 +63,20 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     const { totalTabs, verifiedTabs, blockedTabs, unavailableTabs } = current;
     const notes: string[] = [];
     const areas: string[] = [];
+    function area(label: string, verified: number, partial = 0, absent = 0): void {
+      const applicable = totalTabs - absent;
+      if (!applicable) return;
+      if (partial === applicable) areas.push(label + ": " + partial + " sekmede kısmen doğrulandı.");
+      else areas.push(label + ": " + verified + "/" + applicable + " doğrulandı." +
+        (partial ? " " + partial + " sekmede kısmen doğrulandı." : ""));
+    }
     if (mask.names || mask.avatars || mask.previews)
-      areas.push("Liste: " + current.listVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      area("Liste", current.listVerifiedTabs, current.listPartialTabs);
     if (mask.headerNames || mask.headerAvatars) {
       const partial = current.headerPartialTabs ?? 0;
-      areas.push(partial
-        ? "Başlık: " + (current.headerVerifiedTabs + partial) + "/" + totalTabs + " sekmede seçili maskeler uygulandı."
-        : "Başlık: " + current.headerVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      if (partial) areas.push("Başlık: " + (current.headerVerifiedTabs + partial) + "/" +
+        (totalTabs - current.headerAbsentTabs) + " sekmede seçili maskeler uygulandı.");
+      else area("Başlık", current.headerVerifiedTabs, 0, current.headerAbsentTabs);
       if (partial) notes.push(partial + " sekmede başlık kısmen doğrulandı; tanınmayan ek öğeler gizli tutuldu.");
       if (current.headerAbsentTabs) areas.push(current.headerAbsentTabs + " sekmede açık konuşma yok.");
       if (current.headerBlockedTabs) notes.push(current.headerBlockedTabs + " sekmede başlık tanınamadı ve gizli tutuldu.");
@@ -64,34 +91,35 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
         if (Object.hasOwn(explanations, issue.code)) notes.push(explanations[issue.code] + " (" + issue.tabs + " sekme)");
       }
     }
-    if ((mask.names || mask.avatars || mask.previews) && current.listVerifiedTabs < totalTabs &&
-      !blockedTabs && !unavailableTabs) notes.push("Tanınmayan liste satırları gizlendi.");
+    if (current.listPartialTabs) notes.push("Tanınmayan liste öğeleri gizlendi.");
     if (mask.messageText) {
-      areas.push("Mesajlar: " + current.messageVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      area("Mesajlar", current.messageVerifiedTabs, current.messagePartialTabs, current.messageAbsentTabs);
       if (current.messagePartialTabs) notes.push(current.messagePartialTabs + " sekmede metinler maskelendi; tanınmayan mesaj öğeleri gizli tutuldu.");
       if (current.messageBlockedTabs) notes.push(current.messageBlockedTabs + " sekmede mesaj alanı doğrulanamadı ve gizli tutuldu.");
       if (current.messageAbsentTabs) areas.push(current.messageAbsentTabs + " sekmede açık konuşma yok.");
     }
     if (mask.media) {
-      areas.push("Medya: " + current.mediaVerifiedTabs + "/" + totalTabs + " doğrulandı.");
-      if (current.mediaPartialTabs) notes.push(current.mediaPartialTabs + " sekmede tanınmayan mesaj veya görüntüleyici öğeleri gizli tutuldu.");
+      area("Medya", current.mediaVerifiedTabs, current.mediaPartialTabs, current.mediaAbsentTabs);
+      if (current.mediaPartialTabs) notes.push(current.hiddenItemsOnly
+        ? current.mediaPartialTabs + " sekmede tanınmayan mesaj öğeleri medya maskesi altında tutuldu."
+        : current.mediaPartialTabs + " sekmede tanınmayan mesaj veya görüntüleyici öğeleri gizli tutuldu.");
       if (current.mediaBlockedTabs) notes.push(current.mediaBlockedTabs + " sekmede medya alanı doğrulanamadı ve gizli tutuldu.");
       if (current.mediaAbsentTabs) areas.push(current.mediaAbsentTabs + " sekmede açık konuşma yok.");
     }
     if (mask.composer) {
-      areas.push("Yazma alanı: " + current.composerVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      area("Yazma alanı", current.composerVerifiedTabs, current.composerPartialTabs, current.composerAbsentTabs);
       if (current.composerPartialTabs) notes.push(current.composerPartialTabs + " sekmede taslak gizlendi; gönderme düğmesi doğrulanamadı.");
       if (current.composerBlockedTabs) notes.push(current.composerBlockedTabs + " sekmede yazma alanı tanınamadı ve gizli tutuldu.");
       if (current.composerAbsentTabs) areas.push(current.composerAbsentTabs + " sekmede açık konuşma yok.");
     }
     if (mask.search) {
-      areas.push("Arama: " + current.searchVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      area("Arama", current.searchVerifiedTabs, current.searchPartialTabs, current.searchAbsentTabs);
       if (current.searchPartialTabs) notes.push(current.searchPartialTabs + " sekmede tanınmayan arama öğeleri gizli tutuldu; bazı kontroller kullanılamayabilir.");
       if (current.searchBlockedTabs) notes.push(current.searchBlockedTabs + " sekmede arama alanı tanınamadı ve gizli tutuldu.");
       if (current.searchAbsentTabs) areas.push(current.searchAbsentTabs + " sekmede arama alanı açık değil.");
     }
     if (mask.infoPanels) {
-      areas.push("Bilgi panelleri: " + current.infoVerifiedTabs + "/" + totalTabs + " doğrulandı.");
+      area("Bilgi panelleri", current.infoVerifiedTabs, current.infoPartialTabs, current.infoAbsentTabs);
       if (current.infoPartialTabs) notes.push(current.infoPartialTabs + " sekmede panel gizli tutuldu; bazı kapatma/geri kontrolleri doğrulanamadı.");
       if (current.infoBlockedTabs) notes.push(current.infoBlockedTabs + " sekmede bilgi paneli doğrulanamadı ve gizli tutuldu.");
       if (current.infoAbsentTabs) areas.push(current.infoAbsentTabs + " sekmede açık bilgi paneli yok.");
@@ -101,8 +129,9 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     for (const d of diagnostics) notes.push("Tanı [" + d.code + "], " + d.tabs + " sekme: " + DAILY_DIAGNOSTICS[d.code]);
     if (unavailableTabs && !diagnostics.length) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
     if (notes.length) {
-      status.className += " integration__status--warning";
-      status.textContent = areas.concat(notes).join(" ") + " Gerekirse günlük profili kapatabilirsiniz.";
+      status.className += current.hiddenItemsOnly ? " integration__status--info" : " integration__status--warning";
+      status.textContent = areas.concat(notes).join(" ");
+      if (!current.hiddenItemsOnly) status.textContent += " Gerekirse günlük profili kapatabilirsiniz.";
     } else if (!dailyActive(current.settings)) {
       status.textContent = totalTabs
         ? "Günlük maskeler kapalı; " + verifiedTabs + "/" + totalTabs + " sekme doğruladı. Sunum kilidi ayrı çalışır."

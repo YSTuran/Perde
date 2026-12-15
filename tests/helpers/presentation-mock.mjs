@@ -30,7 +30,7 @@ export function presentationHarness() {
       onMessage: event("message"), onInstalled: event("installed"), onStartup: event("startup") },
     storage: { local: area(local), session: area(session) },
     alarms: { async create(name, info) { alarms.set(name, info); }, async clear(name) { return alarms.delete(name); }, onAlarm: event("alarm") },
-    permissions: { async contains() { return true; }, onRemoved: event("permissions") },
+    permissions: { async contains() { return true; }, onRemoved: event("permissions"), onAdded: event("permissionAdded") },
     scripting: { async getRegisteredContentScripts() { return []; }, async registerContentScripts() {},
       async updateContentScripts() {}, async unregisterContentScripts() {} },
     commands: { onCommand: event("command") },

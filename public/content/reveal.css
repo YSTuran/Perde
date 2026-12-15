@@ -1,0 +1,6 @@
+:root:not([data-perde-state="unlocked"]) #perde-reveal-root,
+:root:not([data-perde-daily-ready="true"]) #perde-reveal-root,
+:root:not([data-perde-reveal-available="true"]) #perde-reveal-root,
+:root[data-perde-daily-blocked="true"] #perde-reveal-root {
+  display: none !important;
+}

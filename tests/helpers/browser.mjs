@@ -73,7 +73,11 @@ export async function browserHarness(fixture, preload) {
       if (message.error) request.no(new Error(JSON.stringify(message.error))); else request.yes(message.result);
     });
     await call("Page.enable"); await call("Runtime.enable");
-    await call("Page.addScriptToEvaluateOnNewDocument", { source: preload });
+    const privacyStorageMock = `
+      if (window.chrome?.storage && !window.chrome.storage.local) {
+        window.chrome.storage.local = { async get() { return {}; }, async set() {} };
+      }`;
+    await call("Page.addScriptToEvaluateOnNewDocument", { source: preload + "\n;" + privacyStorageMock });
     async function evaluate(expression) {
       const result = await call("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
       if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);

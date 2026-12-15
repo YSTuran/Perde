@@ -4,9 +4,10 @@ const perdeDailyWelcome = (() => {
   const INTRO = '[data-icon="intro-md-beta-logo-dark"], [data-icon="intro-md-beta-logo-light"], ' +
     '[data-testid="intro-md-beta-logo-dark"], [data-testid="intro-md-beta-logo-light"], ' +
     '[data-asset-intro-image-light="true"], [data-asset-intro-image-dark="true"]';
-  const CHAT = '#main, [data-testid="conversation-info-header-chat-title"], ' +
-    '[data-testid="conversation-panel-messages"], .message-in, .message-out, ' +
-    '[data-testid="msg-container"], [data-testid="conversation-compose-box-input"]';
+  // Some versions keep the conversation shell mounted on the welcome screen.
+  const CHAT_CONTENT = '.message-in, .message-out, [data-testid="msg-container"], ' +
+    '[data-testid="conversation-compose-box-input"], #main [contenteditable="true"], ' +
+    '#main [contenteditable="plaintext-only"], footer [contenteditable="true"], footer [contenteditable="plaintext-only"]';
   const EXCLUDE = '#side, #pane-side, header, footer, nav, aside, dialog, [role="dialog"], ' +
     '[role="menu"], [contenteditable="true"], script, style, template, svg';
   const HEADING = /^(?:Windows için WhatsApp['’]ı indirin|Download WhatsApp for Windows)$/iu;
@@ -20,7 +21,14 @@ const perdeDailyWelcome = (() => {
       getComputedStyle(node).display !== "none";
   }
   return function isWelcome(): boolean {
-    if (!document.body || document.querySelector(CHAT)) return false;
+    if (!document.body || Array.from(document.querySelectorAll(CHAT_CONTENT)).some(present)) return false;
+    const main = document.getElementById("main");
+    if (!main && Array.from(document.querySelectorAll('[data-testid="conversation-info-header-chat-title"], ' +
+      '[data-testid="conversation-panel-messages"], [data-testid="chat-title"]')).some(present)) return false;
+    // A mounted shell is acceptable only with its expected boundaries.
+    if (main && (!main.querySelector("header") || !main.querySelector("footer") ||
+      !main.querySelector('[data-testid="conversation-panel-messages"]'))) return false;
+    if (Array.from(document.body.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')).some(present)) return false;
     for (const intro of Array.from(document.querySelectorAll(INTRO))) {
       if (!intro.closest('#side, #pane-side, dialog, [role="dialog"]') && present(intro)) return true;
     }
@@ -37,7 +45,7 @@ const perdeDailyWelcome = (() => {
     });
     let visited = 0;
     while (walker.nextNode()) {
-      if (++visited > 600) return false;
+      if (++visited > 2000) return false;
       const title = walker.currentNode as Element;
       if (title.contains(side) || !title.matches('div, span, h1, h2, h3, p, [role="heading"]') ||
         title.childElementCount > 6 || !HEADING.test(text(title)) || !present(title)) continue;

@@ -23,7 +23,10 @@ export function initDailySummary(): (current: DailyStatus | null, busy: boolean,
     if (profile) previousProfile = profile;
     status.className = "integration__status";
     if (busy) { status.textContent = "Profil ve açık sekmeler denetleniyor…"; return; }
-    if (!current || current.unavailableTabs || current.blockedTabs || current.partialTabs) {
+    if (current?.hiddenItemsOnly) {
+      status.className += " integration__status--info";
+      status.textContent = "Maskeler uygulandı. Tanınmayan öğeler gizli tutuluyor.";
+    } else if (!current || current.unavailableTabs || current.blockedTabs || current.partialTabs) {
       status.className += " integration__status--warning";
       status.textContent = !current ? "Günlük ayarlar okunamadı. Yeniden denetleyin." :
         current.unavailableTabs ? current.unavailableTabs + " sekmeden güncel yanıt alınamadı. Ayrıntıları kontrol edin." :

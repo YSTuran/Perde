@@ -147,6 +147,7 @@ type HeaderIssue = "root" | "limit" | "tooltip" | "title" | "avatar" | "layout" 
 type DailyEvaluationArea = "list" | "header" | "messages" | "media" | "composer" | "search" | "info" | "coordinator";
 type DailyEvaluationError = DailyEvaluationArea | "list-limit";
 type DailyDiagnosticCode = DailyEvaluationError | "discarded" | "connection" | "timeout" | "reply" | "version" | "revision" | "status" | "pending";
+type DailyStructure = Record<keyof typeof import("../shared/daily-structure.js").STRUCTURE_LABELS, number>;
 interface DailyDocumentStatus {
   version: 7;
   revision: number;
@@ -156,6 +157,7 @@ interface DailyDocumentStatus {
   listPhase: "off" | "covered" | "ready" | "partial" | "blocked" | "pending";
   headerPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   headerIssue?: HeaderIssue;
+  partialRowsOnly?: true;
   evaluationError?: DailyEvaluationError;
   messagePhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
   mediaPhase: "off" | "ready" | "partial" | "absent" | "blocked" | "pending";
@@ -172,6 +174,8 @@ interface DailyStatus {
   blockedTabs: number;
   unavailableTabs: number;
   listVerifiedTabs: number;
+  listPartialTabs: number;
+  hiddenItemsOnly: boolean;
   headerVerifiedTabs: number;
   headerAbsentTabs: number;
   headerBlockedTabs: number;
@@ -200,6 +204,9 @@ interface DailyStatus {
 }
 
 type RuntimeRequest =
+  | { kind: "GET_DAILY_STRUCTURE" }
+  | { kind: "GET_IDLE_SETTINGS" }
+  | { kind: "SET_IDLE_SETTINGS"; settings: { enabled: boolean; minutes: 1 | 5 | 15 } }
   | { kind: "GET_STATE" }
   | { kind: "GET_DAILY_SETTINGS" }
   | { kind: "GET_DAILY_STATUS" }
@@ -244,6 +251,9 @@ type RuntimeRequest =
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
+  | { ok: true; dailyStructure: DailyStructure }
+  | { ok: true; dailyStructures: Array<DailyStructure | null> }
+  | { ok: true; idle: { enabled: boolean; minutes: 1 | 5 | 15 } }
   | { ok: true; daily: DailyStatus }
   | { ok: true; dailySettings: DailySettings }
   | { ok: true; dailyDocument: DailyDocumentStatus }

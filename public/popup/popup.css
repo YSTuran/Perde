@@ -68,6 +68,7 @@ textarea { resize: vertical; min-height: 88px; }
 .message-preview { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #b8cec2; background: #e5f0e8; border-radius: 8px; padding: 12px; line-height: 1.5; margin-bottom: 10px; }
 .integration__description { margin: 9px 0; color: #536b63; font-size: 12px; line-height: 1.45; }
 .integration__status { margin: 9px 0 0; border-radius: 8px; padding: 9px 10px; background: #ecece7; color: #53615c; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.status--info, .integration__status--info { background: #e9f1f7; color: #2e5269; }
 .integration__status--success { background: #e7f0e7; color: #245747; }
 .integration__status--warning { background: #fff0d7; color: #673d08; }
 

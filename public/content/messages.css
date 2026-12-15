@@ -15,15 +15,15 @@
 :root[data-perde-messages="true"] #main [data-perde-message="region"]::after {
   visibility: hidden !important;
 }
-:root[data-perde-messages="true"] #main :is(.message-in, .message-out, [data-testid="msg-container"])[data-perde-message="row"] {
+:root[data-perde-messages="true"] #main :is(.message-in, .message-out, [data-testid="msg-container"], [role="application"] [role="row"])[data-perde-message="row"] {
   position: relative !important;
 }
-:root[data-perde-messages="true"] #main :is(.message-in, .message-out, [data-testid="msg-container"])[data-perde-message="row"]::after {
+:root[data-perde-messages="true"] #main :is(.message-in, .message-out, [data-testid="msg-container"], [role="application"] [role="row"])[data-perde-message="row"]::after {
   content: "" !important; position: absolute !important; inset: 0 !important;
   background: #23463c !important; border-radius: 6px !important;
   visibility: visible !important; pointer-events: none !important; z-index: 0 !important;
 }
-:root[data-perde-messages="true"]:not([data-perde-media-active="true"]) #main :is(.message-in, .message-out, [data-testid="msg-container"])[data-perde-message="row"] :is([data-testid="image-thumb"] img, video)[data-perde-message="media"] {
+:root[data-perde-messages="true"]:not([data-perde-media-active="true"]) #main :is(.message-in, .message-out, [data-testid="msg-container"], [role="application"] [role="row"])[data-perde-message="row"] :is([data-testid="image-thumb"] img, video)[data-perde-message="media"] {
   visibility: visible !important; position: relative !important; z-index: 1 !important;
   pointer-events: none !important; font-size: 0 !important; color: transparent !important;
 }

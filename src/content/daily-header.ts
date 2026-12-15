@@ -3,10 +3,16 @@
 // WhatsApp stores are accessed.
 const perdeDailyHeader = (() => {
   const TITLE = '[data-testid="conversation-info-header-chat-title"]';
-  const PHOTO = 'img, [data-icon^="default-user"], [data-icon^="default-group"], [data-icon^="default-contact"]';
+  const PHOTO = '[data-testid="conversation-info-header-chat-photo"], img, [data-icon^="default-user"], [data-icon^="default-group"], [data-icon^="default-contact"]';
   let main: HTMLElement | null = null, header: HTMLElement | null = null;
   let parts = new Set<HTMLElement>();
   let issue: HeaderIssue | undefined;
+  let avatarCandidates = 0;
+  let welcome: boolean | undefined;
+  // Share the result within a single evaluation, including on the welcome page
+  // where recognizing the download card can require a bounded DOM walk.
+  function isWelcome(): boolean { return welcome ??= perdeDailyWelcome(); }
+  function resetWelcome(): void { welcome = undefined; }
   function fail(code: HeaderIssue): "blocked" { issue = code; return "blocked"; }
   function clear(): void {
     header?.removeAttribute("data-perde-header-ready");
@@ -34,6 +40,9 @@ const perdeDailyHeader = (() => {
   function findTitles(container: HTMLElement): HTMLElement[] {
     const exact = Array.from(container.querySelectorAll<HTMLElement>(TITLE));
     if (exact.length) return exact;
+    const alternate = Array.from(container.querySelectorAll<HTMLElement>('[data-testid="chat-title"]'))
+      .filter((node) => !node.closest('button, [role="button"]') || !!node.textContent?.trim());
+    if (alternate.length) return alternate;
     // Some builds omit test IDs. Require an actual titled text span, never a
     // button label or an arbitrary first span. Ambiguity still fails closed.
     return Array.from(container.querySelectorAll<HTMLElement>("span[title]")).filter((node) => {
@@ -53,6 +62,7 @@ const perdeDailyHeader = (() => {
   function evaluate(mask: DailyMasks): DailyDocumentStatus["headerPhase"] {
     clear();
     issue = undefined;
+    avatarCandidates = 0;
     const active = mask.headerNames || mask.headerAvatars;
     const root = document.documentElement;
     root.dataset.perdeHeaderActive = String(active);
@@ -60,19 +70,23 @@ const perdeDailyHeader = (() => {
     root.dataset.perdeHeaderAvatars = String(mask.headerAvatars);
     main = document.getElementById("main"); header = null;
     if (!active) return "off";
+    if (isWelcome()) return "absent";
     if (!main) {
       // Only an explicit, visible welcome marker proves there is no open chat.
       // Perde's own bootstrap curtain sets visibility:hidden on the whole body.
       // Layout presence is still measurable; never wait for our curtain to open
       // before acknowledging the welcome state that permits it to open.
-      const absent = perdeDailyWelcome();
+      const absent = isWelcome();
       if (!absent) issue = "root";
       return absent ? "absent" : "pending";
     }
-    const headers = main.querySelectorAll<HTMLElement>(":scope > header");
-    if (headers.length !== 1) { issue = "root"; return "pending"; }
-    header = headers[0]!;
-    if (main.hasAttribute("title") || header.hasAttribute("title")) return fail("tooltip");
+    const headers = Array.from(main.querySelectorAll<HTMLElement>("header"))
+      .filter((node) => !node.closest('footer, [data-testid="conversation-panel-messages"]') && node.closest("#main") === main);
+    const titled = headers.filter((node) => !!node.querySelector(TITLE + ', [data-testid="chat-title"]'));
+    const candidates = titled.length ? titled : headers;
+    if (candidates.length !== 1) { issue = "root"; return "pending"; }
+    header = candidates[0]!;
+    if (header.closest("[title]")) return fail("tooltip");
     if (header.querySelectorAll("*").length > 320 || header.children.length > 12) return fail("limit");
     const titles = findTitles(header);
     if (titles.length !== 1) return fail("title");
@@ -83,10 +97,29 @@ const perdeDailyHeader = (() => {
       return !title.contains(photo) && !photo.contains(title) && rect.width >= 20 && rect.width <= 100 &&
         rect.height >= 20 && rect.height <= 100 && rect.right <= titleBox.left + 4;
     });
+    // Initials may be rendered inside a square avatar without an image.
+    // Only use this fallback when the entire avatar branch will be concealed.
+    let initials: HTMLElement | undefined;
+    if (!photos.length && mask.headerAvatars) {
+      const slots = Array.from(header.querySelectorAll<HTMLElement>("div, span, button")).filter((node) => {
+        if (node.contains(title) || title.contains(node) || node.querySelector("img, svg, input, a, button, [role=button]")) return false;
+        const box = node.getBoundingClientRect();
+        return box.width >= 32 && box.width <= 80 && Math.abs(box.width - box.height) <= 3 &&
+          box.right <= titleBox.left + 2 && titleBox.left - box.right <= 32 &&
+          box.top < titleBox.bottom && box.bottom > titleBox.top &&
+          /^\p{L}{1,3}$/u.test(node.textContent?.trim() ?? "");
+      });
+      const outer = slots.filter((slot) => !slots.some((other) => other !== slot && other.contains(slot)));
+      if (outer.length === 1) initials = outer[0];
+      photos.push(...outer);
+    }
     const anchors = photos.filter((node) => !photos.some((other) => other !== node && other.contains(node)));
+    avatarCandidates = anchors.length;
     if (anchors.length !== 1) return fail("avatar");
     const anchor = anchors[0]!, boundary = commonParent(title, anchor, header);
     if (!boundary) return fail("layout");
+    if (mask.headerAvatars && anchor.matches('[data-testid="conversation-info-header-chat-photo"]') &&
+      /^\p{L}{1,3}$/u.test(anchor.textContent?.trim() ?? "")) initials = anchor;
     const identity = branch(title, boundary), photo = branch(anchor, boundary);
     if (!identity || !photo || photo === identity || identity.querySelector("video, canvas, iframe")) return fail("layout");
     // Contact-info buttons may wrap the title. Reject only unrelated controls
@@ -97,7 +130,7 @@ const perdeDailyHeader = (() => {
     // unmasked photo can also disclose the contact name.
     const photoText = document.createTreeWalker(photo, NodeFilter.SHOW_TEXT);
     while (photoText.nextNode()) {
-      if (photoText.currentNode.textContent?.trim() && !photoText.currentNode.parentElement?.closest("svg")) return fail("layout");
+      if (photoText.currentNode.textContent?.trim() && !initials?.contains(photoText.currentNode) && !photoText.currentNode.parentElement?.closest("svg")) return fail("layout");
     }
     if (mask.headerNames && !mask.headerAvatars &&
       (photo.hasAttribute("title") || photo.querySelector("[title]"))) return fail("tooltip");
@@ -150,5 +183,5 @@ const perdeDailyHeader = (() => {
       Array.from(mutation.addedNodes).concat(Array.from(mutation.removedNodes))
         .some((node) => node === main || node.contains(main) || node === header || node.contains(header)));
   }
-  return { evaluate, affected, clear, isWelcome: perdeDailyWelcome, issue: () => issue };
+  return { evaluate, affected, clear, isWelcome, resetWelcome, avatarCandidates: () => avatarCandidates, issue: () => issue };
 })();

@@ -2,38 +2,38 @@
 /* Header branches are hidden by default. Replacing the header, or appending an
  * unknown sibling, does not expose it while MutationObserver is pending.
  * Identity includes the subtitle/group members, so they cannot reveal names. */
-:root[data-perde-header-active="true"] #main > header,
-:root[data-perde-header-active="true"] #main > header * {
+:root[data-perde-header-active="true"] #main header,
+:root[data-perde-header-active="true"] #main header * {
   visibility: hidden !important; pointer-events: none !important;
 }
-:root[data-perde-header-active="true"] #main > header[data-perde-header-ready="true"] :is([data-perde-header-part="identity"], [data-perde-header-part="avatar"], [data-perde-header-part="controls"]),
-:root[data-perde-header-active="true"] #main > header[data-perde-header-ready="true"] :is([data-perde-header-part="identity"], [data-perde-header-part="avatar"], [data-perde-header-part="controls"]) * {
+:root[data-perde-header-active="true"] #main header[data-perde-header-ready="true"] :is([data-perde-header-part="identity"], [data-perde-header-part="avatar"], [data-perde-header-part="controls"]),
+:root[data-perde-header-active="true"] #main header[data-perde-header-ready="true"] :is([data-perde-header-part="identity"], [data-perde-header-part="avatar"], [data-perde-header-part="controls"]) * {
   visibility: visible !important; pointer-events: auto !important;
 }
-:root[data-perde-header-active="true"] #main > header [data-perde-header-part="blocked"],
-:root[data-perde-header-active="true"] #main > header [data-perde-header-part="blocked"] * {
+:root[data-perde-header-active="true"] #main header [data-perde-header-part="blocked"],
+:root[data-perde-header-active="true"] #main header [data-perde-header-part="blocked"] * {
   visibility: hidden !important; opacity: 0 !important; pointer-events: none !important;
 }
-:root[data-perde-header-names="true"] #main > header[data-perde-header-ready="true"] [data-perde-header-part="identity"],
-:root[data-perde-header-avatars="true"] #main > header[data-perde-header-ready="true"] [data-perde-header-part="avatar"] {
-  color: transparent !important; text-shadow: none !important;
+:root[data-perde-header-names="true"] #main header[data-perde-header-ready="true"] [data-perde-header-part="identity"],
+:root[data-perde-header-avatars="true"] #main header[data-perde-header-ready="true"] [data-perde-header-part="avatar"] {
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important;
   background: #23463c !important; border-radius: 5px !important;
   user-select: none !important; pointer-events: none !important;
   visibility: hidden !important; position: relative !important;
 }
 /* The real field is hidden (including keyboard focus/native title tooltips);
  * only an empty opaque placeholder remains visible. */
-:root[data-perde-header-names="true"] #main > header[data-perde-header-ready="true"] [data-perde-header-part="identity"]::after,
-:root[data-perde-header-avatars="true"] #main > header[data-perde-header-ready="true"] [data-perde-header-part="avatar"]::after {
+:root[data-perde-header-names="true"] #main header[data-perde-header-ready="true"] [data-perde-header-part="identity"]::after,
+:root[data-perde-header-avatars="true"] #main header[data-perde-header-ready="true"] [data-perde-header-part="avatar"]::after {
   content: "" !important; position: absolute !important; inset: 0 !important;
   visibility: visible !important; background: #23463c !important;
   border-radius: 5px !important; pointer-events: none !important;
 }
-:root[data-perde-header-names="true"] #main > header [data-perde-header-part="avatar"] img {
+:root[data-perde-header-names="true"] #main header [data-perde-header-part="avatar"] img {
   font-size: 0 !important; color: transparent !important; text-shadow: none !important;
 }
-:root[data-perde-header-names="true"] #main > header[data-perde-header-ready="true"] [data-perde-header-part="identity"] *,
-:root[data-perde-header-avatars="true"] #main > header[data-perde-header-ready="true"] [data-perde-header-part="avatar"] * {
+:root[data-perde-header-names="true"] #main header[data-perde-header-ready="true"] [data-perde-header-part="identity"] *,
+:root[data-perde-header-avatars="true"] #main header[data-perde-header-ready="true"] [data-perde-header-part="avatar"] * {
   visibility: hidden !important; pointer-events: none !important;
 }
 :root[data-perde-state="unlocked"]:not([data-perde-daily-ready="true"])::before,
@@ -64,18 +64,24 @@
 :root[data-perde-daily-avatars="true"] #pane-side [data-testid="cell-frame-avatar"] *,
 :root[data-perde-daily-active="true"] #pane-side [data-perde-daily-mask] * { visibility: hidden !important; }
 /* Unrecognized rows stay hidden, including any browser tooltip on the row. */
-:root[data-perde-daily-active="true"] #pane-side :is([role="row"], [role="listitem"], [data-testid^="list-item-"]):not([data-perde-daily-row="ready"]):not([data-perde-daily-row="ready"] *) {
+:root[data-perde-daily-active="true"] #pane-side :is([role="row"], [role="listitem"], [data-testid^="list-item-"], [data-testid="cell-frame-container"]):not([data-perde-daily-row="ready"]):not([data-perde-daily-row="ready"] *) {
   visibility: hidden !important; pointer-events: none !important;
 }
 
 /* Every unclassified list branch is hidden, even with no recognizable row role.
  * Wrappers keep their geometry; only verified rows restore visibility. A lost
  * role immediately revokes that visibility before MutationObserver runs. */
-:root[data-perde-daily-active="true"] #pane-side *:not(:is([role="row"], [role="listitem"], [data-testid^="list-item-"])[data-perde-daily-row="ready"]):not(:is([role="row"], [role="listitem"], [data-testid^="list-item-"])[data-perde-daily-row="ready"] *) {
+:root[data-perde-daily-active="true"] #pane-side *:not(:is([role="row"], [role="listitem"], [data-testid^="list-item-"], [data-testid="cell-frame-container"])[data-perde-daily-row="ready"]):not(:is([role="row"], [role="listitem"], [data-testid^="list-item-"], [data-testid="cell-frame-container"])[data-perde-daily-row="ready"] *) {
   visibility: hidden !important; pointer-events: none !important;
 }
-:root[data-perde-daily-active="true"] #pane-side :is([role="row"], [role="listitem"], [data-testid^="list-item-"])[data-perde-daily-row="ready"] {
+:root[data-perde-daily-active="true"] #pane-side :is([role="row"], [role="listitem"], [data-testid^="list-item-"], [data-testid="cell-frame-container"])[data-perde-daily-row="ready"] {
   visibility: visible !important; pointer-events: auto !important;
+}
+/* A title-only fallback must be covered before the observer classifies a replacement. */
+:root[data-perde-daily-names="true"] #pane-side span[title],
+:root[data-perde-daily-names="true"] #pane-side span[title] * {
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important;
+  background: #23463c !important; pointer-events: none !important;
 }
 :root[data-perde-daily-active="true"] #pane-side [data-perde-daily-row="blocked"],
 :root[data-perde-daily-active="true"] #pane-side [data-perde-daily-row="blocked"] * {

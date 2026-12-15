@@ -29,7 +29,8 @@ import { getTeamsDiagnostics, clearTeamsDiagnostics } from "./teams-diagnostics.
 import { PresentationController, PRESENTATION_ALARM } from "./presentation.js";
 import { isWhatsAppUrl } from "../shared/presentation.js";
 
-import { getDailyStatus, readDaily, setDailySettings } from "./daily.js";
+import { getDailyStatus, getDailyStructures, readDaily, setDailySettings } from "./daily.js";
+import { IdleLock } from "./idle-lock.js";
 
 const protectionStore = new ProtectionStore();
 const readState = (): Promise<ProtectionState> => protectionStore.read();
@@ -66,6 +67,7 @@ function serializeProtection<T>(action: () => Promise<T>): Promise<T> {
   protectionTail = next.then(() => undefined, () => undefined);
   return next;
 }
+const idleLock = new IdleLock(() => serializeProtection(() => presentation.lockEmpty()));
 function trustedWhatsApp(sender: chrome.runtime.MessageSender): boolean {
   return sender.id === chrome.runtime.id && sender.tab?.id !== undefined && sender.frameId === 0 &&
     isWhatsAppUrl(sender.url) && isWhatsAppUrl(sender.tab.url) &&
@@ -81,6 +83,22 @@ async function handleRequest(
   }
 
   const message = request as Partial<RuntimeRequest>;
+
+  if (message.kind === "GET_DAILY_STRUCTURE") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Geçersiz kaynak." };
+    return { ok: true, dailyStructures: await getDailyStructures() };
+  }
+
+  if (message.kind === "GET_IDLE_SETTINGS" || message.kind === "SET_IDLE_SETTINGS") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Ayar yalnızca eklenti arayüzünden değiştirilebilir." };
+    try {
+      if (message.kind === "SET_IDLE_SETTINGS") registerIdleListener();
+      return { ok: true, idle: message.kind === "GET_IDLE_SETTINGS" ? await idleLock.get()
+        : await idleLock.set("settings" in message ? message.settings : undefined) };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : "Hareketsizlik ayarı güncellenemedi." };
+    }
+  }
 
   if (message.kind === "GET_ZOOM_INTEGRATION" || message.kind === "SET_ZOOM_INTEGRATION" ||
     message.kind === "SET_ZOOM_JOIN_LOCK" || message.kind === "GET_ZOOM_DIAGNOSTICS" || message.kind === "CLEAR_ZOOM_DIAGNOSTICS") {
@@ -303,6 +321,11 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.permissions.onRemoved.addListener((permissions) => {
+  if (permissions.permissions?.includes("idle")) {
+    if (idleListenerRegistered) chrome.idle?.onStateChanged.removeListener(onIdleState);
+    idleListenerRegistered = false;
+    void idleLock.reconcile().catch(() => undefined);
+  }
   // Recheck the exact optional grant, including partial/replaced host grants.
   void reconcileZoomIntegration().catch(() => undefined);
   void reconcileTeamsIntegration().catch(() => undefined);
@@ -310,6 +333,24 @@ chrome.permissions.onRemoved.addListener((permissions) => {
     void disableMeetAfterPermissionRemoval().catch(() => undefined);
   }
 });
+
+let idleListenerRegistered = false;
+function onIdleState(state: `${chrome.idle.IdleState}`): void {
+  void idleLock.changed(state).catch(() => undefined);
+}
+function registerIdleListener(): void {
+  if (idleListenerRegistered || !chrome.idle?.onStateChanged) return;
+  chrome.idle.onStateChanged.addListener(onIdleState);
+  idleListenerRegistered = true;
+}
+registerIdleListener();
+chrome.permissions.onAdded?.addListener((permissions) => {
+  if (permissions.permissions?.includes("idle")) {
+    registerIdleListener();
+    void idleLock.reconcile().catch(() => undefined);
+  }
+});
+void idleLock.reconcile().catch(() => undefined);
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   void serializeProtection(() => presentation.tabChanged(tabId)).catch(() => undefined);

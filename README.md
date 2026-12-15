@@ -75,6 +75,12 @@ Ardindan Chrome'da:
 
 Varsayilan kilitleme kisayolu Windows/Linux icin `Alt+Shift+L`, macOS icin `Command+Shift+L` olarak onerilir. Chrome cakisma nedeniyle kisayolu atamazsa `chrome://extensions/shortcuts` sayfasindan secilebilir.
 
+## Geçici gösterim ve hareketsizlik kilidi
+
+Günlük maskeler açıkken WhatsApp sayfasındaki **Geçici göster** düğmesinden bir öğe seçilebilir. **Basılı tut** düğmesini fareyle veya klavyede Boşluk ya da Enter ile basılı tutunca yerel önizleme görünür. Bırakınca, odak kaybolunca, öğe değişince veya en geç 8 saniye sonra kapanır. Desteklenmeyen medya için önizleme boş kalabilir. Sunum kilidinde geçici gösterim kapalıdır.
+
+**Gizlilik → Geçici gösterim ve otomatik kilit** bölümünden üzerine gelince gösterim isteğe bağlı açılabilir. Bu önizleme en fazla 3 saniye sürer. Aynı bölümde 1, 5 veya 15 dakikalık hareketsizlik kilidi seçilebilir. Chrome bunun için isteğe bağlı `idle` izni ister. Bilgisayar etkinleştiğinde WhatsApp kilidi kendiliğinden açılmaz.
+
 ## Komutlar
 
 ```powershell

@@ -11,11 +11,13 @@ const perdeDailyMedia = (() => {
     '[role="dialog"], [aria-modal="true"], dialog[open], [data-animate-modal-popup], :popover-open, :fullscreen';
   let region: HTMLElement | null = null;
   const marks = new Set<HTMLElement>(), closes = new Set<HTMLElement>();
+  let partialRowsOnly = false;
   const protectedViewers = new Set<HTMLElement>();
   function clear(): void {
     for (const node of marks) node.removeAttribute("data-perde-media");
     for (const node of closes) node.removeAttribute("data-perde-media-close");
     marks.clear(); closes.clear();
+    partialRowsOnly = false;
   }
   function mark(node: HTMLElement, kind: string): void {
     node.setAttribute("data-perde-media", kind); marks.add(node);
@@ -25,8 +27,14 @@ const perdeDailyMedia = (() => {
     for (const view of protectedViewers) if (!view.isConnected || perdeDailyPanels.owns(view) || !view.getClientRects().length ||
       getComputedStyle(view).display === "none") protectedViewers.delete(view);
     const candidates = [...new Set([...protectedViewers, ...Array.from(document.body?.querySelectorAll<HTMLElement>(VIEW) ?? [])])];
-    const outer = candidates.filter((view) => !perdeDailyPanels.owns(view) && !candidates.some((other) => other !== view && other.contains(view)) &&
-      view.getClientRects().length > 0 && getComputedStyle(view).display !== "none");
+    const outer = candidates.filter((view) => {
+      if (perdeDailyPanels.owns(view) || candidates.some((other) => other !== view && other.contains(view)) ||
+        view.closest('[hidden], [aria-hidden="true"]') || getComputedStyle(view).display === "none") return false;
+      const r = view.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+    });
+    // Retain the cover on previously detected viewers while they move offscreen.
+    for (const view of protectedViewers) mark(view, "viewer");
     // Retain covers even if a recycled viewer lost its selectors and the limit is reached.
     for (const view of outer) { mark(view, "viewer"); protectedViewers.add(view); }
     if (outer.length > 20) return { count: outer.length, partial: true };
@@ -51,6 +59,7 @@ const perdeDailyMedia = (() => {
     document.documentElement.dataset.perdeMediaActive = String(active);
     if (!active) { protectedViewers.clear(); return "off"; }
     const viewer = viewers(), main = document.getElementById("main");
+    if (!viewer.count && perdeDailyHeader.isWelcome()) return "absent";
     if (!main) return viewer.count ? (viewer.partial ? "partial" : "ready")
       : perdeDailyHeader.isWelcome() ? "absent" : "pending";
     region = perdeDailyMessages.findRegion(main);
@@ -70,6 +79,7 @@ const perdeDailyMedia = (() => {
         if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) partial = true;
         if (!(child instanceof HTMLElement) || recognized.has(child) || protectedViewers.has(child) || perdeDailyPanels.owns(child) ||
           child.matches("script, style, template")) continue;
+        if (perdeDailyMessages.isPassiveDivider(child)) continue;
         if (child.querySelector(ROW)) inspect(child);
         else if (child.textContent?.trim() || child.matches(MEDIA) || child.querySelector(MEDIA)) partial = true;
       }
@@ -89,6 +99,7 @@ const perdeDailyMedia = (() => {
         else partial = true; // An unknown row never becomes visible by default.
       }
     } catch { return "blocked"; }
+    partialRowsOnly = partial && !viewer.partial && rows.some((row) => marks.has(row));
     mark(region, "region");
     return partial ? "partial" : "ready";
   }
@@ -102,5 +113,5 @@ const perdeDailyMedia = (() => {
         (node === region || node.contains(region) || node.matches(VIEW) || !!node.querySelector(VIEW)));
     });
   }
-  return { evaluate, affected, clear };
+  return { evaluate, affected, clear, partialRowsOnly: () => partialRowsOnly };
 })();

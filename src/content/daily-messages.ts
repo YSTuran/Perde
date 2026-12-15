@@ -1,21 +1,32 @@
 // Visual-only message masking. Never copy/store message text or media URLs.
 const perdeDailyMessages = (() => {
   const REGION = '[data-testid="conversation-panel-messages"]';
-  const ROW = ".message-in, .message-out, [data-testid=\"msg-container\"]";
+  const ROW = '.message-in, .message-out, [data-testid="msg-container"], [role="application"] [role="row"]';
   let main: HTMLElement | null = null, region: HTMLElement | null = null;
+  let maskedRows = 0;
   let marks = new Set<HTMLElement>();
   function clear(): void {
     for (const node of marks) node.removeAttribute("data-perde-message");
     marks.clear();
+    maskedRows = 0;
   }
   function mark(node: HTMLElement, kind: string): void {
     node.setAttribute("data-perde-message", kind); marks.add(node);
+  }
+  // These noninteractive dividers stay under the existing CSS cover.
+  function isPassiveDivider(node: HTMLElement): boolean {
+    return node.matches("div, span, time") && node.matches('[role="separator"], [data-testid="date-divider"]') &&
+      !node.matches(ROW + ", [contenteditable]") && !node.querySelector(ROW) &&
+      !node.hasAttribute("title") && !node.hasAttribute("tabindex") &&
+      Array.from(node.querySelectorAll("*")).every((child) =>
+        child.matches("span, time, div") && !child.matches("[role], [title], [tabindex], [contenteditable], [data-testid]"));
   }
   function evaluate(active: boolean): DailyDocumentStatus["messagePhase"] {
     clear();
     document.documentElement.dataset.perdeMessages = String(active);
     main = document.getElementById("main"); region = null;
     if (!active) return "off";
+    if (perdeDailyHeader.isWelcome()) return "absent";
     if (!main) return perdeDailyHeader.isWelcome() ? "absent" : "pending";
     region = findRegion(main);
     if (!region) return "pending";
@@ -35,6 +46,7 @@ const perdeDailyMessages = (() => {
       for (const child of Array.from(container.childNodes)) {
         if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) partial = true;
         if (!(child instanceof HTMLElement) || recognized.has(child) || child.matches("script, style, template")) continue;
+        if (isPassiveDivider(child)) continue;
         if (child.hasAttribute("title")) { partial = true; continue; }
         if (child.querySelector(ROW)) inspect(child);
         else if (child.textContent?.trim() || child.matches("img, svg, video, canvas, iframe") ||
@@ -48,6 +60,7 @@ const perdeDailyMessages = (() => {
       while (parent && parent !== region) { unsafe ||= parent.hasAttribute("title"); parent = parent.parentElement; }
       if (unsafe) { partial = true; continue; }
       mark(row, "row");
+      maskedRows++;
       // Only recognized media leaves are restored; text, emoji images, buttons,
       // captions and tooltips stay hidden. Media opening is intentionally disabled.
       for (const media of Array.from(row.querySelectorAll<HTMLElement>('[data-testid="image-thumb"] img, video'))) mark(media, "media");
@@ -68,5 +81,5 @@ const perdeDailyMessages = (() => {
     return candidate && !candidate.closest("header, footer") &&
       !candidate.querySelector("header, footer, [contenteditable=true]") ? candidate : null;
   }
-  return { evaluate, affected, clear, findRegion, rowSelector: ROW };
+  return { evaluate, affected, clear, findRegion, isPassiveDivider, rowSelector: ROW, hasMaskedRows: () => maskedRows > 0 };
 })();

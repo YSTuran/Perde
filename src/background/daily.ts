@@ -1,6 +1,19 @@
 import { DAILY_KEY, DEFAULT_DAILY, InvalidDailySettings, dailyMasks, migrateDaily, nextDaily, validDaily } from "../shared/daily.js";
 import { deadline } from "../shared/presentation.js";
 import { DAILY_DIAGNOSTICS, isEvaluationError } from "../shared/daily-diagnostics.js";
+import { validStructure } from "../shared/daily-structure.js";
+
+export async function getDailyStructures(): Promise<Array<DailyStructure | null>> {
+  const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
+  return Promise.all(tabs.slice(0, 5).map(async (tab) => {
+    if (tab.id === undefined || tab.discarded) return null;
+    try {
+      const reply: RuntimeReply = await deadline(chrome.tabs.sendMessage(tab.id,
+        { kind: "GET_DAILY_STRUCTURE" } satisfies RuntimeRequest, { frameId: 0 }));
+      return reply?.ok && "dailyStructure" in reply && validStructure(reply.dailyStructure) ? reply.dailyStructure : null;
+    } catch { return null; }
+  }));
+}
 
 let tail: Promise<void> = Promise.resolve();
 function serial<T>(operation: () => Promise<T>): Promise<T> {
@@ -49,6 +62,16 @@ function validStatus(status: DailyDocumentStatus, settings: DailySettings): bool
     : listActive || headerActive || masks.messageText || masks.media || masks.composer || masks.search || masks.infoPanels ? "ready" : "off";
   return status.phase === expected;
 }
+// A hidden extra can be informational only when the affected region still works.
+function onlyHiddenItems(status: DailyDocumentStatus): boolean {
+  if (status.phase !== "partial") return false;
+  const regions = [status.headerPhase, status.messagePhase, status.mediaPhase];
+  if (regions.includes("blocked") || [status.composerPhase, status.searchPhase, status.infoPhase]
+    .some((phase) => phase === "partial" || phase === "blocked")) return false;
+  if (status.listPhase === "partial" && status.rows === status.blockedRows) return false;
+  return (status.messagePhase !== "partial" && status.mediaPhase !== "partial") || status.partialRowsOnly === true;
+}
+
 async function collect(settings: DailySettings, apply: boolean): Promise<DailyStatus> {
   const tabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
   const failures: DailyDiagnosticCode[] = [];
@@ -74,15 +97,19 @@ async function collect(settings: DailySettings, apply: boolean): Promise<DailySt
     } catch { return fail(connectionFailed ? "connection" : "timeout"); }
   }));
   const issues: HeaderIssue[] = ["root", "limit", "tooltip", "title", "avatar", "layout", "controls"];
+  const partial = states.filter((s): s is DailyDocumentStatus => s?.phase === "partial");
   return { settings, totalTabs: tabs.length,
+    hiddenItemsOnly: partial.length > 0 && failures.length === 0 && partial.every(onlyHiddenItems) &&
+      states.every((s) => s && (s.phase === "off" || s.phase === "ready" || s.phase === "partial")),
     diagnostics: (Object.keys(DAILY_DIAGNOSTICS) as DailyDiagnosticCode[])
       .map((code) => ({ code, tabs: failures.filter((failure) => failure === code).length }))
       .filter((issue) => issue.tabs > 0),
     verifiedTabs: states.filter((s) => s?.phase === "ready" || s?.phase === "off").length,
-    partialTabs: states.filter((s) => s?.phase === "partial").length,
+    partialTabs: partial.length,
     blockedTabs: states.filter((s) => s?.phase === "blocked").length,
     unavailableTabs: states.filter((s) => !s || s.phase === "pending").length,
     listVerifiedTabs: states.filter((s) => s?.listPhase === "ready" || s?.listPhase === "covered").length,
+    listPartialTabs: states.filter((s) => s?.listPhase === "partial").length,
     headerVerifiedTabs: states.filter((s) => s?.headerPhase === "ready").length,
     headerPartialTabs: states.filter((s) => s?.headerPhase === "partial").length,
     headerAbsentTabs: states.filter((s) => s?.headerPhase === "absent").length,

@@ -1,7 +1,7 @@
 (() => {
   const KEY = "perde.daily.settings.v1";
   const root = document.documentElement;
-  const ROW = '[role="row"], [role="listitem"], [data-testid^="list-item-"]';
+  const ROW = '[role="row"], [role="listitem"], [data-testid^="list-item-"], [data-testid="cell-frame-container"]';
   let settings: DailySettings | null = null;
   let revision = -1, generation = 0, scheduled = false, watching = false;
   // Batch only the affected areas: list/header (1), messages/media (2), composer (4), search (8), info panels (16).
@@ -15,6 +15,7 @@
   }
   let pane: HTMLElement | null = null;
   let marks = new Set<HTMLElement>(), rows = new Set<HTMLElement>();
+  let listChecks = { checkedListRows: 0, blockedChatRows: 0, missingAvatar: 0, missingTitle: 0, missingPreview: 0, rowTooltips: 0, unknownBranches: 0 };
   let headerPhase: DailyDocumentStatus["headerPhase"] = "pending";
   let messagePhase: DailyDocumentStatus["messagePhase"] = "pending";
   let mediaPhase: DailyDocumentStatus["mediaPhase"] = "pending";
@@ -50,6 +51,9 @@
       : [listPhase, headerPhase, messagePhase, mediaPhase, composerPhase, searchPhase, infoPhase].some((p) => p === "partial" || p === "blocked") ? "partial"
       : listPhase === "off" && headerPhase === "off" && messagePhase === "off" && mediaPhase === "off" && composerPhase === "off" && searchPhase === "off" && infoPhase === "off" ? "off" : "ready";
     status = { version: 7, revision, phase, rows: count, blockedRows: blocked, listPhase, headerPhase, messagePhase, mediaPhase, composerPhase, searchPhase, infoPhase };
+    if ((messagePhase === "partial" || mediaPhase === "partial") &&
+      (messagePhase !== "partial" || perdeDailyMessages.hasMaskedRows()) &&
+      (mediaPhase !== "partial" || perdeDailyMedia.partialRowsOnly())) status.partialRowsOnly = true;
     const issue = perdeDailyHeader.issue();
     if ((headerPhase === "blocked" || headerPhase === "pending" || headerPhase === "partial") && issue) status.headerIssue = issue;
     root.dataset.perdeDailyBlocked = String(phase === "blocked" || phase === "pending");
@@ -65,7 +69,21 @@
       if (box.width >= 20 && box.width <= 100 && box.height >= 20 && box.height <= 100 && box.right <= left + 4)
         return candidate;
     }
-    return null;
+    // Initials and generated avatars may have no image or test id. Accept only
+    // a distinct square slot immediately before the verified title.
+    const titleBox = title.getBoundingClientRect(), rowBox = row.getBoundingClientRect();
+    const slots = Array.from(row.querySelectorAll<HTMLElement>("div, span")).filter((node) => {
+      if (node.contains(title) || title.contains(node) || node.matches('button, a, [role="button"], [title]') ||
+        node.querySelector('button, a, [role="button"], input, [title], [data-testid="cell-frame-title"], ' +
+          '[data-testid="cell-frame-secondary"], [data-testid="cell-frame-label"]')) return false;
+      const box = node.getBoundingClientRect();
+      return box.width >= 32 && box.width <= 80 && box.height >= 32 && box.height <= 80 &&
+        Math.abs(box.width - box.height) <= 4 && box.left >= rowBox.left - 1 &&
+        box.right <= titleBox.left + 2 && titleBox.left - box.right <= 32 &&
+        box.bottom >= titleBox.top && box.top <= titleBox.bottom;
+    });
+    const outer = slots.filter((node) => !slots.some((other) => other !== node && other.contains(node)));
+    return outer.length === 1 ? outer[0]! : null;
   }
   function evaluate(areas = 31): void {
     scheduled = false;
@@ -88,6 +106,7 @@
       publish(status.listPhase, status.rows, status.blockedRows); return;
     }
     const listActive = mask.names || mask.avatars || mask.previews;
+    listChecks = { checkedListRows: 0, blockedChatRows: 0, missingAvatar: 0, missingTitle: 0, missingPreview: 0, rowTooltips: 0, unknownBranches: 0 };
     const active = listActive || mask.headerNames || mask.headerAvatars || mask.messageText || mask.media || mask.composer || mask.search || mask.infoPanels;
     // Existing list CSS must not hide rows when only header masks are selected.
     root.dataset.perdeDailyActive = String(listActive);
@@ -129,46 +148,72 @@
         if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) unknownBranches.add(container);
         if (!(child instanceof HTMLElement) || recognized.has(child) || child.matches("script, style, template")) continue;
         if (knownFields.has(child)) continue;
+        if (!knownFields.size && perdeDailyMessages.isPassiveDivider(child) && !child.querySelector(ROW)) continue;
         if (Array.from(knownFields).some((field) => child.contains(field)) || child.querySelector(ROW)) inspect(child, knownFields);
         else if (child.textContent?.trim() || child.matches("img, svg, canvas, video, iframe, [title]") ||
           child.querySelector("img, svg, canvas, video, iframe, [title]")) unknownBranches.add(child);
       }
     };
     inspect(pane);
+    listChecks.unknownBranches = unknownBranches.size;
     if (unknownBranches.has(pane)) { cleanup(); publish("blocked"); return; }
     const nextMarks = new Set<HTMLElement>(), nextRows = new Set<HTMLElement>();
+    const fieldsByRow = new Map<HTMLElement, Set<HTMLElement>>();
     let blocked = 0;
     for (const row of visibleRows) {
       const titles = row.querySelectorAll<HTMLElement>('[data-testid="cell-frame-title"]');
-      const title = titles.length === 1 ? titles[0]! : null;
+      // Some builds expose a titled name inside the cell without the title test id.
+      // Ambiguous names remain blocked, and the usual row checks still apply.
+      const fallback = titles.length ? [] : Array.from(row.querySelectorAll<HTMLElement>("span[title]"))
+        .filter((node) => !!node.textContent?.trim() && !node.closest('button, [role="button"], [data-testid="cell-frame-secondary"]') &&
+          !node.querySelector("img, svg, [title]"));
+      const title = titles.length === 1 ? titles[0]! : fallback.length === 1 ? fallback[0]! : null;
       const label = row.querySelector<HTMLElement>('[data-testid="cell-frame-label"]');
       const preview = row.querySelector<HTMLElement>('[data-testid="cell-frame-secondary"]');
       const photo = title ? avatar(row, title) : null;
+      listChecks.checkedListRows++;
+      if (!title) listChecks.missingTitle++;
+      if (mask.avatars && !photo) listChecks.missingAvatar++;
+      if (mask.previews && !preview) listChecks.missingPreview++;
+      if (row.hasAttribute("title")) listChecks.rowTooltips++;
       const unknown = !title || (mask.previews && !preview) || (mask.avatars && !photo) || row.hasAttribute("title");
       const knownFields = new Set([title, label, preview, photo].filter((node): node is HTMLElement => !!node));
+      fieldsByRow.set(row, knownFields);
       inspect(row, knownFields);
       const unknownBranch = unknownBranches.has(row);
       nextRows.add(row);
       row.setAttribute("data-perde-daily-row", unknown || unknownBranch ? "blocked" : "ready");
-      if (unknown || unknownBranch) { blocked++; continue; }
+      if (unknown || unknownBranch) { blocked++; listChecks.blockedChatRows++; continue; }
       const targets: Array<[HTMLElement | null, boolean]> = [[title, mask.names], [label, mask.names],
         [preview, mask.previews], [photo, mask.avatars]];
       for (const [node, selected] of targets) if (node && selected) {
         node.setAttribute("data-perde-daily-mask", "true"); nextMarks.add(node);
       }
     }
+    let extraBlocked = 0;
     for (const branch of unknownBranches) {
       branch.setAttribute("data-perde-daily-row", "blocked");
       nextRows.add(branch);
-      if (!recognized.has(branch)) blocked++;
+      if (recognized.has(branch)) continue;
+      let owner = branch.parentElement;
+      while (owner && owner !== pane && !recognized.has(owner)) owner = owner.parentElement;
+      // Unclassified decorations inside a verified row stay hidden. Count a
+      // separate blocked row only when the branch has no verified owner or
+      // contains one of that row's required fields.
+      const fields = owner ? fieldsByRow.get(owner) : undefined;
+      if (!fields || Array.from(fields).some((field) => branch.contains(field))) {
+        blocked++; extraBlocked++;
+      }
     }
+    listChecks.unknownBranches = unknownBranches.size;
     for (const node of marks) if (!nextMarks.has(node)) node.removeAttribute("data-perde-daily-mask");
     for (const row of rows) if (!nextRows.has(row)) row.removeAttribute("data-perde-daily-row");
     marks = nextMarks; rows = nextRows;
-    publish(blocked ? "partial" : "ready", visibleRows.length + unknownBranches.size, blocked);
+    publish(blocked ? "partial" : "ready", visibleRows.length + extraBlocked, blocked);
   }
   function safeEvaluate(areas = 31): void {
     evaluating = "coordinator";
+    perdeDailyHeader.resetWelcome();
     try { evaluate(areas); } catch (error) {
       const diagnostic: DailyEvaluationError = error instanceof Error && error.message === "List structure exceeds the verification limit" ? "list-limit" : evaluating;
       perdeDailyHeader.clear(); perdeDailyMessages.clear(); perdeDailyMedia.clear(); perdeDailyComposer.clear(); perdeDailySearch.clear(); perdeDailyPanels.clear();
@@ -227,6 +272,36 @@
   });
   chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
     if (sender.id !== chrome.runtime.id || !message || typeof message !== "object" || !("kind" in message)) return false;
+    if (message.kind === "GET_DAILY_STRUCTURE") {
+      const selectors: Record<Exclude<keyof DailyStructure, keyof typeof listChecks | "welcomeRecognized" | "blockedRows" | "headerAvatarCandidates">, string> = {
+        main: "#main", directHeader: "#main > header", nestedHeader: "#main header",
+        headerTitle: '#main header [data-testid="conversation-info-header-chat-title"]',
+        alternateTitle: '#main header [data-testid="chat-title"]', titledHeader: "#main header [title]",
+        pane: "#pane-side", roleRows: '#pane-side :is([role="row"], [role="listitem"])',
+        cellRows: '#pane-side [data-testid="cell-frame-container"]', listRows: '#pane-side [data-testid^="list-item-"]',
+        cellTitles: '#pane-side [data-testid="cell-frame-title"]', previews: '#pane-side [data-testid="cell-frame-secondary"]',
+        maskedMessageRows: '#main [data-perde-message="row"]',
+        maskedMediaRows: '#main [data-perde-media="masked"]', plainMediaRows: '#main [data-perde-media="text"]',
+        messageRegion: '#main [data-testid="conversation-panel-messages"]',
+        messageRows: "#main :is(.message-in, .message-out)", footer: "#main footer",
+        messageContainers: '#main [data-testid="msg-container"]',
+        messageRoleRows: '#main [role="application"] [role="row"]',
+        messageTextFields: '#main :is([data-testid="msg-text"], .selectable-text)',
+        sendIcons: '#main footer :is([data-icon="send"], [data-icon="wds-ic-send-filled"], [data-testid="send"])',
+        micIcons: '#main footer :is([data-icon="ptt"], [data-icon="microphone"], [data-icon="wds-ic-mic-filled"])',
+        infoDrawers: ':is([data-testid="drawer-right"], [data-testid="chat-info-drawer"], [data-testid="contact-info-drawer"], [data-testid="group-info-drawer"])',
+        editors: '#main :is([contenteditable="true"], [contenteditable="plaintext-only"])',
+        dialogs: ':is([role="dialog"], dialog[open], [aria-modal="true"]):not(#perde-protection-root)',
+      };
+      const dailyStructure = { ...Object.fromEntries(Object.entries(selectors).map(([key, selector]) =>
+        [key, Math.min(99, document.querySelectorAll(selector).length)])),
+        ...Object.fromEntries(Object.entries(listChecks).map(([key, count]) => [key, Math.min(99, count)])),
+        headerAvatarCandidates: Math.min(99, perdeDailyHeader.avatarCandidates()),
+        welcomeRecognized: Number(perdeDailyWelcome()), blockedRows: Math.min(99, status.blockedRows),
+      } as DailyStructure;
+      respond({ ok: true, dailyStructure } satisfies RuntimeReply);
+      return false;
+    }
     if (message.kind === "APPLY_DAILY_SETTINGS") {
       generation++;
       if (!apply("settings" in message ? message.settings : undefined)) {
@@ -238,8 +313,15 @@
     return false;
   });
   const started = generation;
-  void chrome.runtime.sendMessage({ kind: "GET_DAILY_SETTINGS" } satisfies RuntimeRequest).then((reply: RuntimeReply) => {
-    if (started !== generation) return;
-    if (reply?.ok && "dailySettings" in reply) apply(reply.dailySettings);
-  }).catch(() => { /* Keep the bootstrap curtain until settings can be verified. */ });
+  void (async () => {
+    // A current local profile can be validated without waking the worker.
+    // Legacy or missing values still go through the worker's migration path.
+    try {
+      const stored: unknown = (await chrome.storage.local.get(KEY))[KEY];
+      if (started !== generation) return;
+      if (valid(stored)) { apply(stored); return; }
+    } catch { /* Storage may be restricted. */ }
+    const reply: RuntimeReply = await chrome.runtime.sendMessage({ kind: "GET_DAILY_SETTINGS" } satisfies RuntimeRequest);
+    if (started === generation && reply?.ok && "dailySettings" in reply) apply(reply.dailySettings);
+  })().catch(() => { /* Keep the bootstrap curtain until settings can be verified. */ });
 })();

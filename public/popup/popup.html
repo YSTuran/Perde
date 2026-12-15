@@ -83,6 +83,22 @@
             </details>
           </details>
           <p id="dailyQuickStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
+          <details class="disclosure">
+            <summary>Geçici gösterim ve otomatik kilit</summary>
+            <div class="daily-masks">
+              <label><input id="revealHover" type="checkbox" disabled> Üzerine gelince geçici göster</label>
+              <p class="integration__description">Varsayılan olarak kapalıdır. Günlük maskelerde “Geçici göster” düğmesiyle bir öğe seçip düğmeyi basılı tutabilirsiniz. Sunum kilidinde çalışmaz.</p>
+              <label><input id="idleToggle" type="checkbox" disabled> Hareketsizlikte WhatsApp’ı kilitle</label>
+              <label class="field-label" for="idleMinutes">Hareketsizlik süresi</label>
+              <select id="idleMinutes" disabled>
+                <option value="1">1 dakika</option>
+                <option value="5">5 dakika</option>
+                <option value="15">15 dakika</option>
+              </select>
+              <p class="integration__description">Açmak için Chrome hareketsizlik izni ister. Bilgisayar kilitlenince veya süre dolunca WhatsApp kilitlenir. Kilidi elle açmanız gerekir.</p>
+              <p id="privacyExtraStatus" class="integration__status" role="status" aria-live="polite"></p>
+            </div>
+          </details>
           <div class="inline-actions">
             <button id="checkDaily" class="button button--text" type="button" disabled>Denetle</button>
             <button class="button button--text" type="button" data-reveal="dailyReport">Ayrıntılar</button>
@@ -182,6 +198,9 @@
           <details id="dailyReport" class="disclosure">
             <summary>Günlük koruma raporu</summary>
             <p id="dailyStatus" class="integration__status">Günlük ayarlar okunuyor.</p>
+            <p class="integration__description">Yapı raporu yalnızca bilinen arayüz öğelerinin sayılarını gösterir. Sohbet metni, isim veya adres içermez.</p>
+            <button id="dailyStructureCheck" class="button button--text" type="button">Yapı raporunu göster</button>
+            <pre id="dailyStructureReport" class="diagnostics__report" tabindex="0" hidden></pre>
             <button class="button button--text" type="button" data-reveal="dailyQuickStatus">Gizlilik bölümüne dön</button>
           </details>
           <details id="meetingReports" class="disclosure">
