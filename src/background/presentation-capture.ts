@@ -10,6 +10,11 @@ export async function captures(): Promise<Capture[]> {
   return Array.isArray(value) ? value.filter((v): v is Capture => v && typeof v.key === "string" &&
     Number.isSafeInteger(v.tabId) && (v.phase === "pending" || v.phase === "active")).slice(0, 128) : [];
 }
+export async function hasTrackedCapture(signal: MeetingSignal, doc?: JoinDocument): Promise<boolean> {
+  if (!doc || (signal.type !== "capture-error" && signal.type !== "capture-ended")) return false;
+  const key = captureKey(signal, doc);
+  return (await captures()).some((capture) => capture.key === key && capture.tabId === doc.tabId);
+}
 export async function trackCapture(signal: MeetingSignal, doc?: JoinDocument): Promise<void> {
   if (signal.type === "meeting-joined" || !doc) return;
   const key = captureKey(signal, doc), current = await captures();

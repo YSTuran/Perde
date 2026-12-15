@@ -123,12 +123,13 @@
     // or newly introduced branch may lose every selector that used to identify it.
     const recognized = new Set(visibleRows), unknownBranches = new Set<HTMLElement>();
     let visited = 0;
-    const inspect = (container: HTMLElement): void => {
+    const inspect = (container: HTMLElement, knownFields: Set<HTMLElement> = new Set()): void => {
       if (++visited > 2000) throw new Error("List structure exceeds the verification limit");
       for (const child of Array.from(container.childNodes)) {
         if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) unknownBranches.add(container);
         if (!(child instanceof HTMLElement) || recognized.has(child) || child.matches("script, style, template")) continue;
-        if (child.querySelector(ROW)) inspect(child);
+        if (knownFields.has(child)) continue;
+        if (Array.from(knownFields).some((field) => child.contains(field)) || child.querySelector(ROW)) inspect(child, knownFields);
         else if (child.textContent?.trim() || child.matches("img, svg, canvas, video, iframe, [title]") ||
           child.querySelector("img, svg, canvas, video, iframe, [title]")) unknownBranches.add(child);
       }
@@ -140,13 +141,16 @@
     for (const row of visibleRows) {
       const titles = row.querySelectorAll<HTMLElement>('[data-testid="cell-frame-title"]');
       const title = titles.length === 1 ? titles[0]! : null;
-      const preview = row.querySelector<HTMLElement>('[data-testid="cell-frame-secondary"]');
-      const photo = title && mask.avatars ? avatar(row, title) : null;
-      const unknown = !title || (mask.previews && !preview) || (mask.avatars && !photo) || row.hasAttribute("title");
-      nextRows.add(row);
-      row.setAttribute("data-perde-daily-row", unknown ? "blocked" : "ready");
-      if (unknown) { blocked++; continue; }
       const label = row.querySelector<HTMLElement>('[data-testid="cell-frame-label"]');
+      const preview = row.querySelector<HTMLElement>('[data-testid="cell-frame-secondary"]');
+      const photo = title ? avatar(row, title) : null;
+      const unknown = !title || (mask.previews && !preview) || (mask.avatars && !photo) || row.hasAttribute("title");
+      const knownFields = new Set([title, label, preview, photo].filter((node): node is HTMLElement => !!node));
+      inspect(row, knownFields);
+      const unknownBranch = unknownBranches.has(row);
+      nextRows.add(row);
+      row.setAttribute("data-perde-daily-row", unknown || unknownBranch ? "blocked" : "ready");
+      if (unknown || unknownBranch) { blocked++; continue; }
       const targets: Array<[HTMLElement | null, boolean]> = [[title, mask.names], [label, mask.names],
         [preview, mask.previews], [photo, mask.avatars]];
       for (const [node, selected] of targets) if (node && selected) {
@@ -155,7 +159,8 @@
     }
     for (const branch of unknownBranches) {
       branch.setAttribute("data-perde-daily-row", "blocked");
-      nextRows.add(branch); blocked++;
+      nextRows.add(branch);
+      if (!recognized.has(branch)) blocked++;
     }
     for (const node of marks) if (!nextMarks.has(node)) node.removeAttribute("data-perde-daily-mask");
     for (const row of rows) if (!nextRows.has(row)) row.removeAttribute("data-perde-daily-row");

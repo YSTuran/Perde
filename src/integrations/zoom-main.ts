@@ -1,15 +1,18 @@
 (() => {
   const marker = "__perdeZoomCaptureObserverV1";
-  const page = window as Window & { [marker]?: boolean };
+  const page = window as Window & { [marker]?: MediaDevices["getDisplayMedia"] };
   const origin = window.location.origin;
   function post(data: object): void {
     try { window.postMessage({ source: "perde-zoom-main", version: 1, platform: "zoom", ...data }, origin); }
     catch { /* Observation must not change Zoom's native capture behavior. */ }
   }
-  const ready = (): void => post({ type: "bridge-ready", ready: page[marker] === true });
+  const ready = (probeId?: string): void => post({ type: "bridge-ready",
+    ...(probeId ? { probeId } : {}),
+    ready: typeof page[marker] === "function" && navigator.mediaDevices?.getDisplayMedia === page[marker] });
   window.addEventListener("message", (event) => {
     if (event.source === window && event.origin === origin &&
-      event.data?.source === "perde-zoom-isolated" && event.data?.type === "probe") ready();
+      event.data?.source === "perde-zoom-isolated" && event.data?.type === "probe" &&
+      typeof event.data?.probeId === "string" && /^[a-zA-Z0-9-]{8,64}$/.test(event.data.probeId)) ready(event.data.probeId);
   });
   if (page[marker]) { ready(); return; }
   const devices = navigator.mediaDevices;
@@ -46,7 +49,7 @@
   try {
     Object.defineProperty(wrapped, "name", { value: original.name, configurable: true });
     Object.defineProperty(owner, "getDisplayMedia", { ...descriptor, value: wrapped });
-    Object.defineProperty(page, marker, { value: true, enumerable: false });
+    Object.defineProperty(page, marker, { value: wrapped, enumerable: false });
   } catch { /* Readiness stays false when this browser cannot install the hook. */ }
   ready();
 })();

@@ -7,6 +7,7 @@ import { isZoomIntegrationEnabled, recordZoomEvent } from "./zoom-integration.js
 import { diagnosticsGeneration as zoomGeneration, recordZoomTiming } from "./zoom-diagnostics.js";
 import { isTeamsIntegrationEnabled, recordTeamsEvent } from "./teams-integration.js";
 import { diagnosticsGeneration as teamsGeneration, recordTeamsTiming } from "./teams-diagnostics.js";
+import { hasTrackedCapture } from "./presentation-capture.js";
 
 const integrations = {
   meet: { enabled: isMeetIntegrationEnabled, generation: diagnosticsGeneration, timing: recordMeetTiming, event: recordMeetEvent },
@@ -31,7 +32,11 @@ export async function handleMeetingSignal(
   const generation = integration.generation();
   const isJoin = signal.type === "meeting-joined";
   if (isJoin && !document) return { ok: false, error: "Katılım belgesi doğrulanamadı." };
-  if (!(await integration.enabled(isJoin))) {
+  const enabled = await integration.enabled(isJoin);
+  const finishesTrackedCapture = !enabled && document &&
+    (signal.type === "capture-error" || signal.type === "capture-ended") &&
+    await hasTrackedCapture(signal, document);
+  if (!enabled && !finishesTrackedCapture) {
     return { ok: false, error: "Toplantı entegrasyonu kapalı veya izin kaldırılmış." };
   }
 
