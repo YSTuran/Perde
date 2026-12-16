@@ -9,7 +9,64 @@ const perdeDailyMedia = (() => {
     '[data-icon="gif"], [download], [style*="url(" i]';
   const VIEW = '[data-testid="media-viewer-container"], [data-testid="media-viewer"], [data-testid="media-modal"], ' +
     '[role="dialog"], [aria-modal="true"], dialog[open], [data-animate-modal-popup], :popover-open, :fullscreen';
+  // CSS gradients describe colours, while URL/image functions can contain media.
+  // Every top-level layer must be a gradient before a background is considered decorative.
+  function isDecorativeGradient(value: string): boolean {
+    if (!value || value === "none" || /\b(?:url|image|image-set|cross-fade|element|paint)\s*\(/i.test(value)) return false;
+    let depth = 0, start = 0;
+    const layers: string[] = [];
+    for (let index = 0; index < value.length; index++) {
+      const char = value[index];
+      if (char === "(") depth++;
+      else if (char === ")") { if (--depth < 0) return false; }
+      else if (char === "," && depth === 0) { layers.push(value.slice(start, index).trim()); start = index + 1; }
+    }
+    layers.push(value.slice(start).trim());
+    return depth === 0 && layers.every((layer) =>
+      /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/i.test(layer));
+  }
+  function hasMediaBackground(node: Element): boolean {
+    const background = getComputedStyle(node).backgroundImage;
+    return background !== "none" && !isDecorativeGradient(background);
+  }
   let region: HTMLElement | null = null;
+  let hoveredRow: HTMLElement | null = null;
+  let hoverDetails = { hoverSamples: 0, hoverImages: 0, hoverImagesInButtons: 0,
+    hoverImageThumbs: 0, hoverOtherMedia: 0, hoverBackgrounds: 0, hoverGradientBackgrounds: 0, hoverMediaBackgrounds: 0,
+    hoverInlineUrls: 0, hoverTitles: 0, hoverRowsMarkedMedia: 0 };
+  function sampleHoveredRow(row: HTMLElement): void {
+    const all = [row, ...Array.from(row.querySelectorAll<HTMLElement>("*"))];
+    if (all.length > 5000) return;
+    const images = all.filter((node) => node.matches('img:not(.emoji):not([data-testid="emoji"])'));
+    const counts = {
+      hoverImages: images.length,
+      hoverImagesInButtons: images.filter((node) => !!node.closest('button, [role="button"]')).length,
+      hoverImageThumbs: all.filter((node) => node.matches('[data-testid="image-thumb"], [data-testid="video-thumb"]')).length,
+      hoverOtherMedia: all.filter((node) => node.matches('video, audio, canvas, object, embed, iframe, svg image, [data-testid="sticker-container"], [data-testid="animated-sticker"], [data-testid="document-thumb"], [data-testid="document-message"], [data-testid="audio-player"], [data-icon^="document"], [data-icon="audio-play"], [data-icon="ptt"], [data-icon="gif"], [download]')).length,
+      hoverBackgrounds: all.filter((node) => getComputedStyle(node).backgroundImage !== "none").length,
+      hoverGradientBackgrounds: all.filter((node) => isDecorativeGradient(getComputedStyle(node).backgroundImage)).length,
+      hoverMediaBackgrounds: all.filter(hasMediaBackground).length,
+      hoverInlineUrls: all.filter((node) => node.matches('[style*="url(" i]')).length,
+      hoverTitles: all.filter((node) => node.hasAttribute("title")).length + Number(!!row.parentElement?.closest("[title]")),
+      hoverRowsMarkedMedia: Number(row.dataset.perdeMedia === "masked"),
+    };
+    hoverDetails.hoverSamples = Math.min(99, hoverDetails.hoverSamples + 1);
+    for (const key of Object.keys(counts) as Array<keyof typeof counts>)
+      hoverDetails[key] = Math.min(99, Math.max(hoverDetails[key], counts[key]));
+  }
+  function onPointerMove(event: PointerEvent): void {
+    if (!region?.isConnected || document.documentElement.dataset.perdeMediaActive !== "true") return;
+    let target = event.target instanceof Element ? event.target.closest<HTMLElement>(ROW) : null;
+    if (!target || !region.contains(target)) return;
+    for (let parent = target.parentElement?.closest<HTMLElement>(ROW);
+      parent && region.contains(parent); parent = target.parentElement?.closest<HTMLElement>(ROW)) target = parent;
+    if (target === hoveredRow) return;
+    hoveredRow = target;
+    hoverDetails = { hoverSamples: 0, hoverImages: 0, hoverImagesInButtons: 0, hoverImageThumbs: 0,
+      hoverOtherMedia: 0, hoverBackgrounds: 0, hoverGradientBackgrounds: 0, hoverMediaBackgrounds: 0,
+      hoverInlineUrls: 0, hoverTitles: 0, hoverRowsMarkedMedia: 0 };
+    sampleHoveredRow(target);
+  }
   const marks = new Set<HTMLElement>(), closes = new Set<HTMLElement>();
   let partialRowsOnly = false;
   const protectedViewers = new Set<HTMLElement>();
@@ -92,11 +149,12 @@ const perdeDailyMedia = (() => {
         if (visited > 5000) return "blocked";
         // Background media can be class-based. Only inspect the bounded conversation.
         const media = row.matches(MEDIA) || !!row.querySelector(MEDIA) ||
-          nodes.some((node) => getComputedStyle(node).backgroundImage !== "none");
+          nodes.some(hasMediaBackground);
         const tooltip = !!row.closest("[title]") || !!row.querySelector("[title]");
         if (media) mark(row, "masked");
         else if (!tooltip && row.querySelector('.selectable-text, [data-testid="msg-text"]')) mark(row, "text");
         else partial = true; // An unknown row never becomes visible by default.
+        if (row === hoveredRow) sampleHoveredRow(row);
       }
     } catch { return "blocked"; }
     partialRowsOnly = partial && !viewer.partial && rows.some((row) => marks.has(row));
@@ -113,5 +171,5 @@ const perdeDailyMedia = (() => {
         (node === region || node.contains(region) || node.matches(VIEW) || !!node.querySelector(VIEW)));
     });
   }
-  return { evaluate, affected, clear, partialRowsOnly: () => partialRowsOnly };
+  return { evaluate, affected, clear, onPointerMove, hoverDetails: () => ({ ...hoverDetails }), partialRowsOnly: () => partialRowsOnly };
 })();

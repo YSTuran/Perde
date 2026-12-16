@@ -247,6 +247,9 @@
     const info = mask.infoPanels && perdeDailyPanels.affected(mutations);
     if (conversation || composer || search || info) schedule((conversation ? 2 : 0) | (composer ? 4 : 0) | (search ? 8 : 0) | (info ? 16 : 0));
   });
+  document.addEventListener("pointermove", (event) => {
+    if (flags().media) perdeDailyMedia.onPointerMove(event);
+  }, { passive: true });
   for (const event of ["beforeinput", "input", "focusin", "focusout", "click"])
     document.addEventListener(event, (e) => { if (flags().search && perdeDailySearch.onInput(e)) schedule(8); }, true);
   document.addEventListener("click", (e) => { if (flags().infoPanels && perdeDailyPanels.onAction(e)) schedule(16); }, true);
@@ -273,7 +276,7 @@
   chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
     if (sender.id !== chrome.runtime.id || !message || typeof message !== "object" || !("kind" in message)) return false;
     if (message.kind === "GET_DAILY_STRUCTURE") {
-      const selectors: Record<Exclude<keyof DailyStructure, keyof typeof listChecks | "welcomeRecognized" | "blockedRows" | "headerAvatarCandidates">, string> = {
+      const selectors: Record<Exclude<keyof DailyStructure, keyof typeof listChecks | keyof ReturnType<typeof perdeDailyMedia.hoverDetails> | "welcomeRecognized" | "blockedRows" | "headerAvatarCandidates">, string> = {
         main: "#main", directHeader: "#main > header", nestedHeader: "#main header",
         headerTitle: '#main header [data-testid="conversation-info-header-chat-title"]',
         alternateTitle: '#main header [data-testid="chat-title"]', titledHeader: "#main header [title]",
@@ -296,6 +299,7 @@
       const dailyStructure = { ...Object.fromEntries(Object.entries(selectors).map(([key, selector]) =>
         [key, Math.min(99, document.querySelectorAll(selector).length)])),
         ...Object.fromEntries(Object.entries(listChecks).map(([key, count]) => [key, Math.min(99, count)])),
+        ...perdeDailyMedia.hoverDetails(),
         headerAvatarCandidates: Math.min(99, perdeDailyHeader.avatarCandidates()),
         welcomeRecognized: Number(perdeDailyWelcome()), blockedRows: Math.min(99, status.blockedRows),
       } as DailyStructure;

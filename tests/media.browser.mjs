@@ -56,6 +56,21 @@ try {
   await b.call("Input.dispatchMouseEvent", { type: "mouseWheel", ...wheel, deltaX: 0, deltaY: 160 });
   await settle();
   await check("wheel scrolling works over masked media", "q('#messages').scrollTop>0 && hidden('#photo img')");
+  await b.evaluate("q('#messages').scrollTop=0");
+  await settle();
+  await b.evaluate(`q('#plain').addEventListener('pointerenter', () => {
+    q('#plain').insertAdjacentHTML('beforeend','<button><img id="hoverImage"></button>');
+  }, {once:true})`);
+  const plainPoint = await b.evaluate("(()=>{const r=q('#plain .selectable-text').getBoundingClientRect();return {x:r.left+2,y:r.top+2}})()");
+  await b.call("Input.dispatchMouseEvent", {type:"mouseMoved", x:5, y:5});
+  await b.call("Input.dispatchMouseEvent", {type:"mouseMoved", ...plainPoint});
+  await b.waitFor("!!q('#hoverImage')");
+  await settle();
+  await check("hover diagnostic captures only bounded structural counts",
+    `(() => {const r=testApp.send({kind:'GET_DAILY_STRUCTURE'}).dailyStructure;
+      return r.hoverSamples>0 && r.hoverImages===1 && r.hoverImagesInButtons===1 &&
+        r.hoverRowsMarkedMedia===1 && !JSON.stringify(r).includes('Sentetik')})()`);
+  await b.evaluate("q('#messages').outerHTML=clean");
   await apply({ ...masks, messageText: true });
   await check("combined text/media masks cannot restore each other's protected content", "hidden('#plain .selectable-text') && hidden('#photo img') && doc().mediaPhase==='ready'");
   await apply({ ...masks, messageText: true, media: false, composer: false, search: false, infoPanels: false });
@@ -73,9 +88,25 @@ try {
   await check("lost row selector cannot expose old media or claim verification", "hidden('#photo img') && doc().mediaPhase==='partial'");
   await b.evaluate("q('#messages').outerHTML=clean");
   await check("replaced conversation restores independent masks", "doc().mediaPhase==='ready' && !hidden('#plain .selectable-text') && hidden('#photo img')");
-  await b.evaluate(`const style=document.createElement('style');style.textContent='.synthetic-background{background-image:linear-gradient(red,blue)}';document.head.append(style);q('#plain').classList.add('synthetic-background');`);
+  await b.evaluate(`const style=document.createElement('style');
+    style.textContent='.synthetic-background{background-image:linear-gradient(red,blue),radial-gradient(white,black)}' +
+      '.synthetic-media{background-image:linear-gradient(red,blue),url(data:image/png;base64,AA==)}' +
+      '.synthetic-hover:hover {background-image:linear-gradient(red,blue)}';
+    document.head.append(style);q('#plain').classList.add('synthetic-background');`);
   await settle();
-  await check("class-based background media is classified before the next rendering frame", "q('#plain').dataset.perdeMedia==='masked' && hidden('#plain .selectable-text')");
+  await check("decorative gradients preserve plain text", "q('#plain').dataset.perdeMedia==='text' && !hidden('#plain .selectable-text')");
+  await b.evaluate("q('#plain').classList.replace('synthetic-background','synthetic-media')");
+  await settle();
+  await check("a gradient combined with a class-based image is still masked", "q('#plain').dataset.perdeMedia==='masked' && hidden('#plain .selectable-text')");
+  await b.evaluate("q('#plain').classList.replace('synthetic-media','synthetic-hover'); q('#messages').scrollTop=0");
+  await settle();
+  const hoverPoint = await b.evaluate("(()=>{const r=q('#plain .selectable-text').getBoundingClientRect();return {x:r.left+2,y:r.top+2}})()");
+  await b.call("Input.dispatchMouseEvent", {type:"mouseMoved", x:5, y:5});
+  await b.call("Input.dispatchMouseEvent", {type:"mouseMoved", ...hoverPoint});
+  await b.evaluate("q('#plain').setAttribute('data-testid','msg-container')");
+  await settle();
+  await check("hover gradient and DOM updates keep plain text visible",
+    "q('#plain').dataset.perdeMedia==='text' && !hidden('#plain .selectable-text') && getComputedStyle(q('#plain')).backgroundImage.includes('gradient')");
   await b.evaluate("q('#messages').outerHTML=clean;window.headerScans=0;const original=perdeDailyHeader.evaluate;perdeDailyHeader.evaluate=(m)=>{headerScans++;return original(m)}");
   await b.evaluate("for(let i=0;i<100;i++)q('#caption').textContent='Sentetik açıklama '+i");
   await settle();
