@@ -15,6 +15,10 @@
         </div>
         <h1 id="presentationTitle" class="sr-only">Sunum kilidi</h1>
         <p id="summary" class="summary">WhatsApp Web koruma durumu okunuyor.</p>
+        <div id="unlockPinField" hidden>
+          <label class="field-label" for="unlockPin">Perde PIN’i</label>
+          <input id="unlockPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+        </div>
         <div class="lock-actions">
           <button id="lockButton" class="button button--primary" type="button" disabled>Sunumu kilitle</button>
           <button id="unlockButton" class="button button--secondary" type="button" hidden disabled>Kilidi aç</button>
@@ -84,7 +88,7 @@
           </details>
           <p id="dailyQuickStatus" class="integration__status" role="status" aria-live="polite">Günlük ayarlar okunuyor.</p>
           <details class="disclosure">
-            <summary>Geçici gösterim ve otomatik kilit</summary>
+            <summary>Geçici gösterim, otomatik kilit ve PIN</summary>
             <div class="daily-masks">
               <label><input id="revealHover" type="checkbox" disabled> Üzerine gelince geçici göster</label>
               <p class="integration__description">Varsayılan olarak kapalıdır. Günlük maskelerde “Geçici göster” düğmesiyle bir öğe seçip düğmeyi basılı tutabilirsiniz. Sunum kilidinde çalışmaz.</p>
@@ -98,6 +102,38 @@
               <p class="integration__description">Açmak için Chrome hareketsizlik izni ister. Bilgisayar kilitlenince veya süre dolunca WhatsApp kilitlenir. Kilidi elle açmanız gerekir.</p>
               <p id="privacyExtraStatus" class="integration__status" role="status" aria-live="polite"></p>
             </div>
+            <details id="pinSettings" class="mask-group">
+              <summary>PIN ile perdeyi aç <span id="pinState" class="count"></span></summary>
+              <p class="integration__description">İsteğe bağlıdır. PIN, bu tarayıcıda perdenin yanlışlıkla açılmasını önler. WhatsApp hesabınız ve cihaz kilidiniz ayrı yönetilir.</p>
+              <form id="pinSetup" hidden>
+                <label class="field-label" for="newPin">Yeni PIN (6–12 rakam)</label>
+                <input id="newPin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" autocomplete="off" required>
+                <label class="field-label" for="repeatPin">PIN’i tekrar girin</label>
+                <input id="repeatPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" required>
+                <label class="field-label" for="recoveryCode">Kurtarma kodunuz</label>
+                <input id="recoveryCode" type="text" readonly spellcheck="false">
+                <p class="integration__description">PIN’i unutursanız bu kodla sıfırlayabilirsiniz. Kodu güvenli bir yere kaydedin.</p>
+                <label class="join-options__label"><input type="checkbox" required> Kurtarma kodumu kaydettim</label>
+                <button class="button" type="submit">PIN’i etkinleştir</button>
+              </form>
+              <div id="pinManagement" hidden>
+                <form id="pinDisable">
+                  <label class="field-label" for="currentPin">Mevcut PIN</label>
+                  <input id="currentPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" required>
+                  <button class="button" type="submit">PIN’i kaldır</button>
+                </form>
+                <details class="disclosure">
+                  <summary>PIN’imi unuttum</summary>
+                  <form id="pinRecover">
+                    <label class="field-label" for="savedCode">Kaydettiğiniz kurtarma kodu</label>
+                    <input id="savedCode" type="password" maxlength="39" autocomplete="off" spellcheck="false" required>
+                    <p class="integration__description">Sıfırlama yalnızca yerel PIN ayarını kaldırır. Kilitli perdeyi daha sonra menüden açabilirsiniz.</p>
+                    <button class="button" type="submit">Yerel PIN’i sıfırla</button>
+                  </form>
+                </details>
+              </div>
+              <p id="pinFeedback" class="feedback" role="status"></p>
+            </details>
           </details>
           <div class="inline-actions">
             <button id="checkDaily" class="button button--text" type="button" disabled>Denetle</button>

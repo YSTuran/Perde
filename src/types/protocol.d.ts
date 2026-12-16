@@ -204,6 +204,10 @@ interface DailyStatus {
 }
 
 type RuntimeRequest =
+  | { kind: "GET_PIN_STATUS" }
+  | { kind: "ENABLE_PIN"; pin: string; recovery: string }
+  | { kind: "DISABLE_PIN"; pin: string }
+  | { kind: "RECOVER_PIN"; recovery: string }
   | { kind: "GET_DAILY_STRUCTURE" }
   | { kind: "GET_IDLE_SETTINGS" }
   | { kind: "SET_IDLE_SETTINGS"; settings: { enabled: boolean; minutes: 1 | 5 | 15 } }
@@ -213,7 +217,7 @@ type RuntimeRequest =
   | { kind: "SET_DAILY_SETTINGS"; profile: DailyProfile; masks?: DailyMasks }
   | { kind: "APPLY_DAILY_SETTINGS"; settings: DailySettings }
   | { kind: "GET_DAILY_DOCUMENT" }
-  | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode }
+  | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode; pin?: string; expectedRevision?: number }
   | { kind: "APPLY_STATE"; state: ProtectionState; approvedMessage?: ApprovedMessage }
   | { kind: "GET_PRESENTATION_STATUS" }
   | { kind: "GET_PRESENTATION_TARGETS" }
@@ -251,6 +255,7 @@ type RuntimeRequest =
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
+  | { ok: true; pinEnabled: boolean }
   | { ok: true; dailyStructure: DailyStructure }
   | { ok: true; dailyStructures: Array<DailyStructure | null> }
   | { ok: true; idle: { enabled: boolean; minutes: 1 | 5 | 15 } }
@@ -270,5 +275,5 @@ type RuntimeReply =
   | { ok: true; bridgeStatus: { version: 1; ready: boolean } }
   | { ok: true; diagnostics: MeetDiagnostics }
   | { ok: true; joinStatus: MeetJoinStatus }
-  | { ok: false; error: string };
+  | { ok: false; error: string; pinRequired?: boolean };
 

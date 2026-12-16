@@ -13,6 +13,11 @@ const extras = () => {
   app.verification = {totalTabs:1,verifiedTabs:1,unverifiedTabs:0};
   chrome.permissions = { async request(value) { app.requests.push({kind:"PERMISSION",...value});return true; }, async remove(){return true;} };
   chrome.runtime.sendMessage = async message => {
+    if (message.kind === "ENABLE_PIN") app.pin = message.pin;
+    if (message.kind === "RECOVER_PIN") delete app.pin;
+    if (["GET_PIN_STATUS", "ENABLE_PIN", "RECOVER_PIN"].includes(message.kind)) return { ok: true, pinEnabled: !!app.pin };
+    if (message.kind === "SET_PROTECTION_MODE" && message.mode === "unlocked" && app.pin && message.pin !== app.pin)
+      return { ok: false, pinRequired: true, error: "PIN yanlış." };
     const match = /^(GET|SET)_(MEET|ZOOM|TEAMS)_(INTEGRATION|JOIN_LOCK|DIAGNOSTICS)$/.exec(message.kind);
     if(match) {
       app.requests.push(structuredClone(message));
@@ -135,6 +140,26 @@ try {
   await click("#meetingsTab");await click("#cancelUnlockButton");await check("cancel remains available across tabs and keeps the lock", "testApp.state.mode==='locked'&&q('#cancelUnlockButton').hidden");
   await click("#unlockButton");await click("#unlockButton");await b.waitFor("testApp.state.mode==='unlocked'");
   await check("explicit second confirmation still unlocks", "!q('#lockButton').hidden&&q('#unlockButton').hidden");
+  await click("#privacyTab");
+  await b.evaluate("q('#pinSettings').parentElement.open=true;q('#pinSettings').open=true");
+  await b.waitFor("!q('#pinSetup').hidden && q('#recoveryCode').value.length===39");
+  await b.evaluate("q('#newPin').value='012345';q('#repeatPin').value='012346';q('#pinSetup input[type=checkbox]').checked=true;q('#pinSetup').requestSubmit()");
+  await check("mismatched PIN entries leave the setting off", "!testApp.pin&&q('#pinFeedback').textContent.includes('eşleşmiyor')");
+  await b.evaluate("q('#repeatPin').value=q('#newPin').value;window.savedCode=q('#recoveryCode').value;q('#pinSetup').requestSubmit()");
+  await b.waitFor("q('#pinSetup').hidden && q('#recoveryCode').value==='' && !q('#pinManagement').hidden");
+  await click("#lockButton");await click("#unlockButton");
+  await check("PIN entry receives focus on the normal unlock confirmation", "document.activeElement===q('#unlockPin')&&!q('#unlockPinField').hidden");
+  await b.evaluate("q('#unlockPin').value='111111';q('#unlockButton').click()");
+  await b.waitFor("q('#feedback').textContent.includes('yanlış') && q('#unlockPin').value===''");
+  await check("incorrect PIN leaves the popup locked", "testApp.state.mode==='locked'&&!q('#unlockPinField').hidden");
+  await b.evaluate("q('#unlockPin').value='012345';q('#unlockPin').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))");
+  await b.waitFor("testApp.state.mode==='unlocked' && q('#unlockPinField').hidden");
+  await click("#lockButton");
+  await b.evaluate("q('#pinRecover').parentElement.open=true;q('#savedCode').value=window.savedCode;q('#pinRecover').requestSubmit()");
+  await b.waitFor("q('#pinManagement').hidden && !q('#pinSetup').hidden");
+  await check("recovering the PIN does not open the curtain", "testApp.state.mode==='locked' && !testApp.pin");
+  await click("#unlockButton");await click("#unlockButton");await b.waitFor("testApp.state.mode==='unlocked'");
+  await b.evaluate("q('#pinSettings').parentElement.open=false");
   await b.evaluate("testApp.verification={totalTabs:1,verifiedTabs:0,unverifiedTabs:1}");
   await click("#lockButton");await b.waitFor("testApp.state.mode==='locked'");
   await click("#privacyTab");await b.evaluate("q('#checkDaily').click()");await b.waitFor("!q('#checkDaily').disabled");

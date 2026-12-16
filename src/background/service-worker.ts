@@ -31,6 +31,7 @@ import { isWhatsAppUrl } from "../shared/presentation.js";
 
 import { getDailyStatus, getDailyStructures, readDaily, setDailySettings } from "./daily.js";
 import { IdleLock } from "./idle-lock.js";
+import { authorizePin, enablePin, pinEnabled, withPin } from "./pin.js";
 
 const protectionStore = new ProtectionStore();
 const readState = (): Promise<ProtectionState> => protectionStore.read();
@@ -83,6 +84,23 @@ async function handleRequest(
   }
 
   const message = request as Partial<RuntimeRequest>;
+
+  if (message.kind === "GET_PIN_STATUS" || message.kind === "ENABLE_PIN" ||
+      message.kind === "DISABLE_PIN" || message.kind === "RECOVER_PIN") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "PIN yalnızca Perde menüsünden yönetilebilir." };
+    return withPin(async (): Promise<RuntimeReply> => {
+      try {
+        switch (message.kind) {
+          case "ENABLE_PIN": await enablePin(message.pin, message.recovery); break;
+          case "DISABLE_PIN": await authorizePin(message.pin, "disable"); break;
+          case "RECOVER_PIN": await authorizePin(message.recovery, "recover"); break;
+        }
+        return { ok: true, pinEnabled: await pinEnabled() };
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : "PIN ayarı okunamadı." };
+      }
+    });
+  }
 
   if (message.kind === "GET_DAILY_STRUCTURE") {
     if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Geçersiz kaynak." };
@@ -278,13 +296,20 @@ async function handleRequest(
       return { ok: false, error: "Kilidi yalnızca eklenti arayüzü açabilir." };
     }
 
-    const mode = message.mode;
-    return serializeProtection(async () => {
-      if (mode === "locked") return { ok: true, ...await presentation.lockEmpty() };
-      await presentation.clear();
-      const state = await transitionTo(mode);
-      const verification = await broadcastState(state);
-      return { ok: true, state, verification, presentation: await presentation.status() };
+    if (message.mode === "locked") return serializeProtection(async () => ({ ok: true, ...await presentation.lockEmpty() }));
+    const revision = message.expectedRevision ?? (await serializeProtection(readState)).revision;
+    return withPin(async (): Promise<RuntimeReply> => {
+      try { await authorizePin(message.pin, "unlock"); }
+      catch (error) {
+        return { ok: false, pinRequired: true, error: error instanceof Error ? error.message : "PIN doğrulanamadı." };
+      }
+      return serializeProtection(async (): Promise<RuntimeReply> => {
+        if ((await readState()).revision !== revision) return { ok: false, error: "Kilit durumu değişti. Tekrar onaylayın." };
+        await presentation.clear();
+        const state = await transitionTo("unlocked");
+        const verification = await broadcastState(state);
+        return { ok: true, state, verification, presentation: await presentation.status() };
+      });
     });
   }
 

@@ -4,6 +4,7 @@ import { initTeamsPanel } from "./teams-panel.js";
 import { initPresentationPanel } from "./presentation-panel.js";
 import { initDailyPanel } from "./daily-panel.js";
 import { initPrivacyExtras } from "./privacy-extras.js";
+import { initPinPanel } from "./pin-panel.js";
 import { dailyActive } from "../shared/daily.js";
 
 const statusBadge = getElement<HTMLSpanElement>("statusBadge");
@@ -13,6 +14,8 @@ const feedback = getElement<HTMLParagraphElement>("feedback");
 const lockButton = getElement<HTMLButtonElement>("lockButton");
 const unlockButton = getElement<HTMLButtonElement>("unlockButton");
 const cancelUnlockButton = getElement<HTMLButtonElement>("cancelUnlockButton");
+const unlockPinField = getElement("unlockPinField");
+const unlockPin = getElement<HTMLInputElement>("unlockPin");
 const meetToggle = getElement<HTMLInputElement>("meetToggle");
 const meetStatus = getElement<HTMLParagraphElement>("meetStatus");
 const meetJoinToggle = getElement<HTMLInputElement>("meetJoinToggle");
@@ -31,6 +34,7 @@ let currentDaily: DailyStatus | null = null;
 let currentState: ProtectionState | null = null;
 let currentPresentation: PresentationStatus | undefined;
 let awaitingUnlockConfirmation = false;
+let pinEnabled = false;
 let currentMeetStatus: MeetIntegrationStatus | null = null;
 let meetBusy = false;
 let joinCheckBusy = false;
@@ -116,6 +120,9 @@ function render(result?: VerificationResult): void {
   }
 
   const locked = currentState.mode === "locked";
+  if (!locked) awaitingUnlockConfirmation = false;
+  unlockPinField.hidden = !(locked && awaitingUnlockConfirmation && pinEnabled);
+  if (unlockPinField.hidden) unlockPin.value = "";
   lockButton.hidden = locked;
   lockButton.disabled = locked;
   unlockButton.hidden = !locked;
@@ -372,10 +379,22 @@ async function setMode(mode: ProtectionMode): Promise<void> {
   setBusy(mode === "locked" ? "Kilit uygulanıyor" : "Kilit açılıyor");
 
   try {
-    const reply: unknown = await chrome.runtime.sendMessage({
+    const message = {
       kind: "SET_PROTECTION_MODE",
       mode,
-    } satisfies RuntimeRequest);
+      ...(mode === "unlocked" && currentState ? { expectedRevision: currentState.revision } : {}),
+      ...(mode === "unlocked" && pinEnabled ? { pin: unlockPin.value } : {}),
+    } satisfies RuntimeRequest;
+    unlockPin.value = "";
+    const reply: RuntimeReply = await chrome.runtime.sendMessage(message);
+    if (!reply.ok && mode === "unlocked") {
+      awaitingUnlockConfirmation = reply.pinRequired === true;
+      if (reply.pinRequired) pinEnabled = true;
+      await refreshState();
+      feedback.textContent = reply.error;
+      if (!unlockPinField.hidden) unlockPin.focus();
+      return;
+    }
 
     if (!isStateReply(reply)) {
       throw new Error("Unexpected response");
@@ -419,10 +438,15 @@ unlockButton.addEventListener("click", () => {
   if (!awaitingUnlockConfirmation) {
     awaitingUnlockConfirmation = true;
     render();
+    if (!unlockPinField.hidden) unlockPin.focus();
     return;
   }
 
   void setMode("unlocked");
+});
+
+unlockPin.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.isComposing && !unlockButton.disabled && !unlockPinField.hidden) unlockButton.click();
 });
 
 cancelUnlockButton.addEventListener("click", () => {
@@ -444,6 +468,10 @@ initZoomPanel(refreshState);
 initTeamsPanel(refreshState);
 initPresentationPanel(refreshState);
 initPrivacyExtras();
+initPinPanel(enabled => {
+  pinEnabled = enabled;
+  if (awaitingUnlockConfirmation) render();
+});
 initDailyPanel((value) => {
   currentDaily = value;
   // A daily response must not erase a failed full-curtain acknowledgement.
