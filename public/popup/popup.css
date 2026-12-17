@@ -62,7 +62,7 @@ h2 { font-size: 16px; font-weight: 650; }
 .inline-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .inline-actions .button { width: auto; }
 .field-label { display: block; margin: 12px 0 6px; font-size: 12px; font-weight: 650; }
-select, textarea, input[type="password"], #recoveryCode { width: 100%; min-width: 0; max-width: 100%; padding: 9px; border: 1px solid #b8cec2; border-radius: 8px; background: #fffdf8; color: #18322d; font-size: 13px; }
+select, textarea, input[type="password"], input[type="tel"], #recoveryCode { width: 100%; min-width: 0; max-width: 100%; padding: 9px; border: 1px solid #b8cec2; border-radius: 8px; background: #fffdf8; color: #18322d; font-size: 13px; }
 #pinSettings form .button { margin-top: 10px; }
 #unlockPinField { margin-bottom: 8px; }
 textarea { resize: vertical; min-height: 88px; }

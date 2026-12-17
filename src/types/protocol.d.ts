@@ -204,6 +204,8 @@ interface DailyStatus {
 }
 
 type RuntimeRequest =
+  | { kind: "GET_CHAT_AVAILABILITY" }
+  | { kind: "OPEN_NUMBER_CHAT"; number: string }
   | { kind: "GET_PIN_STATUS" }
   | { kind: "ENABLE_PIN"; pin: string; recovery: string }
   | { kind: "DISABLE_PIN"; pin: string }
@@ -255,6 +257,8 @@ type RuntimeRequest =
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
+  | { ok: true; chatAvailable: boolean }
+  | { ok: true; chatOpened: true }
   | { ok: true; pinEnabled: boolean }
   | { ok: true; dailyStructure: DailyStructure }
   | { ok: true; dailyStructures: Array<DailyStructure | null> }

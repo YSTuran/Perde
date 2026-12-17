@@ -13,6 +13,12 @@ const extras = () => {
   app.verification = {totalTabs:1,verifiedTabs:1,unverifiedTabs:0};
   chrome.permissions = { async request(value) { app.requests.push({kind:"PERMISSION",...value});return true; }, async remove(){return true;} };
   chrome.runtime.sendMessage = async message => {
+    if (message.kind === "GET_CHAT_AVAILABILITY") return { ok: true, chatAvailable:
+      app.state.mode === "unlocked" && app.presentation.phase === "empty" && !app.presentation.captureBusy };
+    if (message.kind === "OPEN_NUMBER_CHAT") {
+      app.requests.push(structuredClone(message));
+      return { ok: true, chatOpened: true };
+    }
     if (message.kind === "ENABLE_PIN") app.pin = message.pin;
     if (message.kind === "RECOVER_PIN") delete app.pin;
     if (["GET_PIN_STATUS", "ENABLE_PIN", "RECOVER_PIN"].includes(message.kind)) return { ok: true, pinEnabled: !!app.pin };
@@ -83,6 +89,17 @@ try {
   await check("Home returns to privacy without writing settings", "visible('#privacyPanel')&&writes()===0");
   await click("#openHelp");await check("help opens without exposing the other panels", "visible('#helpPanel')&&!visible('#privacyPanel')&&q('#openHelp').getAttribute('aria-expanded')==='true'");
   await click("#backFromHelp");await check("help back restores the panel and invoking control focus", "visible('#privacyPanel')&&document.activeElement===q('#openHelp')");
+  await click("#chatToggle");
+  await b.evaluate("q('#chatNumber').value='2025550123'");
+  await click("#chatConfirm");
+  await check("missing country prefix keeps the form open without navigation", "q('#chatNumber').getAttribute('aria-invalid')==='true'&&!testApp.requests.some(r=>r.kind==='OPEN_NUMBER_CHAT')");
+  await b.evaluate("q('#chatNumber').value='+1 202 555 0123'");
+  await click("#chatCancel");
+  await check("cancel clears the number without opening a tab", "q('#chatNumberPanel').hidden&&!q('#chatNumber').value&&!testApp.requests.some(r=>r.kind==='OPEN_NUMBER_CHAT')");
+  await click("#chatToggle");
+  await b.evaluate("q('#chatNumber').value='+1 202 555 0123'");
+  await click("#chatConfirm");
+  await check("explicit confirmation sends the normalized number once and clears the input", "testApp.requests.filter(r=>r.kind==='OPEN_NUMBER_CHAT'&&r.number==='+12025550123').length===1&&q('#chatNumberPanel').hidden&&!q('#chatNumber').value");
   await select("shared");
   await check("shared shows six masks and a short scope without expanding settings", "q('#dailyMaskCount').textContent==='6 / 10'&&q('#dailyScope').textContent.includes('başlığı ve medya')&&!q('#dailyMaskOptions').open");
   await select("custom");

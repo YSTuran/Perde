@@ -1,3 +1,4 @@
+import { chatDigits } from "../shared/chat-number.js";
 import { ProtectionStore } from "./protection-store.js";
 import {
   isMeetPageUrl,
@@ -100,6 +101,23 @@ async function handleRequest(
         return { ok: false, error: error instanceof Error ? error.message : "PIN ayarı okunamadı." };
       }
     });
+  }
+
+  if (message.kind === "GET_CHAT_AVAILABILITY" || message.kind === "OPEN_NUMBER_CHAT") {
+    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Bu araç yalnızca Perde menüsünden kullanılabilir." };
+    if (message.kind === "GET_CHAT_AVAILABILITY")
+      return { ok: true, chatAvailable: await serializeProtection(() => presentation.allowsNumberChat()) };
+    const digits = chatDigits("number" in message ? message.number : undefined);
+    if (!digits) return { ok: false, error: "Geçerli bir uluslararası numara girin." };
+    const opening = await serializeProtection(async () => {
+      if (!(await presentation.allowsNumberChat())) return null;
+      // Start navigation in queue order, without delaying an emergency lock on its completion.
+      return { tab: chrome.tabs.create({ url: "https://wa.me/" + digits }) };
+    });
+    if (!opening) return { ok: false, error: "Kilit, önizleme veya ekran paylaşımı sırasında sohbet açılamaz." };
+    try { await opening.tab; }
+    catch { return { ok: false, error: "WhatsApp bağlantısı açılamadı." }; }
+    return { ok: true, chatOpened: true };
   }
 
   if (message.kind === "GET_DAILY_STRUCTURE") {

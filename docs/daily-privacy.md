@@ -154,3 +154,9 @@ Güncellemeden sonra uzantıyı yeniden yükleyip WhatsApp sekmelerini yenileyin
 Kullanıcının devam eden hatası controls nedenine daraltıldı: isim ve fotoğraf bulunmasına rağmen, diğer başlık öğelerinden biri tanınamayınca tüm doğrulama iptal ediliyordu. Bu sürüm ek öğeleri ayrı değerlendirir. Bir araç grubundaki bilinmeyen öğe, aynı gruptaki tanınan düğmelerin veya seçili isim/fotoğraf maskelerinin uygulanmasını engellemez. Bilinmeyen düğmeler görünmez ve klavyeyle odaklanamaz. Günlük profil kapatıldığında özgün görünüm geri gelir.
 
 Kısmi başlıklar headerPartialTabs ile sayılır; headerVerifiedTabs veya tam doğrulanan sekme sayısına eklenmez. Popup, seçili maskelerin uygulandığını ve ek öğelerin gizli tutulduğunu belirtir. Tam sunum kilidi önceliğini korur. 158 otomatik test ve 85 sentetik Chrome kontrolü geçti. Gerçek WhatsApp'ta tanınmayan öğenin tam yapısı henüz gözlenmedi; bu değişikliğin canlı kabulü yeniden denenmelidir.
+
+## G06 canlı bildirim denemesi
+
+Yoğun gizlilikte gelen mesaj sol listedeki sohbet satırını güncelledi. Kullanıcı bu geçiş sırasında gönderen adını ve mesaj metnini görmedi. Normal sunum perdesi ve onaylı mesaj görünümüyle yapılan iki ayrı denemede de perde yerinde kaldı ve gelen mesaj sayfada görünmedi.
+
+Kullanıcı yeni mesajı Chrome sekmesinde beliren **1** sayısından fark etti. Perde, WhatsApp Web sayfasını maskeler. Sekmedeki okunmamış göstergesi görünür kalabilir.

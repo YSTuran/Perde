@@ -95,6 +95,12 @@ export class PresentationController {
     }));
     return replies.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);
   }
+  async allowsNumberChat(): Promise<boolean> {
+    if (this.unsafe || this.quoteUnsafe || (await this.operations.readState()).mode !== "unlocked") return false;
+    // Even an unreadable preview record keeps the tool closed until cleanup.
+    const session = await chrome.storage.session.get(PRESENTATION_KEY);
+    return session[PRESENTATION_KEY] === undefined && (await captures()).length === 0;
+  }
   async status(verifyDocument = true): Promise<PresentationStatus> {
     await this.expire();
     let value = await this.record();

@@ -124,6 +124,37 @@ try {
   await b.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))");
   await check("invalidated runtime on BFCache restore keeps content covered without an uncaught error",
     "invalidatedCalls===2 && document.documentElement.dataset.perdeState==='booting' && document.body.inert");
+  // Reopen a clean fixture to exercise message arrival without a modal or fullscreen.
+  await b.go("/fixture");
+  await b.waitFor("document.documentElement.dataset.perdeState==='unlocked' && !document.body.inert");
+  for (const [index, approvedText] of ["", "Sunum denemesi"].entries()) {
+    const quote = JSON.stringify(approvedText);
+    await check("incoming row and preview stay covered " + (approvedText ? "with approved text" : "under the normal curtain"), `(async () => {
+      const state = { ...testApp.state, mode: "locked", revision: ${index + 2} };
+      const { documentToken } = testApp.send({ kind: "GET_PRESENTATION_DOCUMENT" }).presentationDocument;
+      const approvedMessage = ${quote} && { id: "g06-approved", text: ${quote}, documentToken, targetTabId: 1, expiresAt: Date.now() + 60000 };
+      const ack = testApp.send({ kind: "APPLY_STATE", state, ...(approvedMessage ? { approvedMessage } : {}) });
+      const row = document.querySelector("#known");
+      const preview = row.querySelector('[data-testid="cell-frame-secondary"] span');
+      const pane = document.querySelector("#pane-side");
+      pane.append(row);
+      preview.textContent = "Sentetik gelen mesaj " + state.revision;
+      pane.prepend(row);
+      const notice = document.createElement("div");
+      notice.setAttribute("role", "status");
+      notice.textContent = "Deneme kişisi · " + preview.textContent;
+      document.body.append(notice);
+      const message = testCurtain.querySelector("p[tabindex]");
+      const covered = () => ack.applied && document.body.inert && testCurtain.host.matches(":popover-open")
+        && [row, preview, notice].every(node => getComputedStyle(node).visibility === "hidden")
+        && message.textContent === ${quote} && (message.getBoundingClientRect().height > 0) === Boolean(${quote});
+      const immediate = covered();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const afterPaint = covered();
+      notice.remove();
+      return immediate && afterPaint;
+    })()`);
+  }
   assert.deepEqual(b.errors, []);
   console.log("P1 browser: " + passed + " checks passed. Artifacts: " + b.output);
 } finally { await b.close(); }

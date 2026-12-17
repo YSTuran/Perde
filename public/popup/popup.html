@@ -139,6 +139,17 @@
             <button id="checkDaily" class="button button--text" type="button" disabled>Denetle</button>
             <button class="button button--text" type="button" data-reveal="dailyReport">Ayrıntılar</button>
             <button id="disableDaily" class="button button--text" type="button" disabled>Profili kapat</button>
+            <button id="chatToggle" class="button button--text" type="button" aria-expanded="false" aria-controls="chatNumberPanel" disabled>Numarayla sohbet aç</button>
+          </div>
+          <div id="chatNumberPanel" hidden>
+            <label class="field-label" for="chatNumber">Ülke koduyla telefon numarası</label>
+            <input id="chatNumber" type="tel" dir="ltr" maxlength="40" autocomplete="off" spellcheck="false" placeholder="+90 5xx xxx xx xx" aria-describedby="chatHint chatFeedback">
+            <p id="chatHint" class="integration__description">Onayladığınızda numara WhatsApp’a iletilir ve bağlantı yeni sekmede açılır. Perde numarayı kaydetmez.</p>
+            <div class="inline-actions">
+              <button id="chatConfirm" class="button button--primary" type="button">Onayla ve sohbeti aç</button>
+              <button id="chatCancel" class="button button--text" type="button">Vazgeç</button>
+            </div>
+            <p id="chatFeedback" class="feedback" role="status"></p>
           </div>
         </section>
 
@@ -261,6 +272,7 @@
           <details class="disclosure">
             <summary id="scopeTitle">Koruma kapsamı</summary>
             <p class="integration__description">Sunum kilidi tüm WhatsApp Web sayfasını kapatır. Günlük gizlilik yalnızca seçtiğiniz alanları maskeler; ekran paylaşımı için tam kilidi kullanın. Ses ve işletim sistemi bildirimleri gizlenmez.</p>
+            <p class="integration__description"><strong>Masaüstü bildirimleri.</strong> WhatsApp Web bildirimlerini engellemek isterseniz Chrome’da Ayarlar → Gizlilik ve güvenlik → Site ayarları → Bildirimler bölümünü açın. Bildirim göndermesine izin verilmeyen sitelere <code>https://web.whatsapp.com</code> adresini ekleyin.</p>
             <p class="integration__description">Ortak alan liste, başlık ve medyayı; Yoğun gizlilik tüm günlük alanları gizler. Profiller arasında geçiş yapmak Özel tercihlerinizi korur. Bir kutuyu değiştirmek ekrandaki seçimlerle Özel profiline geçer.</p>
             <p class="integration__description">Medya maskesi açıklama, dosya adı ve açık görüntüleyiciyi de kapatır. Taslak maskesinde yazma ve gönderme devam eder; gönderilen metinleri gizlemek için mesaj maskesini de açın.</p>
             <p class="integration__description">Arama maskesi genel ve konuşma içi aramayı kapsar. Sonuçlar içerikleri görünmeden seçilebilir; açılan sohbetin görünümü diğer maskelere bağlıdır. Bilgi panellerinde yalnızca tanınan kapat/geri düğmeleri görünür kalır.</p>
@@ -272,5 +284,6 @@
     </main>
     <script type="module" src="popup.js"></script>
     <script type="module" src="menu.js"></script>
+    <script type="module" src="chat-panel.js"></script>
   </body>
 </html>
