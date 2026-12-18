@@ -31,6 +31,7 @@ import { PresentationController, PRESENTATION_ALARM } from "./presentation.js";
 import { isWhatsAppUrl } from "../shared/presentation.js";
 
 import { getDailyStatus, getDailyStructures, readDaily, setDailySettings } from "./daily.js";
+import { resetPreferences } from "./reset-preferences.js";
 import { IdleLock } from "./idle-lock.js";
 import { authorizePin, enablePin, pinEnabled, withPin } from "./pin.js";
 
@@ -42,12 +43,17 @@ async function broadcastState(state: ProtectionState): Promise<VerificationResul
   return (await presentation.deliver(state)).verification;
 }
 
+function isSetupPage(sender: chrome.runtime.MessageSender): boolean {
+  return sender.id === chrome.runtime.id && sender.url?.split("#", 1)[0] === chrome.runtime.getURL("setup/setup.html") &&
+    (sender.frameId === 0 || sender.frameId === undefined) &&
+    (sender.documentLifecycle === undefined || sender.documentLifecycle === "active");
+}
+
 function isTrustedExtensionPage(sender: chrome.runtime.MessageSender): boolean {
   return (
     sender.id === chrome.runtime.id &&
     sender.tab === undefined &&
-    typeof sender.url === "string" &&
-    sender.url.startsWith(chrome.runtime.getURL(""))
+    sender.url === chrome.runtime.getURL("") + "popup/popup.html"
   );
 }
 
@@ -85,6 +91,11 @@ async function handleRequest(
   }
 
   const message = request as Partial<RuntimeRequest>;
+
+  if (message.kind === "RESET_PREFERENCES") {
+    if (!isSetupPage(sender)) return { ok: false, error: "Tercihler yalnızca Perde ayarlarından sıfırlanabilir." };
+    return resetPreferences(idleLock);
+  }
 
   if (message.kind === "GET_PIN_STATUS" || message.kind === "ENABLE_PIN" ||
       message.kind === "DISABLE_PIN" || message.kind === "RECOVER_PIN") {
@@ -179,14 +190,16 @@ async function handleRequest(
   }
 
   if (message.kind === "GET_DAILY_SETTINGS") {
-    if (!isTrustedExtensionPage(sender) && !trustedWhatsApp(sender)) return { ok: false, error: "Geçersiz kaynak." };
+    if (!isTrustedExtensionPage(sender) && !trustedWhatsApp(sender) && !isSetupPage(sender)) return { ok: false, error: "Geçersiz kaynak." };
     return { ok: true, dailySettings: await readDaily() };
   }
   if (message.kind === "GET_DAILY_STATUS" || message.kind === "SET_DAILY_SETTINGS") {
-    if (!isTrustedExtensionPage(sender)) return { ok: false, error: "Günlük profil yalnızca eklenti menüsünden değiştirilebilir." };
+    if (!isTrustedExtensionPage(sender) && !(message.kind === "SET_DAILY_SETTINGS" && isSetupPage(sender)))
+      return { ok: false, error: "Günlük profil yalnızca Perde arayüzünden değiştirilebilir." };
     try {
       return { ok: true, daily: message.kind === "GET_DAILY_STATUS" ? await getDailyStatus()
-        : await setDailySettings("profile" in message ? message.profile : undefined, "masks" in message ? message.masks : undefined) };
+        : await setDailySettings("profile" in message ? message.profile : undefined, "masks" in message ? message.masks : undefined,
+          "expectedRevision" in message ? message.expectedRevision : undefined) };
     } catch {
       return { ok: false, error: "Günlük ayar doğrulanamadı. Kapalı veya desteklenen bir profil seçip tekrar deneyin." };
     }
@@ -349,7 +362,8 @@ chrome.commands.onCommand.addListener((command) => {
   void serializeProtection(() => presentation.lockEmpty()).catch(() => undefined);
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === "install") void chrome.runtime.openOptionsPage().catch(() => undefined);
   // Initialization/repair and transitions share one queue; no stale read/write.
   void readState().catch(() => undefined);
   void reconcileMeetIntegration().catch(() => undefined);

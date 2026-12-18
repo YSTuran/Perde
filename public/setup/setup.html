@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kurulum ve ayarlar · Perde</title>
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <main>
+    <header class="mast"><span class="brand"><b aria-hidden="true">P</b> Perde</span><nav aria-label="Ayarlar"><a id="preferencesLink" href="#preferences">İzinler ve sıfırlama</a><a id="profileLink" href="#setup" hidden>Profil kurulumuna dön</a></nav></header>
+    <div id="onboarding">
+    <section id="setup">
+      <h1>Gizlilik profilini seç</h1>
+      <p class="intro">Profilleri örnek sohbette dene. Seçimini onayladığında açık WhatsApp Web sekmelerine uygulanır.</p>
+      <div class="layout">
+        <div class="choices">
+          <fieldset id="profiles" disabled>
+            <legend>Günlük profil</legend>
+            <label class="choice"><input type="radio" name="profile" value="off"><span><strong>Kapalı</strong><small>Örnek sohbetin tamamını göster.</small></span></label>
+            <label class="choice"><input type="radio" name="profile" value="shared"><span><strong>Ortak alan</strong><small>Listeyi, sohbet başlığını ve medyayı maskele.</small></span></label>
+            <label class="choice"><input type="radio" name="profile" value="intensive"><span><strong>Yoğun gizlilik</strong><small>Desteklenen tüm alanları maskele.</small></span></label>
+            <label class="choice"><input type="radio" name="profile" value="custom"><span><strong>Özel</strong><small>Gizlemek istediğin alanları tek tek seç.</small></span></label>
+          </fieldset>
+          <fieldset id="custom" hidden><legend>Gizlenecek alanlar</legend><div id="maskChoices"></div></fieldset>
+          <div class="actions"><button id="apply" class="primary" type="button" disabled>Bu profili kullan</button><button id="skip" type="button">Atla</button></div>
+          <p id="feedback" role="status"></p>
+          <button id="retry" type="button" hidden>Seçimleri yeniden yükle</button>
+        </div>
+        <section class="preview" aria-labelledby="previewTitle">
+          <div class="caption"><h2 id="previewTitle">Örnek sohbet</h2><output id="count" aria-live="polite"></output></div>
+          <div class="chat">
+            <div class="sidebar">
+              <h3>Sohbet listesi</h3>
+              <div class="search">Ara · <span class="sample " data-mask="search"><span>atölye</span></span></div>
+              <div class="contact selected"><span class="sample avatar" data-mask="avatars"><span>DA</span></span><div><span class="sample name" data-mask="names"><span>Deniz Ada</span></span><span class="sample snippet" data-mask="previews"><span>Çizimi ekledim.</span></span></div></div>
+              <div class="contact"><span class="sample avatar warm" data-mask="avatars"><span>TA</span></span><div><span class="sample name" data-mask="names"><span>Tasarım atölyesi</span></span><span class="sample snippet" data-mask="previews"><span>Yarın görüşürüz.</span></span></div></div>
+            </div>
+            <div class="thread">
+              <div class="person"><span class="sample avatar" data-mask="headerAvatars"><span>DA</span></span> <span class="sample name" data-mask="headerNames"><span>Deniz Ada</span></span></div>
+              <div class="messages">
+                <div class="bubble"><span class="sample " data-mask="messageText"><span>Kapak çizimini gönderir misin?</span></span></div>
+                <div class="bubble reply"><span class="sample " data-mask="messageText"><span>Çizimi ekledim.</span></span></div>
+                <div class="attachment"><span class="sample " data-mask="media"><span>▤　Kapak taslağı.pdf</span></span></div>
+              </div>
+              <div class="draft">Taslak · <span class="sample " data-mask="composer"><span>Teşekkürler!</span></span></div>
+            </div>
+          </div>
+          <div class="info"><span>Kişi bilgisi</span> <span class="sample " data-mask="infoPanels"><span>Deniz Ada · Tasarım ekibi</span></span></div>
+          <p class="shortcut">Tüm WhatsApp Web sekmelerine sunum perdesi indir <kbd id="shortcut">Kısayol okunuyor…</kbd></p>
+        </section>
+      </div>
+    </section>
+    <section id="complete" hidden>
+      <h1 id="result" tabindex="-1"></h1><p class="intro" id="details"></p>
+      <button class="primary" id="openMenu" type="button">Perde menüsünü aç</button>
+      <p id="menuHelp" role="status"></p>
+    </section>
+    </div>
+    <section id="preferences" hidden aria-labelledby="preferencesTitle">
+      <h1 id="preferencesTitle" tabindex="-1">İzinler ve sıfırlama</h1>
+      <div class="settings-box">
+        <div class="settings-heading"><h2>İsteğe bağlı izinler</h2><button id="refreshGrants" type="button">Yenile</button></div>
+        <p class="intro">Bir izni geri aldığında ona bağlı otomatik kilit kapanır. İzni Perde menüsünden tekrar verebilirsin.</p>
+        <ul id="grantList"></ul>
+      </div>
+      <div class="settings-box">
+        <h2>Tercihleri sıfırla</h2>
+        <p class="intro">Günlük profilini ve otomatik kilit ayarlarını başlangıç değerlerine döndür.</p>
+        <button id="startReset" type="button" aria-expanded="false" aria-controls="resetConfirmation">Tercihleri sıfırla…</button>
+        <div id="resetConfirmation" hidden>
+          <p>Günlük maskeler kapanacak, Özel profilin maske seçimleri ilk değerlerine dönecek. Geçici gösterim, üç toplantı entegrasyonu, katılımda kilitleme ve hareketsizlik kilidi kapanacak. Hareketsizlik süresi 5 dakikaya dönecek ve isteğe bağlı dört izin grubundaki erişimler geri alınacak.</p>
+          <p>Etkin sunum kilidi ve PIN korunur.</p>
+          <div class="actions"><button id="cancelReset" type="button">Vazgeç</button><button class="primary" id="confirmReset" type="button">Onayla ve sıfırla</button></div>
+        </div>
+      </div>
+      <p id="preferenceFeedback" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script type="module" src="setup.js"></script>
+</body>
+</html>

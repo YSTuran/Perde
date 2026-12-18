@@ -32,8 +32,8 @@ async function setup() {
     click() { elements.refreshJoinButton.listeners.click(); },
   };
   vm.runInNewContext(code, {
-    document: { getElementById: (id) => elements[id] },
-    chrome: { runtime: { sendMessage: (message) => {
+    setOverview() {}, showLockOverview() {}, showMeetingOverview() {}, document: { getElementById: (id) => elements[id] },
+    chrome: { storage: { onChanged: { addListener() {} } }, runtime: { sendMessage: (message) => {
       requests.push(message.kind); return h.respond(message);
     } } },
     Intl, Date, formatMeetTimingReport: () => "", initZoomPanel: () => {}, initTeamsPanel: () => {}, initPresentationPanel: () => {}, initPrivacyExtras: () => {}, initPinPanel: () => {}, initDailyPanel: () => {}, dailyActive: () => false,

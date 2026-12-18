@@ -1,6 +1,8 @@
 import { TEAMS_ORIGIN_PATTERNS } from "../shared/teams.js";
 import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
 
+import { showMeetingOverview } from "./overview.js";
+
 export function initTeamsPanel(refreshState: () => Promise<boolean>): void {
   const element = <T extends HTMLElement>(id: string): T => {
     const value = document.getElementById(id);
@@ -31,6 +33,7 @@ export function initTeamsPanel(refreshState: () => Promise<boolean>): void {
   }
 
   function render(): void {
+    showMeetingOverview("teams", current, busy || checking, current?.openTeamsTabs, current?.readyTeamsTabs);
     toggle.checked = current?.enabled === true;
     toggle.disabled = busy || checking || current === null;
     joinToggle.checked = current?.lockOnJoin === true;

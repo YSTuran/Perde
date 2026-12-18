@@ -142,13 +142,14 @@ async function collect(settings: DailySettings, apply: boolean): Promise<DailySt
 export async function getDailyStatus(): Promise<DailyStatus> {
   return collect(await readDaily(), false);
 }
-export function setDailySettings(profile: unknown, masks?: unknown): Promise<DailyStatus> {
+export function setDailySettings(profile: unknown, masks?: unknown, expectedRevision?: number): Promise<DailyStatus> {
   return serial(async () => {
     let current: DailySettings;
     try { current = await readStored(); } catch (error) {
       if (!(error instanceof InvalidDailySettings)) throw error;
       current = structuredClone(DEFAULT_DAILY);
     }
+    if (expectedRevision !== undefined && current.revision !== expectedRevision) throw new Error("Profil seçimi güncel değil.");
     const settings = nextDaily(current, profile, masks);
     // Store only profile choices, never names, avatar URLs, messages or selectors.
     await chrome.storage.local.set({ [DAILY_KEY]: settings });

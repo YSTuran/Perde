@@ -19,6 +19,7 @@
     "service_worker": "background/service-worker.js",
     "type": "module"
   },
+  "options_page": "setup/setup.html",
   "action": {
     "default_title": "Perde",
     "default_popup": "popup/popup.html"

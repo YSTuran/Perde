@@ -24,7 +24,7 @@ async function setup(initial = status()) {
     permission: async () => true,
     fire(id, event = "click") { elements[id].listeners[event](); } };
   vm.runInNewContext(code + "\ninitZoomPanel(refreshState);", {
-    document: { getElementById: (id) => elements[id] }, Intl, Date,
+    showMeetingOverview() {}, document: { getElementById: (id) => elements[id] }, Intl, Date,
     ZOOM_ORIGIN_PATTERN: "https://*.zoom.us/*", formatMeetTimingReport: (records) => "records:" + records.length,
     refreshState: async () => { calls.push("GET_STATE"); return true; },
     chrome: { runtime: { sendMessage(request) { calls.push(request.kind); return h.respond(request); } },

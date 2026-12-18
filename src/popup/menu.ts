@@ -37,7 +37,7 @@ function reveal(id: string): void {
     parent = parent.parentElement;
   }
   const focus = target instanceof HTMLDetailsElement ? target.querySelector<HTMLElement>("summary")! : target;
-  if (!(target instanceof HTMLDetailsElement)) focus.tabIndex = -1;
+  if (!(target instanceof HTMLDetailsElement) && focus.tabIndex < 0) focus.tabIndex = -1;
   focus.focus({ preventScroll: true });
   target.scrollIntoView({ block: "nearest" });
 }

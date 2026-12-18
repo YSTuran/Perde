@@ -43,6 +43,12 @@ const extras = () => {
       "PREVIEW_PRESENTATION","APPROVE_PRESENTATION","CLEAR_PRESENTATION"].includes(message.kind)) {
       app.requests.push(structuredClone(message));
       if(message.kind==="SET_PROTECTION_MODE")app.state={...app.state,mode:message.mode,revision:app.state.revision+1};
+      if (message.kind === "GET_STATE" && app.delayNextState) {
+        app.delayNextState = false;
+        const snapshot = structuredClone(app.state);
+        await new Promise(resolve => { app.releaseState = resolve; });
+        return { ok: true, state: snapshot, presentation: { ...app.presentation } };
+      }
       if(["GET_STATE","SET_PROTECTION_MODE"].includes(message.kind))return {ok:true,state:structuredClone(app.state),presentation:{...app.presentation},verification:{...app.verification}};
       if(message.kind==="GET_PRESENTATION_TARGETS")return {ok:true,targets:[{tabId:1,documentToken:"synthetic-document",active:true}]};
       if(message.kind==="PREVIEW_PRESENTATION")app.presentation={phase:"preview",captureBusy:false,previewId:"synthetic-ticket"};
@@ -84,7 +90,12 @@ try {
   await b.call("Input.dispatchKeyEvent",{type:"keyDown",key:"ArrowRight",code:"ArrowRight"});
   await check("arrow key activates the next panel and moves keyboard focus", "document.activeElement===q('#presentationTab')&&visible('#presentationPanel')&&!visible('#privacyPanel')");
   await b.call("Input.dispatchKeyEvent",{type:"keyDown",key:"End",code:"End"});
-  await check("End activates meetings with a single keyboard tab stop", "document.activeElement===q('#meetingsTab')&&visible('#meetingsPanel')&&[...q('#menuTabs').children].filter(n=>n.tabIndex===0).length===1");
+  await check("End activates the overview with a single keyboard tab stop", "document.activeElement===q('#overviewTab')&&visible('#overviewPanel')&&[...q('#menuTabs').children].filter(n=>n.tabIndex===0).length===1");
+  await check("all five states fit on one screen at the default size", "['daily','lock','meet','zoom','teams'].every(p=>visible('#'+p+'OverviewState')&&q('#'+p+'OverviewState').textContent==='Kapalı')&&q('#menuContent').scrollHeight<=q('#menuContent').clientHeight+1");
+  await check("viewing the overview requests no permissions or changes", "writes()===0&&!testApp.requests.some(r=>r.kind==='PERMISSION')");
+  await click("#overviewPanel [data-reveal='dailyProfile']");
+  await check("daily overview row focuses the profile without removing its tab stop", "visible('#privacyPanel')&&document.activeElement===q('#dailyProfile')&&q('#dailyProfile').tabIndex===0");
+  await click("#overviewTab");
   await b.call("Input.dispatchKeyEvent",{type:"keyDown",key:"Home",code:"Home"});
   await check("Home returns to privacy without writing settings", "visible('#privacyPanel')&&writes()===0");
   await click("#openHelp");await check("help opens without exposing the other panels", "visible('#helpPanel')&&!visible('#privacyPanel')&&q('#openHelp').getAttribute('aria-expanded')==='true'");
@@ -102,6 +113,9 @@ try {
   await check("explicit confirmation sends the normalized number once and clears the input", "testApp.requests.filter(r=>r.kind==='OPEN_NUMBER_CHAT'&&r.number==='+12025550123').length===1&&q('#chatNumberPanel').hidden&&!q('#chatNumber').value");
   await select("shared");
   await check("shared shows six masks and a short scope without expanding settings", "q('#dailyMaskCount').textContent==='6 / 10'&&q('#dailyScope').textContent.includes('başlığı ve medya')&&!q('#dailyMaskOptions').open");
+  await click("#overviewTab");
+  await check("selected daily profile is separate from the full lock", "q('#dailyOverviewState').textContent==='Ortak alan'&&q('#lockOverviewState').textContent==='Kapalı'");
+  await click("#privacyTab");
   await select("custom");
   await check("custom opens its controls and preserves the saved choices", "q('#dailyMaskOptions').open&&q('#dailyMaskCount').textContent==='3 / 10'&&q('[data-group-count]').textContent==='3 / 3'");
   await select("intensive");await check("intensive displays all masks", "q('#dailyMaskCount').textContent==='10 / 10'");
@@ -124,6 +138,7 @@ try {
   await click("#privacyTab");await b.evaluate("testApp.unavailable=true;q('#checkDaily').click()");await b.waitFor("!q('#checkDaily').disabled");
   await click("#presentationTab");
   await check("a daily warning remains visible from another tab", "!q('#menuNotice').hidden&&q('#menuNoticeText').textContent.includes('Gizlilik')&&q('#menuNotice').getBoundingClientRect().bottom<innerHeight");
+  await check("a missing daily acknowledgement appears in the overview detail", "q('#dailyOverviewState').classList.contains('status--warning')&&q('#dailyOverviewDetail').textContent.includes('güncel yanıt alınamadı')");
   await click("#inspectNotices");await check("warning link opens a full, readable report", "visible('#helpPanel')&&q('#currentWarnings').open&&q('#menuNoticeList').textContent.includes('güncel yanıt alınamadı')");
   await click("#menuNoticeList [data-reveal='dailyReport']");
   await check("report drilldown opens the correct details", "q('#dailyReport').open&&visible('#dailyStatus')&&q('#dailyStatus').textContent.includes('güncel yanıt alınamadı')");
@@ -135,6 +150,15 @@ try {
     await click("#"+platform+"Settings > summary");
     await click("#"+platform+"Toggle");await b.waitFor("!q('#"+platform+"Toggle').disabled");await settle();
     await check(platform+" activation preserves permission and integration requests", "testApp.platforms."+platform+".enabled&&!q('#"+platform+"JoinOptions').hidden&&testApp.requests.some(r=>r.kind==='PERMISSION')");
+    await check(platform+" distinguishes enabled automation from open meeting tabs", "q('#"+platform+"OverviewState').textContent==='Açık'&&q('#"+platform+"OverviewDetail').textContent.includes('Açık toplantı sekmesi yok')");
+    if (platform === "meet") {
+      await b.evaluate("Object.assign(testApp.platforms.meet,{openMeetTabs:2,readyMeetTabs:1,reloadRequired:true});q('#refreshJoinButton').click()");
+      await b.waitFor("!q('#refreshJoinButton').disabled");
+      await check("an enabled integration with a missing bridge stays unverified", "q('#meetOverviewState').textContent==='Doğrulanamadı'");
+      await b.evaluate("Object.assign(testApp.platforms.meet,{readyMeetTabs:2,reloadRequired:false});q('#refreshJoinButton').click()");
+      await b.waitFor("!q('#refreshJoinButton').disabled");
+      await check("successful bridge probes show the actual ready-tab count", "q('#meetOverviewDetail').textContent.includes('2/2 sekme hazır')");
+    }
     await click("#"+platform+"JoinToggle");await b.waitFor("!q('#"+platform+"Toggle').disabled");
     await click("#"+platform+"Toggle");await b.waitFor("!q('#"+platform+"Toggle').disabled");await settle();
     await check(platform+" disabling retains its child preference", "testApp.platforms."+platform+".lockOnJoin&&q('#"+platform+"JoinToggle').checked&&q('#"+platform+"JoinToggle').disabled&&q('#"+platform+"JoinOptions').hidden");
@@ -142,6 +166,10 @@ try {
   }
   await b.evaluate("testApp.platformFailure='zoom';q('#refreshZoomButton').click()");await b.waitFor("!q('#refreshZoomButton').disabled");await click("#privacyTab");
   await check("failed integration check appears even in a closed meeting section", "q('#menuNoticeText').textContent.includes('Zoom')&&q('#zoomCompact').textContent==='Kontrol gerekli'");
+  await click("#overviewTab");
+  await check("one failed integration does not hide the other states", "q('#zoomOverviewState').textContent==='Durum okunamadı'&&q('#meetOverviewState').textContent==='Kapalı'&&q('#teamsOverviewState').textContent==='Kapalı'");
+  await click("#overviewPanel [data-reveal='zoomSettings']");
+  await check("platform row opens and focuses the corresponding disclosure", "visible('#meetingsPanel')&&q('#zoomSettings').open&&document.activeElement===q('#zoomSettings > summary')");
   await b.evaluate("delete testApp.platformFailure;q('#refreshZoomButton').click()");await b.waitFor("!q('#refreshZoomButton').disabled");await settle();
   await check("integration recovery removes its stale warning", "q('#menuNotice').hidden");
   await click("#openHelp");await click("#meetingReports > summary");
@@ -177,10 +205,17 @@ try {
   await check("recovering the PIN does not open the curtain", "testApp.state.mode==='locked' && !testApp.pin");
   await click("#unlockButton");await click("#unlockButton");await b.waitFor("testApp.state.mode==='unlocked'");
   await b.evaluate("q('#pinSettings').parentElement.open=false");
+  await b.evaluate("testApp.delayNextState=true;q('#refreshZoomButton').click()");
+  await b.waitFor("typeof testApp.releaseState==='function'");
   await b.evaluate("testApp.verification={totalTabs:1,verifiedTabs:0,unverifiedTabs:1}");
   await click("#lockButton");await b.waitFor("testApp.state.mode==='locked'");
+  await b.evaluate("testApp.releaseState()");
+  await b.waitFor("!q('#refreshZoomButton').disabled");
+  await check("an older state reply cannot replace a new lock or its missing acknowledgement", "q('#lockOverviewState').textContent==='Doğrulanamadı'&&!q('#unlockButton').hidden");
   await click("#privacyTab");await b.evaluate("q('#checkDaily').click()");await b.waitFor("!q('#checkDaily').disabled");
   await check("navigation and daily refresh do not erase failed full-curtain acknowledgement", "!q('#verification').hidden&&q('#verification').textContent.includes('yanıtsız')");
+  await click("#overviewTab");
+  await check("overview reports a missing curtain acknowledgement", "q('#lockOverviewState').textContent==='Doğrulanamadı'&&q('#lockOverviewDetail').textContent.includes('0/1')");
   console.log("SCREENSHOT "+await b.screenshot("menu-warning"));
   for(const [width,height] of [[25,25],[320,480],[800,600]]) {
     await b.call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});await settle();

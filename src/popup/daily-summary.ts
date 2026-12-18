@@ -1,5 +1,7 @@
 import { dailyActive, MASK_KEYS } from "../shared/daily.js";
 
+import { setOverview } from "./overview.js";
+
 export function initDailySummary(): (current: DailyStatus | null, busy: boolean, mask: DailyMasks) => void {
   const get = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
   const options = get<HTMLDetailsElement>("dailyMaskOptions");
@@ -22,8 +24,8 @@ export function initDailySummary(): (current: DailyStatus | null, busy: boolean,
     if (profile === "custom" && previousProfile !== "custom") options.open = true;
     if (profile) previousProfile = profile;
     status.className = "integration__status";
-    if (busy) { status.textContent = "Profil ve açık sekmeler denetleniyor…"; return; }
-    if (current?.hiddenItemsOnly) {
+    if (busy) status.textContent = "Profil ve açık sekmeler denetleniyor…";
+    else if (current?.hiddenItemsOnly) {
       status.className += " integration__status--info";
       status.textContent = "Maskeler uygulandı. Tanınmayan öğeler gizli tutuluyor.";
     } else if (!current || current.unavailableTabs || current.blockedTabs || current.partialTabs) {
@@ -38,5 +40,9 @@ export function initDailySummary(): (current: DailyStatus | null, busy: boolean,
       status.className += " integration__status--success";
       status.textContent = current.verifiedTabs + "/" + current.totalTabs + " sekmeden güncel doğrulama alındı.";
     }
+    const label = busy ? "Denetleniyor…" : current ? get<HTMLSelectElement>("dailyProfile").selectedOptions[0]!.text : "Durum okunamadı";
+    const tone = status.classList.contains("integration__status--warning") ? "warning"
+      : status.classList.contains("integration__status--success") ? "active" : current?.hiddenItemsOnly && !busy ? "info" : "off";
+    setOverview("daily", label, status.textContent ?? "", tone);
   };
 }

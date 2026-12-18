@@ -74,6 +74,15 @@ textarea { resize: vertical; min-height: 88px; }
 .integration__status--success { background: #e7f0e7; color: #245747; }
 .integration__status--warning { background: #fff0d7; color: #673d08; }
 
+.overview-list { border: 1px solid #d4dfd5; border-radius: 10px; background: #fffdf8; }
+.overview-row { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 10px; width: 100%; min-height: 45px; padding: 7px 28px 7px 12px; border: 0; border-bottom: 1px solid #dce5dc; background: transparent; color: inherit; text-align: left; font-size: 13px; }
+.overview-row:first-child { border-radius: 10px 10px 0 0; }
+.overview-row:last-child { border: 0; border-radius: 0 0 10px 10px; }
+.overview-row:hover { background: #f1f5ee; }
+.overview-row::after { content: ""; position: absolute; right: 12px; width: 5px; height: 5px; border: solid #536b63; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.overview-row small { grid-column: 1 / -1; color: #536b63; font-size: 12px; line-height: 1.35; }
+.overview-row small:empty { display: none; }
+
 .disclosure, .mask-group, .diagnostics { padding: 12px 0; border-bottom: 1px solid #dce5dc; }
 summary { font-size: 13px; font-weight: 600; line-height: 1.5; }
 summary::marker { color: #536b63; }

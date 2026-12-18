@@ -1,12 +1,13 @@
 # Sekmeli uzantı menüsü (0.15.0)
 
-Menü, uzun tek sayfa yerine Gizlilik, Sunum ve Toplantılar sekmelerinden oluşur. Açılışta Gizlilik gösterilir. Boyutu sabit 520 × 600 pikseldir. Ölçüler `public/popup/popup.css` dosyasının başındaki `--popup-width` ve `--popup-height` değişkenlerinden ayarlanır. HTML ve body aynı ölçüleri kullanır; ilk açılıştaki küçük pencereye göre daralmaması için boyutlar vw/vh ile sınırlanmaz. Yalnızca orta içerik bölümü kayar. Kilit düğmesi, kilit onayı, önemli uyarılar, sekmeler ve yardım bağlantısı görünür kalır.
+Menü, uzun tek sayfa yerine Gizlilik, Sunum, Toplantılar ve Durum özeti sekmelerinden oluşur. Açılışta Gizlilik gösterilir. Boyutu sabit 520 × 600 pikseldir. Ölçüler `public/popup/popup.css` dosyasının başındaki `--popup-width` ve `--popup-height` değişkenlerinden ayarlanır. HTML ve body aynı ölçüleri kullanır; ilk açılıştaki küçük pencereye göre daralmaması için boyutlar vw/vh ile sınırlanmaz. Yalnızca orta içerik bölümü kayar. Kilit düğmesi, kilit onayı, önemli uyarılar, sekmeler ve yardım bağlantısı görünür kalır.
 
 ## Kullanım
 
 - **Gizlilik:** Profil, kısa kapsam açıklaması ve denetim özeti. Maskeleri düzenle altında liste, başlık, açık konuşma, arama/bilgi panelleri bulunur. Sayılar seçili maske sayısıdır; DOM doğrulaması sayılmaz. Özel profile geçildiğinde ayrıntılar açılır. Özel tercihler mevcut ayar işleyicisiyle korunur.
 - **Sunum:** Hedef sekme, metin hazırlama, önizleme, açık onay ve metni kaldırma. Sekme değiştirirken DOM yeniden oluşturulmaz; yerel taslak ve önizleme korunur. Menü kapatıldığında mevcut temizleme davranışı sürer. Metin bu menü tarafından depolanmaz.
 - **Toplantılar:** Meet, Zoom Web ve Teams Web ayrı katlanır bölümlerdir. Başlıkta açık/kapalı veya kontrol gerekli bilgisi görünür. Katılım alt seçeneği yalnızca ana otomasyon açıkken gösterilir; kapatmak saklanan alt tercihi değiştirmez. İzin isteme işlemi doğrudan kullanıcı etkileşiminde çalışmaya devam eder.
+- **Durum özeti** günlük profil, tam sunum kilidi ve üç toplantı entegrasyonunun son denetim sonucunu beş satırda gösterir. Bir satır seçildiğinde ilgili bölüm açılır.
 - **Yardım ve tanı:** Günlük alan raporu, platform başına toplantı ölçümleri ve kapsam açıklamaları. Eski yönergelerdeki “Günlük durumu denetle” artık Gizlilik → Denetle; alan raporu Ayrıntılar bağlantısındadır.
 
 Kapalı bir bölümdeki doğrulama uyarısı üstte Dikkat satırıyla belirtilir. İncele, tam uyarı metinlerini ve ilgili bölümü açan bağlantıları gösterir. Başarılı tekrar denetiminde eski uyarı kalkar. Tam sunum kilidi doğrulaması üstte ayrıca gösterilir; günlük kontrol, başarısız tam kilit onayını silmez.

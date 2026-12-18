@@ -36,6 +36,7 @@
         <button id="privacyTab" type="button" role="tab" aria-selected="true" aria-controls="privacyPanel" tabindex="0">Gizlilik</button>
         <button id="presentationTab" type="button" role="tab" aria-selected="false" aria-controls="presentationPanel" tabindex="-1">Sunum</button>
         <button id="meetingsTab" type="button" role="tab" aria-selected="false" aria-controls="meetingsPanel" tabindex="-1">Toplantılar</button>
+        <button id="overviewTab" type="button" role="tab" aria-selected="false" aria-controls="overviewPanel" tabindex="-1">Durum özeti</button>
       </nav>
 
       <div id="menuContent" class="menu-content">
@@ -236,8 +237,35 @@
           <button class="button button--text" type="button" data-reveal="meetingReports">Toplantı ölçümlerini aç</button>
         </section>
 
+        <section id="overviewPanel" class="menu-panel" role="tabpanel" aria-labelledby="overviewTab" hidden>
+          <h2>Son denetimler</h2>
+          <div class="overview-list">
+            <button type="button" class="overview-row" data-reveal="dailyProfile">
+              <strong>Günlük gizlilik</strong><span id="dailyOverviewState" class="status status--off">Okunuyor…</span>
+              <small id="dailyOverviewDetail"></small>
+            </button>
+            <button type="button" class="overview-row" data-reveal="presentationStatus">
+              <strong>Sunum kilidi</strong><span id="lockOverviewState" class="status status--off">Okunuyor…</span>
+              <small id="lockOverviewDetail"></small>
+            </button>
+            <button type="button" class="overview-row" data-reveal="meetSettings">
+              <strong>Google Meet</strong><span id="meetOverviewState" class="status status--off">Okunuyor…</span>
+              <small id="meetOverviewDetail"></small>
+            </button>
+            <button type="button" class="overview-row" data-reveal="zoomSettings">
+              <strong>Zoom Web</strong><span id="zoomOverviewState" class="status status--off">Okunuyor…</span>
+              <small id="zoomOverviewDetail"></small>
+            </button>
+            <button type="button" class="overview-row" data-reveal="teamsSettings">
+              <strong>Teams Web</strong><span id="teamsOverviewState" class="status status--off">Okunuyor…</span>
+              <small id="teamsOverviewDetail"></small>
+            </button>
+          </div>
+        </section>
+
         <section id="helpPanel" class="menu-panel" aria-labelledby="helpTitle" hidden>
           <div class="section-heading"><h2 id="helpTitle" tabindex="-1">Yardım ve tanı</h2><button id="backFromHelp" class="button button--text" type="button">Geri</button></div>
+          <p class="integration__description"><a href="../setup/setup.html" target="_blank" rel="noopener">Profil kurulumunu aç</a> · <a href="../setup/setup.html#preferences" target="_blank" rel="noopener">İzinler ve sıfırlama</a></p>
           <details id="currentWarnings" class="disclosure" hidden>
             <summary>İlgilenilmesi gereken durumlar</summary>
             <div id="menuNoticeList" class="notice-list"></div>

@@ -5,6 +5,7 @@ import { initPresentationPanel } from "./presentation-panel.js";
 import { initDailyPanel } from "./daily-panel.js";
 import { initPrivacyExtras } from "./privacy-extras.js";
 import { initPinPanel } from "./pin-panel.js";
+import { setOverview, showLockOverview, showMeetingOverview } from "./overview.js";
 import { dailyActive } from "../shared/daily.js";
 
 const statusBadge = getElement<HTMLSpanElement>("statusBadge");
@@ -32,7 +33,9 @@ const MEET_ORIGIN_PATTERN = "https://meet.google.com/*";
 
 let currentDaily: DailyStatus | null = null;
 let currentState: ProtectionState | null = null;
+let stateReadGeneration = 0;
 let currentPresentation: PresentationStatus | undefined;
+let lastLockCheck: { revision: number; result: VerificationResult } | undefined;
 let awaitingUnlockConfirmation = false;
 let pinEnabled = false;
 let currentMeetStatus: MeetIntegrationStatus | null = null;
@@ -81,6 +84,7 @@ function getElement<T extends HTMLElement>(id: string): T {
 }
 
 function setBusy(message: string): void {
+  setOverview("lock", message, "", "off");
   lockButton.disabled = true;
   unlockButton.disabled = true;
   statusBadge.className = "status status--pending";
@@ -152,7 +156,11 @@ function render(result?: VerificationResult): void {
     lockButton.disabled = false;
   }
 
-  describeVerification(result);
+  if (!locked || lastLockCheck?.revision !== currentState.revision) lastLockCheck = undefined;
+  if (locked && result) lastLockCheck = { revision: currentState.revision, result };
+  const check = lastLockCheck?.result;
+  describeVerification(check);
+  showLockOverview(currentState.mode, currentPresentation, check);
   if (currentPresentation?.unverified) {
     statusBadge.className = "status status--warning";
     statusBadge.textContent = "Koruma doğrulanamadı";
@@ -202,6 +210,7 @@ function describeMeetEvent(event: MeetLastEvent): string {
 }
 
 function renderMeetIntegration(): void {
+  showMeetingOverview("meet", currentMeetStatus, meetBusy || joinCheckBusy, currentMeetStatus?.openMeetTabs, currentMeetStatus?.readyMeetTabs);
   meetToggle.disabled = meetBusy || joinCheckBusy || currentMeetStatus === null;
   renderJoinOption();
 
@@ -376,6 +385,7 @@ async function updateMeetIntegration(enabled: boolean): Promise<void> {
 }
 
 async function setMode(mode: ProtectionMode): Promise<void> {
+  stateReadGeneration++;
   setBusy(mode === "locked" ? "Kilit uygulanıyor" : "Kilit açılıyor");
 
   try {
@@ -400,6 +410,8 @@ async function setMode(mode: ProtectionMode): Promise<void> {
       throw new Error("Unexpected response");
     }
 
+    if (currentState && reply.state.revision < currentState.revision) return;
+    stateReadGeneration++;
     currentState = reply.state;
     currentPresentation = reply.presentation;
     awaitingUnlockConfirmation = false;
@@ -411,19 +423,24 @@ async function setMode(mode: ProtectionMode): Promise<void> {
 }
 
 async function refreshState(): Promise<boolean> {
+  const generation = ++stateReadGeneration;
   try {
     const reply = await requestStatus("GET_STATE");
     if (!isStateReply(reply)) {
       throw new Error("Unexpected response");
     }
 
+    if (generation !== stateReadGeneration || (currentState && reply.state.revision < currentState.revision))
+      return currentState !== null;
     currentState = reply.state;
     currentPresentation = reply.presentation;
     render();
     return true;
   } catch {
+    if (generation !== stateReadGeneration) return currentState !== null;
     currentState = null;
     setBusy("Durum bilinmiyor");
+    setOverview("lock", "Durum okunamadı", "Sunum durumunu yeniden denetleyin.", "warning");
     statusBadge.className = "status status--warning";
     feedback.textContent = "Koruma durumu okunamadı. Paylaşıma başlamayın.";
     return false;
@@ -461,6 +478,11 @@ meetToggle.addEventListener("change", () => {
 meetJoinToggle.addEventListener("change", () => { void updateJoinOption(meetJoinToggle.checked); });
 refreshJoinButton.addEventListener("click", () => {
   void checkJoinStatus();
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if ((area === "local" && "perde.protectionState" in changes) ||
+      (area === "session" && "perde.presentation.unverified" in changes)) void refreshState();
 });
 
 void refreshMeetIntegration().then(() => refreshState());

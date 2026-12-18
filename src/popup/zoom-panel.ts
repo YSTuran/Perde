@@ -1,6 +1,8 @@
 import { ZOOM_ORIGIN_PATTERN } from "../shared/zoom.js";
 import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
 
+import { showMeetingOverview } from "./overview.js";
+
 export function initZoomPanel(refreshState: () => Promise<boolean>): void {
   const element = <T extends HTMLElement>(id: string): T => {
     const value = document.getElementById(id);
@@ -31,6 +33,7 @@ export function initZoomPanel(refreshState: () => Promise<boolean>): void {
   }
 
   function render(): void {
+    showMeetingOverview("zoom", current, busy || checking, current?.openZoomTabs, current?.readyZoomTabs);
     toggle.checked = current?.enabled === true;
     toggle.disabled = busy || checking || current === null;
     joinToggle.checked = current?.lockOnJoin === true;

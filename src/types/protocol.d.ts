@@ -204,6 +204,7 @@ interface DailyStatus {
 }
 
 type RuntimeRequest =
+  | { kind: "RESET_PREFERENCES" }
   | { kind: "GET_CHAT_AVAILABILITY" }
   | { kind: "OPEN_NUMBER_CHAT"; number: string }
   | { kind: "GET_PIN_STATUS" }
@@ -216,7 +217,7 @@ type RuntimeRequest =
   | { kind: "GET_STATE" }
   | { kind: "GET_DAILY_SETTINGS" }
   | { kind: "GET_DAILY_STATUS" }
-  | { kind: "SET_DAILY_SETTINGS"; profile: DailyProfile; masks?: DailyMasks }
+  | { kind: "SET_DAILY_SETTINGS"; profile: DailyProfile; masks?: DailyMasks; expectedRevision?: number }
   | { kind: "APPLY_DAILY_SETTINGS"; settings: DailySettings }
   | { kind: "GET_DAILY_DOCUMENT" }
   | { kind: "SET_PROTECTION_MODE"; mode: ProtectionMode; pin?: string; expectedRevision?: number }
@@ -257,6 +258,7 @@ type RuntimeRequest =
   | { kind: "MEETING_SIGNAL"; signal: MeetingSignal };
 
 type RuntimeReply =
+  | { ok: true; resetUnverifiedTabs: number }
   | { ok: true; chatAvailable: boolean }
   | { ok: true; chatOpened: true }
   | { ok: true; pinEnabled: boolean }
