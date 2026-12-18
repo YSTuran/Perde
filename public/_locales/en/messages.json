@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Perde — Privacy for WhatsApp Web"
+  },
+  "extensionDescription": {
+    "message": "Lock WhatsApp Web tabs behind an opaque curtain before presenting."
+  },
+  "lockCommand": {
+    "message": "Lock all WhatsApp Web tabs"
+  }
+}

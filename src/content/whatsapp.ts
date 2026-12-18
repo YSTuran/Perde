@@ -1,4 +1,5 @@
 (() => {
+  const ct = (source: string): string => globalThis.perdeLanguage?.text(source) ?? source;
   const OVERLAY_HOST_ID = "perde-protection-root";
   const documentToken = crypto.randomUUID();
   let lastAppliedAt = 0;
@@ -35,7 +36,7 @@
     host.setAttribute("popover", "manual");
     host.setAttribute("role", "dialog");
     host.setAttribute("aria-modal", "true");
-    host.setAttribute("aria-label", "WhatsApp Web sunum kilidi");
+    host.setAttribute("aria-label", ct("WhatsApp Web sunum kilidi"));
     host.style.cssText = [
       "all:initial",
       "position:fixed",
@@ -59,11 +60,11 @@
     panel.style.cssText = "width:100%;max-width:720px;max-height:90vh;overflow:auto";
 
     const title = document.createElement("strong");
-    title.textContent = "Sunum perdesi açık";
+    title.textContent = ct("Sunum perdesi açık");
     title.style.cssText = "display:block;font-size:28px;line-height:1.2;letter-spacing:-0.04em";
 
     const description = document.createElement("p");
-    description.textContent = "Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz.";
+    description.textContent = ct("Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz.");
     description.style.cssText = "margin:10px 0 0;color:#d1e3d9;font-size:15px;line-height:1.55";
 
     titleNode = title;
@@ -107,10 +108,10 @@
     host.setAttribute("aria-hidden", String(!blocked));
     setWhatsAppInteractionBlocked(blocked);
     if (!currentMessageId && titleNode && descriptionNode) {
-      titleNode.textContent = activeMode === "locked" ? "Sunum perdesi açık" : "Koruma doğrulanıyor";
+      titleNode.textContent = activeMode === "locked" ? ct("Sunum perdesi açık") : ct("Koruma doğrulanıyor");
       descriptionNode.textContent = activeMode === "locked"
-        ? "Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz."
-        : "İçerik kapalı tutuluyor. Perde menüsünden koruma durumunu denetleyebilirsiniz.";
+        ? ct("Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz.")
+        : ct("İçerik kapalı tutuluyor. Perde menüsünden koruma durumunu denetleyebilirsiniz.");
     }
     // A native top-layer cover also works over fullscreen media. CSS hides the
     // page independently, including modal/popover backdrops, before this runs.
@@ -152,8 +153,8 @@
     if (blockReplay) blockedMessageRevision = Math.max(blockedMessageRevision, appliedRevision);
     currentMessageId = null; expiresAt = 0;
     if (quote) { quote.textContent = ""; quote.style.display = "none"; }
-    if (titleNode) titleNode.textContent = "Sunum perdesi açık";
-    if (descriptionNode) descriptionNode.textContent = "Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz.";
+    if (titleNode) titleNode.textContent = ct("Sunum perdesi açık");
+    if (descriptionNode) descriptionNode.textContent = ct("Sohbetler ve yeni mesajlar gizli. Kilidi Perde menüsünden açabilirsiniz.");
   }
   function expireQuote(): void {
     if (!currentMessageId) return;
@@ -175,8 +176,8 @@
     currentMessageId = message.id;
     expiresAt = message.expiresAt;
     if (quote) { quote.textContent = message.text; quote.style.display = "block"; }
-    if (titleNode) titleNode.textContent = "Onaylı mesaj";
-    if (descriptionNode) descriptionNode.textContent = "Diğer içerikler perde altında. Metin en geç 5 dakika içinde kaldırılır.";
+    if (titleNode) titleNode.textContent = ct("Onaylı mesaj");
+    if (descriptionNode) descriptionNode.textContent = ct("Diğer içerikler perde altında. Metin en geç 5 dakika içinde kaldırılır.");
     expiryTimer = setTimeout(expireQuote, Math.max(0, expiresAt - Date.now()));
   }
   function acknowledgement(): StateAppliedReply | { applied: false } {
@@ -219,7 +220,7 @@
         const selected = activeMode === "unlocked" && !dailyBlocked() && token === documentToken ? window.getSelection()?.toString() ?? "" : "";
         sendResponse(selected.trim() && selected.length <= MAX_TEXT
           ? { ok: true, selection: selected.trim(), documentToken }
-          : { ok: false, error: "Geçerli seçim yok. Kilitliyken metni elle yapıştırabilirsiniz." });
+          : { ok: false, error: ct("Geçerli seçim yok. Kilitliyken metni elle yapıştırabilirsiniz.") });
         return false;
       }
     }
@@ -278,6 +279,13 @@
     if (event.target !== overlayHost) refreshCover(true);
   }, true);
   refreshCover();
+  globalThis.perdeLanguage?.onChange(() => {
+    overlayHost?.setAttribute("aria-label", ct("WhatsApp Web sunum kilidi"));
+    if (currentMessageId && titleNode && descriptionNode) {
+      titleNode.textContent = ct("Onaylı mesaj");
+      descriptionNode.textContent = ct("Diğer içerikler perde altında. Metin en geç 5 dakika içinde kaldırılır.");
+    } else refreshCover();
+  });
   watchBodyLifecycle();
   requestState();
 })();

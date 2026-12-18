@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Perde — WhatsApp Web Gizliliği",
+  "default_locale": "en",
+  "name": "__MSG_extensionName__",
   "short_name": "Perde",
   "version": "0.15.0",
-  "description": "WhatsApp Web sekmelerini sunumdan önce opak bir perdeyle kilitler.",
+  "description": "__MSG_extensionDescription__",
   "minimum_chrome_version": "116",
   "permissions": ["scripting", "storage", "tabs", "alarms"],
   "optional_permissions": ["idle"],
@@ -30,14 +31,14 @@
         "default": "Alt+Shift+L",
         "mac": "Command+Shift+L"
       },
-      "description": "Tüm WhatsApp Web sekmelerini kilitle"
+      "description": "__MSG_lockCommand__"
     }
   },
   "content_scripts": [
     {
       "matches": ["https://web.whatsapp.com/*"],
       "css": ["content/whatsapp.css", "content/daily.css", "content/messages.css", "content/media.css", "content/composer.css", "content/search.css", "content/panels.css", "content/reveal.css"],
-      "js": ["content/daily-welcome.js", "content/daily-header.js", "content/daily-panels.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js", "content/daily-reveal.js"],
+      "js": ["content/language.js", "content/daily-welcome.js", "content/daily-header.js", "content/daily-panels.js", "content/daily-messages.js", "content/daily-media.js", "content/daily-composer.js", "content/daily-search.js", "content/daily.js", "content/whatsapp.js", "content/daily-reveal.js"],
       "run_at": "document_start",
       "all_frames": false
     }

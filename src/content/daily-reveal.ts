@@ -1,5 +1,6 @@
 // A user-held, local preview. The original WhatsApp nodes stay masked.
 (() => {
+  const ct = (source: string): string => globalThis.perdeLanguage?.text(source) ?? source;
   const root = document.documentElement;
   const host = document.createElement("div");
   host.id = "perde-reveal-root";
@@ -28,14 +29,16 @@
         border: 2px solid #79dfac; border-radius: 5px; }
   `;
   shadow.append(style);
+  const captions = new Map<HTMLElement, string>();
   function make(tag: string, id: string, text = "", hidden = false): HTMLElement {
     const node = document.createElement(tag);
-    node.id = id; node.textContent = text; node.hidden = hidden;
+    if (text) captions.set(node, text);
+    node.id = id; node.textContent = ct(text); node.hidden = hidden;
     if (node instanceof HTMLButtonElement) node.type = "button";
     return node;
   }
   const panelNode = make("section", "panel", "", true);
-  panelNode.setAttribute("aria-label", "Geçici gösterim");
+  panelNode.setAttribute("aria-label", ct("Geçici gösterim"));
   const actions = make("div", "actions");
   actions.append(make("button", "prev", "Önceki"), make("button", "next", "Sonraki"),
     make("button", "hold", "Basılı tut"), make("button", "close", "Kapat"));
@@ -121,7 +124,7 @@
   function select(item: Item | null): void {
     if (selected?.node !== item?.node) hide();
     selected = item;
-    label.textContent = item?.label ?? "Öğe seçin";
+    label.textContent = ct(item?.label ?? "Öğe seçin");
     hold.disabled = !item;
     highlight();
   }
@@ -161,7 +164,7 @@
         }
       }
     }
-    if (!preview.childNodes.length) preview.textContent = "Bu öğe için önizleme kullanılamıyor.";
+    if (!preview.childNodes.length) preview.textContent = ct("Bu öğe için önizleme kullanılamıyor.");
     showing = true; preview.hidden = false;
     timer = setTimeout(() => {
       hide();
@@ -226,7 +229,7 @@
       clearTimeout(dwell); hide(); hoverItem = item;
       if (item) dwell = setTimeout(() => {
         if (!open && hoverEnabled && hoverItem?.node === item.node && allowed() && rect(item)) {
-          selected = item; label.textContent = item.label; panel.hidden = false; launcher.hidden = true;
+          selected = item; label.textContent = ct(item.label); panel.hidden = false; launcher.hidden = true;
           open = false; show(item, 3000);
         }
       }, 700);
@@ -268,5 +271,10 @@
     }
   });
   availability();
+  globalThis.perdeLanguage?.onChange(() => {
+    for (const [node, source] of captions) node.textContent = ct(source);
+    panel.setAttribute("aria-label", ct("Geçici gösterim"));
+    label.textContent = ct(selected?.label ?? "Öğe seçin");
+  });
   root.append(host);
 })();

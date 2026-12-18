@@ -1,3 +1,4 @@
+import { t } from "../locale/ui.js";
 import { DEFAULT_DAILY, MASK_KEYS, dailyActive, dailyMasks } from "../shared/daily.js";
 import { DAILY_DIAGNOSTICS } from "../shared/daily-diagnostics.js";
 import { STRUCTURE_LABELS, validStructure } from "../shared/daily-structure.js";
@@ -22,7 +23,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
   structureCheck.addEventListener("click", () => {
     structureCheck.disabled = true;
     structureReport.hidden = false;
-    structureReport.textContent = "Yapı denetleniyor…";
+    structureReport.textContent = t("Yapı denetleniyor…");
     let timer: ReturnType<typeof setTimeout> | undefined;
     void Promise.race([
       chrome.runtime.sendMessage({ kind: "GET_DAILY_STRUCTURE" } satisfies RuntimeRequest) as Promise<RuntimeReply>,
@@ -30,10 +31,10 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     ]).then((reply) => {
       if (!reply.ok || !("dailyStructures" in reply)) throw new Error("Missing report");
       structureReport.textContent = reply.dailyStructures.length ? reply.dailyStructures.map((report, index) =>
-        "WhatsApp sekmesi " + (index + 1) + "\n" + (validStructure(report)
-          ? (Object.keys(STRUCTURE_LABELS) as Array<keyof DailyStructure>).map((key) => STRUCTURE_LABELS[key] + ": " + report[key]).join("\n")
-          : "Sekmeden yanıt alınamadı.")).join("\n\n") : "Açık WhatsApp sekmesi bulunamadı.";
-    }).catch(() => { structureReport.textContent = "Rapor alınamadı. WhatsApp sekmesini yenileyip tekrar deneyin."; })
+        t("WhatsApp sekmesi ") + (index + 1) + "\n" + (validStructure(report)
+          ? (Object.keys(STRUCTURE_LABELS) as Array<keyof DailyStructure>).map((key) => t(STRUCTURE_LABELS[key]) + ": " + report[key]).join("\n")
+          : t("Sekmeden yanıt alınamadı."))).join("\n\n") : t("Açık WhatsApp sekmesi bulunamadı.");
+    }).catch(() => { structureReport.textContent = t("Rapor alınamadı. WhatsApp sekmesini yenileyip tekrar deneyin."); })
       .finally(() => { clearTimeout(timer); structureCheck.disabled = false; });
   });
   let current: DailyStatus | null = null, busy = false;
@@ -43,7 +44,7 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     profile.disabled = busy;
     check.disabled = busy;
     reset.disabled = busy;
-    check.textContent = busy ? "Denetleniyor…" : "Denetle";
+    check.textContent = busy ? t("Denetleniyor…") : t("Denetle");
     check.setAttribute("aria-busy", String(busy));
     const settings = current?.settings;
     if (settings) profile.value = settings.profile;
@@ -54,10 +55,10 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     }
     renderSummary(current, busy, mask);
     status.className = "integration__status";
-    if (busy) { status.textContent = "Profil ve açık WhatsApp sekmeleri kontrol ediliyor…"; return; }
+    if (busy) { status.textContent = t("Profil ve açık WhatsApp sekmeleri kontrol ediliyor…"); return; }
     if (!current) {
       status.className += " integration__status--warning";
-      status.textContent = "Günlük ayarlar doğrulanamadı. Yeniden denetleyin veya profili kapatın.";
+      status.textContent = t("Günlük ayarlar doğrulanamadı. Yeniden denetleyin veya profili kapatın.");
       return;
     }
     const { totalTabs, verifiedTabs, blockedTabs, unavailableTabs } = current;
@@ -66,82 +67,82 @@ export function initDailyPanel(onStatus: (value: DailyStatus | null) => void): v
     function area(label: string, verified: number, partial = 0, absent = 0): void {
       const applicable = totalTabs - absent;
       if (!applicable) return;
-      if (partial === applicable) areas.push(label + ": " + partial + " sekmede kısmen doğrulandı.");
-      else areas.push(label + ": " + verified + "/" + applicable + " doğrulandı." +
-        (partial ? " " + partial + " sekmede kısmen doğrulandı." : ""));
+      if (partial === applicable) areas.push(label + ": " + partial + t(" sekmede kısmen doğrulandı."));
+      else areas.push(label + ": " + verified + "/" + applicable + t(" doğrulandı.") +
+        (partial ? " " + partial + t(" sekmede kısmen doğrulandı.") : ""));
     }
     if (mask.names || mask.avatars || mask.previews)
-      area("Liste", current.listVerifiedTabs, current.listPartialTabs);
+      area(t("Liste"), current.listVerifiedTabs, current.listPartialTabs);
     if (mask.headerNames || mask.headerAvatars) {
       const partial = current.headerPartialTabs ?? 0;
-      if (partial) areas.push("Başlık: " + (current.headerVerifiedTabs + partial) + "/" +
-        (totalTabs - current.headerAbsentTabs) + " sekmede seçili maskeler uygulandı.");
-      else area("Başlık", current.headerVerifiedTabs, 0, current.headerAbsentTabs);
-      if (partial) notes.push(partial + " sekmede başlık kısmen doğrulandı; tanınmayan ek öğeler gizli tutuldu.");
-      if (current.headerAbsentTabs) areas.push(current.headerAbsentTabs + " sekmede açık konuşma yok.");
-      if (current.headerBlockedTabs) notes.push(current.headerBlockedTabs + " sekmede başlık tanınamadı ve gizli tutuldu.");
+      if (partial) areas.push(t("Başlık: ") + (current.headerVerifiedTabs + partial) + "/" +
+        (totalTabs - current.headerAbsentTabs) + t(" sekmede seçili maskeler uygulandı."));
+      else area(t("Başlık"), current.headerVerifiedTabs, 0, current.headerAbsentTabs);
+      if (partial) notes.push(partial + t(" sekmede başlık kısmen doğrulandı; tanınmayan ek öğeler gizli tutuldu."));
+      if (current.headerAbsentTabs) areas.push(current.headerAbsentTabs + t(" sekmede açık konuşma yok."));
+      if (current.headerBlockedTabs) notes.push(current.headerBlockedTabs + t(" sekmede başlık tanınamadı ve gizli tutuldu."));
       const explanations: Record<HeaderIssue, string> = {
-        root: "Konuşma başlığı bulunamadı.", limit: "Başlık yapısı destek sınırını aşıyor.",
-        tooltip: "Başlığın araç ipucu güvenle ayrılamadı.", title: "İsim alanı tek olarak belirlenemedi.",
-        avatar: "Profil fotoğrafı alanı tek olarak belirlenemedi.", layout: "İsim ve fotoğraf alanları ayrılamadı.",
-        controls: "Başlıktaki diğer öğeler tanınamadı.",
+        root: t("Konuşma başlığı bulunamadı."), limit: t("Başlık yapısı destek sınırını aşıyor."),
+        tooltip: t("Başlığın araç ipucu güvenle ayrılamadı."), title: t("İsim alanı tek olarak belirlenemedi."),
+        avatar: t("Profil fotoğrafı alanı tek olarak belirlenemedi."), layout: t("İsim ve fotoğraf alanları ayrılamadı."),
+        controls: t("Başlıktaki diğer öğeler tanınamadı."),
       };
       for (const issue of current.headerIssues ?? []) {
         if (issue.code === "controls" && partial && !current.headerBlockedTabs) continue;
-        if (Object.hasOwn(explanations, issue.code)) notes.push(explanations[issue.code] + " (" + issue.tabs + " sekme)");
+        if (Object.hasOwn(explanations, issue.code)) notes.push(explanations[issue.code] + " (" + issue.tabs + t(" sekme)"));
       }
     }
-    if (current.listPartialTabs) notes.push("Tanınmayan liste öğeleri gizlendi.");
+    if (current.listPartialTabs) notes.push(t("Tanınmayan liste öğeleri gizlendi."));
     if (mask.messageText) {
-      area("Mesajlar", current.messageVerifiedTabs, current.messagePartialTabs, current.messageAbsentTabs);
-      if (current.messagePartialTabs) notes.push(current.messagePartialTabs + " sekmede metinler maskelendi; tanınmayan mesaj öğeleri gizli tutuldu.");
-      if (current.messageBlockedTabs) notes.push(current.messageBlockedTabs + " sekmede mesaj alanı doğrulanamadı ve gizli tutuldu.");
-      if (current.messageAbsentTabs) areas.push(current.messageAbsentTabs + " sekmede açık konuşma yok.");
+      area(t("Mesajlar"), current.messageVerifiedTabs, current.messagePartialTabs, current.messageAbsentTabs);
+      if (current.messagePartialTabs) notes.push(current.messagePartialTabs + t(" sekmede metinler maskelendi; tanınmayan mesaj öğeleri gizli tutuldu."));
+      if (current.messageBlockedTabs) notes.push(current.messageBlockedTabs + t(" sekmede mesaj alanı doğrulanamadı ve gizli tutuldu."));
+      if (current.messageAbsentTabs) areas.push(current.messageAbsentTabs + t(" sekmede açık konuşma yok."));
     }
     if (mask.media) {
-      area("Medya", current.mediaVerifiedTabs, current.mediaPartialTabs, current.mediaAbsentTabs);
+      area(t("Medya"), current.mediaVerifiedTabs, current.mediaPartialTabs, current.mediaAbsentTabs);
       if (current.mediaPartialTabs) notes.push(current.hiddenItemsOnly
-        ? current.mediaPartialTabs + " sekmede tanınmayan mesaj öğeleri medya maskesi altında tutuldu."
-        : current.mediaPartialTabs + " sekmede tanınmayan mesaj veya görüntüleyici öğeleri gizli tutuldu.");
-      if (current.mediaBlockedTabs) notes.push(current.mediaBlockedTabs + " sekmede medya alanı doğrulanamadı ve gizli tutuldu.");
-      if (current.mediaAbsentTabs) areas.push(current.mediaAbsentTabs + " sekmede açık konuşma yok.");
+        ? current.mediaPartialTabs + t(" sekmede tanınmayan mesaj öğeleri medya maskesi altında tutuldu.")
+        : current.mediaPartialTabs + t(" sekmede tanınmayan mesaj veya görüntüleyici öğeleri gizli tutuldu."));
+      if (current.mediaBlockedTabs) notes.push(current.mediaBlockedTabs + t(" sekmede medya alanı doğrulanamadı ve gizli tutuldu."));
+      if (current.mediaAbsentTabs) areas.push(current.mediaAbsentTabs + t(" sekmede açık konuşma yok."));
     }
     if (mask.composer) {
-      area("Yazma alanı", current.composerVerifiedTabs, current.composerPartialTabs, current.composerAbsentTabs);
-      if (current.composerPartialTabs) notes.push(current.composerPartialTabs + " sekmede taslak gizlendi; gönderme düğmesi doğrulanamadı.");
-      if (current.composerBlockedTabs) notes.push(current.composerBlockedTabs + " sekmede yazma alanı tanınamadı ve gizli tutuldu.");
-      if (current.composerAbsentTabs) areas.push(current.composerAbsentTabs + " sekmede açık konuşma yok.");
+      area(t("Yazma alanı"), current.composerVerifiedTabs, current.composerPartialTabs, current.composerAbsentTabs);
+      if (current.composerPartialTabs) notes.push(current.composerPartialTabs + t(" sekmede taslak gizlendi; gönderme düğmesi doğrulanamadı."));
+      if (current.composerBlockedTabs) notes.push(current.composerBlockedTabs + t(" sekmede yazma alanı tanınamadı ve gizli tutuldu."));
+      if (current.composerAbsentTabs) areas.push(current.composerAbsentTabs + t(" sekmede açık konuşma yok."));
     }
     if (mask.search) {
-      area("Arama", current.searchVerifiedTabs, current.searchPartialTabs, current.searchAbsentTabs);
-      if (current.searchPartialTabs) notes.push(current.searchPartialTabs + " sekmede tanınmayan arama öğeleri gizli tutuldu; bazı kontroller kullanılamayabilir.");
-      if (current.searchBlockedTabs) notes.push(current.searchBlockedTabs + " sekmede arama alanı tanınamadı ve gizli tutuldu.");
-      if (current.searchAbsentTabs) areas.push(current.searchAbsentTabs + " sekmede arama alanı açık değil.");
+      area(t("Arama"), current.searchVerifiedTabs, current.searchPartialTabs, current.searchAbsentTabs);
+      if (current.searchPartialTabs) notes.push(current.searchPartialTabs + t(" sekmede tanınmayan arama öğeleri gizli tutuldu; bazı kontroller kullanılamayabilir."));
+      if (current.searchBlockedTabs) notes.push(current.searchBlockedTabs + t(" sekmede arama alanı tanınamadı ve gizli tutuldu."));
+      if (current.searchAbsentTabs) areas.push(current.searchAbsentTabs + t(" sekmede arama alanı açık değil."));
     }
     if (mask.infoPanels) {
-      area("Bilgi panelleri", current.infoVerifiedTabs, current.infoPartialTabs, current.infoAbsentTabs);
-      if (current.infoPartialTabs) notes.push(current.infoPartialTabs + " sekmede panel gizli tutuldu; bazı kapatma/geri kontrolleri doğrulanamadı.");
-      if (current.infoBlockedTabs) notes.push(current.infoBlockedTabs + " sekmede bilgi paneli doğrulanamadı ve gizli tutuldu.");
-      if (current.infoAbsentTabs) areas.push(current.infoAbsentTabs + " sekmede açık bilgi paneli yok.");
+      area(t("Bilgi panelleri"), current.infoVerifiedTabs, current.infoPartialTabs, current.infoAbsentTabs);
+      if (current.infoPartialTabs) notes.push(current.infoPartialTabs + t(" sekmede panel gizli tutuldu; bazı kapatma/geri kontrolleri doğrulanamadı."));
+      if (current.infoBlockedTabs) notes.push(current.infoBlockedTabs + t(" sekmede bilgi paneli doğrulanamadı ve gizli tutuldu."));
+      if (current.infoAbsentTabs) areas.push(current.infoAbsentTabs + t(" sekmede açık bilgi paneli yok."));
     }
-    if (blockedTabs) notes.push(blockedTabs + " sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı.");
+    if (blockedTabs) notes.push(blockedTabs + t(" sekmede sayfa yapısı doğrulanamadı; sayfa perdeyle kapatıldı."));
     const diagnostics = (current.diagnostics ?? []).filter((d) => Object.hasOwn(DAILY_DIAGNOSTICS, d.code));
-    for (const d of diagnostics) notes.push("Tanı [" + d.code + "], " + d.tabs + " sekme: " + DAILY_DIAGNOSTICS[d.code]);
-    if (unavailableTabs && !diagnostics.length) notes.push(unavailableTabs + " sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin.");
+    for (const d of diagnostics) notes.push(t("Tanı [") + d.code + "], " + d.tabs + t(" sekme: ") + t(DAILY_DIAGNOSTICS[d.code]));
+    if (unavailableTabs && !diagnostics.length) notes.push(unavailableTabs + t(" sekmeden güncel yanıt alınamadı. WhatsApp sekmesini yenileyin."));
     if (notes.length) {
       status.className += current.hiddenItemsOnly ? " integration__status--info" : " integration__status--warning";
       status.textContent = areas.concat(notes).join(" ");
-      if (!current.hiddenItemsOnly) status.textContent += " Gerekirse günlük profili kapatabilirsiniz.";
+      if (!current.hiddenItemsOnly) status.textContent += t(" Gerekirse günlük profili kapatabilirsiniz.");
     } else if (!dailyActive(current.settings)) {
       status.textContent = totalTabs
-        ? "Günlük maskeler kapalı; " + verifiedTabs + "/" + totalTabs + " sekme doğruladı. Sunum kilidi ayrı çalışır."
-        : "Günlük maskeler kapalı. Sunum kilidi ayrı çalışır.";
+        ? t("Günlük maskeler kapalı; ") + verifiedTabs + "/" + totalTabs + t(" sekme doğruladı. Sunum kilidi ayrı çalışır.")
+        : t("Günlük maskeler kapalı. Sunum kilidi ayrı çalışır.");
     } else if (!totalTabs) {
-      status.textContent = "Profil kaydedildi. Açık WhatsApp Web sekmesi bulunamadı; görünüm henüz doğrulanmadı.";
+      status.textContent = t("Profil kaydedildi. Açık WhatsApp Web sekmesi bulunamadı; görünüm henüz doğrulanmadı.");
     } else {
       status.className += " integration__status--success";
-      status.textContent = areas.join(" ") + (!mask.messageText ? " Mesaj metni maskesi kapalı." : "") +
-        (!mask.media ? " Medya maskesi kapalı." : "") + (!mask.composer ? " Yazma alanı maskesi kapalı." : "") + (!mask.search ? " Arama maskesi kapalı." : "") + (!mask.infoPanels ? " Bilgi paneli maskesi kapalı." : "");
+      status.textContent = areas.join(" ") + (!mask.messageText ? t(" Mesaj metni maskesi kapalı.") : "") +
+        (!mask.media ? t(" Medya maskesi kapalı.") : "") + (!mask.composer ? t(" Yazma alanı maskesi kapalı.") : "") + (!mask.search ? t(" Arama maskesi kapalı.") : "") + (!mask.infoPanels ? t(" Bilgi paneli maskesi kapalı.") : "");
     }
   }
 

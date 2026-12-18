@@ -10,6 +10,11 @@ function mock(settings) {
   fixture.grants = { permissions: ["storage", "idle"], origins: ["https://meet.google.com/*", "https://teams.live.com/*", "https://web.whatsapp.com/*"] };
   fixture.resets = 0;
   window.chrome = {
+    i18n: { getUILanguage: () => "tr-TR" },
+    storage: { local: {
+      async get(key) { return { [key]: localStorage.getItem(key) }; },
+      async set(values) { for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value); },
+    } },
     permissions: {
       async getAll() { if (fixture.grantReadFailure) throw new Error("Offline"); return structuredClone(fixture.grants); },
       async remove(value) {
@@ -46,7 +51,7 @@ const click = selector => b.evaluate("document.querySelector(" + JSON.stringify(
 try {
   await b.call("Emulation.setDeviceMetricsOverride", { width: 1200, height: 830, deviceScaleFactor: 1, mobile: false });
   await go();
-  assert.equal(await b.evaluate("document.querySelector(':checked').value"), "custom");
+  assert.equal(await b.evaluate("document.querySelector('#profiles :checked').value"), "custom");
   assert.equal(await b.evaluate("document.querySelector('#shortcut').textContent"), "Ctrl+Shift+Y");
   for (const profile of ["off", "shared", "intensive", "custom"]) {
     await click('input[value="' + profile + '"]');
@@ -107,6 +112,17 @@ try {
   assert.equal(await b.evaluate("setupTest.resets"), 1);
   await click("#profileLink");
   await b.waitFor("!document.querySelector('#onboarding').hidden && document.querySelector('input[value=off]').checked");
+  await go();
+  await click('input[value=custom]'); await click('input[name=composer]');
+  await b.evaluate("const s=document.querySelector('#languageChoice');s.value='en';s.dispatchEvent(new Event('change'))");
+  await b.waitFor("document.documentElement.lang==='en' && !document.querySelector('#profiles').disabled");
+  assert.equal(await b.evaluate("document.querySelector('#setup h1').textContent"), "Choose your privacy profile");
+  assert.equal(await b.evaluate("document.querySelector('input[value=custom]').checked && document.querySelector('input[name=composer]').checked"), true);
+  await click("#preferencesLink");
+  await b.waitFor("document.querySelector('[data-access=teams] small').textContent==='Partially granted'");
+  assert.equal(await b.evaluate("document.querySelector('#confirmReset').textContent"), "Confirm reset");
+  await b.evaluate("const choice=document.querySelector('#languageChoice');choice.value='auto';choice.dispatchEvent(new Event('change'))");
+  await b.waitFor("document.documentElement.lang==='tr' && document.querySelector('#languageChoice')?.value==='auto' && !document.querySelector('#preferences').hidden");
   assert.deepEqual(b.errors, []);
   console.log("PASS settings link, scoped revocation, partial grants, unavailable/retry, reset cancellation, confirmation and profile reload");
   console.log("PASS all four profiles, " + MASK_KEYS.length + " preview masks, shortcut, skip, save, stale settings and narrow layout");

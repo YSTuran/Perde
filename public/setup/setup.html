@@ -8,7 +8,10 @@
 </head>
 <body>
   <main>
-    <header class="mast"><span class="brand"><b aria-hidden="true">P</b> Perde</span><nav aria-label="Ayarlar"><a id="preferencesLink" href="#preferences">İzinler ve sıfırlama</a><a id="profileLink" href="#setup" hidden>Profil kurulumuna dön</a></nav></header>
+    <header class="mast"><span class="brand"><b aria-hidden="true">P</b> Perde</span><label class="language-choice">Dil / Language
+      <select id="languageChoice" title="Otomatik seçim Chrome’un dil ve bölge ayarını kullanır." disabled><option value="auto">Otomatik (Chrome)</option><option value="tr" lang="tr">Türkçe</option><option value="en" lang="en">English</option></select>
+    </label><nav aria-label="Ayarlar"><a id="preferencesLink" href="#preferences">İzinler ve sıfırlama</a><a id="profileLink" href="#setup" hidden>Profil kurulumuna dön</a></nav></header>
+    <p id="languageFeedback" role="status"></p>
     <div id="onboarding">
     <section id="setup">
       <h1>Gizlilik profilini seç</h1>
@@ -70,13 +73,13 @@
         <button id="startReset" type="button" aria-expanded="false" aria-controls="resetConfirmation">Tercihleri sıfırla…</button>
         <div id="resetConfirmation" hidden>
           <p>Günlük maskeler kapanacak, Özel profilin maske seçimleri ilk değerlerine dönecek. Geçici gösterim, üç toplantı entegrasyonu, katılımda kilitleme ve hareketsizlik kilidi kapanacak. Hareketsizlik süresi 5 dakikaya dönecek ve isteğe bağlı dört izin grubundaki erişimler geri alınacak.</p>
-          <p>Etkin sunum kilidi ve PIN korunur.</p>
+          <p>Etkin sunum kilidi, PIN ve dil tercihiniz korunur.</p>
           <div class="actions"><button id="cancelReset" type="button">Vazgeç</button><button class="primary" id="confirmReset" type="button">Onayla ve sıfırla</button></div>
         </div>
       </div>
       <p id="preferenceFeedback" role="status" aria-live="polite"></p>
     </section>
   </main>
-  <script type="module" src="setup.js"></script>
+  <script type="module" src="start.js"></script>
 </body>
 </html>

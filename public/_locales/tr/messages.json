@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Perde — WhatsApp Web Gizliliği"
+  },
+  "extensionDescription": {
+    "message": "WhatsApp Web sekmelerini sunumdan önce opak bir perdeyle kilitler."
+  },
+  "lockCommand": {
+    "message": "Tüm WhatsApp Web sekmelerini kilitle"
+  }
+}

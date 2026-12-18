@@ -1,3 +1,4 @@
+import { t, errorText } from "../locale/ui.js";
 import { chatDigits } from "../shared/chat-number.js";
 
 const toggle = document.querySelector<HTMLButtonElement>("#chatToggle")!;
@@ -21,7 +22,7 @@ function setAvailable(value: boolean): void {
   available = value;
   if (!available) closePanel();
   toggle.disabled = !available || opening;
-  toggle.title = available ? "" : "Kilit, önizleme veya ekran paylaşımı sırasında sohbet açılamaz.";
+  toggle.title = available ? "" : t("Kilit, önizleme veya ekran paylaşımı sırasında sohbet açılamaz.");
 }
 async function refreshAvailability(): Promise<void> {
   const ticket = ++generation;
@@ -47,7 +48,7 @@ confirm.addEventListener("click", async () => {
   if (!available || opening || panel.hidden) return;
   const digits = chatDigits(input.value);
   if (!digits) {
-    feedback.textContent = "Numarayı + ve ülke koduyla yazın. Rakamların arasında boşluk kullanabilirsiniz.";
+    feedback.textContent = t("Numarayı + ve ülke koduyla yazın. Rakamların arasında boşluk kullanabilirsiniz.");
     input.setAttribute("aria-invalid", "true");
     input.focus();
     return;
@@ -59,10 +60,10 @@ confirm.addEventListener("click", async () => {
       kind: "OPEN_NUMBER_CHAT", number: "+" + digits,
     } satisfies RuntimeRequest);
     if (!reply?.ok || !("chatOpened" in reply) || !reply.chatOpened)
-      throw new Error(reply && !reply.ok ? reply.error : "Sohbet bağlantısı açılamadı.");
+      throw new Error(reply && !reply.ok ? reply.error : t("Sohbet bağlantısı açılamadı."));
     closePanel();
   } catch (error) {
-    feedback.textContent = error instanceof Error ? error.message : "Sohbet bağlantısı açılamadı.";
+    feedback.textContent = error instanceof Error ? errorText(error.message) : t("Sohbet bağlantısı açılamadı.");
   } finally {
     opening = false;
     confirm.disabled = cancel.disabled = input.disabled = false;

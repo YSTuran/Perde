@@ -1,3 +1,4 @@
+import { t, errorText } from "../dist/locale/ui.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -19,7 +20,7 @@ async function setup() {
   const h = { elements, requests: [], status: { phase: "empty", captureBusy: false } };
   let receive;
   const context = vm.createContext({
-    document: { getElementById: id => elements[id], createElement: () => new Element() },
+    t, errorText, document: { getElementById: id => elements[id], createElement: () => new Element() },
     window: { addEventListener() {} }, setTimeout: () => 1, clearTimeout() {},
     PRESENTATION_MAX_LENGTH: 1000, deadline: promise => promise,
     chrome: { runtime: { id: "extension", onMessage: { addListener(fn) { receive = fn; } },

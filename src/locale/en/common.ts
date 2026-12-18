@@ -1,0 +1,21 @@
+export default {
+  " (penceresinde etkin)": " (active in its window)",
+  " ana belge": " top frame",
+  "ana belge": "top frame",
+  " alan maskeli": " areas masked",
+  " profili kaydedildi": " profile saved",
+  " iznini geri al": " permission: revoke",
+  " sekmenin ": " tabs; ",
+  " sekme": " tabs",
+  "tr-TR": "en-US",
+  " saniye bekleyin.": " seconds.",
+  " saniye sonra tekrar deneyin.": " seconds until you can try again.",
+  "Dil / Language": "Language / Dil",
+  "Otomatik (Chrome)": "Automatic (Chrome)",
+  "Otomatik seçim Chrome’un dil ve bölge ayarını kullanır.": "Automatic selection uses the Chrome interface locale.",
+  "Dil kaydedilemedi.": "Could not save the language.",
+  "Profil ve dil ayarları": "Profile and language settings",
+  " sekme: ": " tab(s): ",
+  " sekme)": " tab(s))",
+  " Son olay: ": " Last event: "
+};

@@ -15,6 +15,7 @@
   font: 14px system-ui, sans-serif !important;
   visibility: visible !important; pointer-events: none !important;
 }
+:root:where([data-perde-lang="en"])[data-perde-composer="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) #main footer::before { content: "Draft hidden" !important; }
 /* Opacity, unlike text color, also hides emoji, pasted images, caret and
  * selection. It preserves focus, selection operations and keyboard input. */
 :root[data-perde-composer="true"] #main footer [data-perde-composer="editor"]:is([contenteditable="true"], [contenteditable="plaintext-only"]):not([title]),

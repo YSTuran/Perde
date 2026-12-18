@@ -5,6 +5,7 @@ const source = await readFile(new URL("./daily.browser.mjs", import.meta.url), "
 const base = JSON.parse(source.match(/^const preload = (".*");$/m)[1]);
 const extras = () => {
   const app = window.testApp, original = chrome.runtime.sendMessage;
+  chrome.i18n = { getUILanguage: () => localStorage.getItem("testUiLocale") ?? "tr-TR" };
   const join = { joinedTabs:0, outsideTabs:0, unverifiedTabs:0, unavailableTabs:0, unknownTabs:0, pendingTabs:0, failedTabs:0 };
   app.platforms = Object.fromEntries(["meet","zoom","teams"].map(p => [p, { enabled:false,lockOnJoin:false,
     permissionGranted:false,scriptsRegistered:false,reloadRequired:false,joinDetection:{...join},
@@ -221,6 +222,18 @@ try {
     await b.call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});await settle();
     await check("popup keeps fixed dimensions with viewport "+width+"x"+height, "[document.documentElement,document.body].every(n=>{const r=n.getBoundingClientRect();return r.width===520&&r.height===600})&&q('.menu-footer').getBoundingClientRect().bottom<=600&&q('#menuContent').clientHeight>200");
   }
+  await b.evaluate("localStorage.setItem('testUiLocale','de-DE')");
+  await b.go("/popup/popup.html");
+  await b.waitFor("document.documentElement.lang==='en' && !document.querySelector('#dailyProfile').disabled");
+  await b.evaluate("window.q=s=>document.querySelector(s)");
+  await check("English popup loads from a non-Turkish browser and translates accessible names", "q('#privacyTab').textContent==='Privacy'&&q('#menuTabs').getAttribute('aria-label')==='Perde sections'&&q('#dailyProfile').selectedOptions[0].text==='Off'");
+  await click("#overviewTab");
+  await check("English overview uses live status labels", "q('#lockOverviewState').textContent==='Off'&&q('#teamsOverviewDetail').textContent==='Automatic lock is off.'");
+  await click("#presentationTab");
+  await b.evaluate("q('#presentationDraft').value='Gizlilik';q('#presentationDraft').dispatchEvent(new Event('input'))");
+  await click("#previewPresentation");
+  await b.waitFor("!q('#presentationPreview').hidden");
+  await check("an English preview preserves user text matching a Turkish label", "q('#presentationPreviewText').textContent==='Gizlilik'&&q('#approvePresentation').textContent==='Approve and show'");
   assert.deepEqual(b.errors,[]);
 } finally { await b.close(); }
 console.log("PASS "+passed+" menu browser checks");

@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../dist/content/whatsapp.js", import.meta.url), "utf8");
 
-function setup(initialTransport = () => new Promise(() => {})) {
+function setup(initialTransport = () => new Promise(() => {}), language) {
   let receive, now = 1000, serial = 0;
   let transport = initialTransport;
   const timers = new Map(), events = {}, sent = [], elements = [];
@@ -24,7 +24,7 @@ function setup(initialTransport = () => new Promise(() => {})) {
   root.dataset.perdeDailyReady = "true"; // Verified daily bootstrap.
   const chrome = { runtime: { id: "extension", onMessage: { addListener(fn) { receive = fn; } },
     sendMessage(message) { sent.push(message); return transport(message); } } };
-  vm.runInNewContext(source, { crypto, chrome, HTMLDivElement: Element, Date: { now: () => now },
+  vm.runInNewContext(source, { perdeLanguage: language, crypto, chrome, HTMLDivElement: Element, Date: { now: () => now },
     document: { documentElement: root, body, getElementById: () => null, createElement: (tag) => new Element(tag),
       addEventListener(name, fn) { events[name] = fn; } },
     window: { addEventListener(name, fn) { events[name] = fn; }, getSelection: () => ({ toString: () => "Only selected 🙂" }) },
@@ -50,6 +50,19 @@ function setup(initialTransport = () => new Promise(() => {})) {
     quote() { return elements.find((element) => element.tag === "p" && element.attributes.tabindex === "0"); },
   };
 }
+
+test("changing curtain language preserves the approved text, expiry and lock revision", () => {
+  let changed, english = false;
+  const language = { text: text => english && text === "Onaylı mesaj" ? "Approved message" : text, onChange: fn => { changed = fn; } };
+  const h = setup(undefined, language);
+  h.apply(1); h.apply(2, h.message("Onaylı mesaj"));
+  const before = h.metadata(), timers = h.timers.size;
+  english = true; changed();
+  assert.equal(h.elements.find(element => element.tag === "strong").textContent, "Approved message");
+  assert.equal(h.quote().textContent, "Onaylı mesaj");
+  assert.deepEqual(h.metadata(), before);
+  assert.equal(h.timers.size, timers);
+});
 
 test("approved text is literal, inert and confined to the opaque closed-shadow curtain", () => {
   const h = setup(); h.apply(1);

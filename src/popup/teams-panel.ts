@@ -1,3 +1,4 @@
+import { t } from "../locale/ui.js";
 import { TEAMS_ORIGIN_PATTERNS } from "../shared/teams.js";
 import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
 
@@ -40,43 +41,43 @@ export function initTeamsPanel(refreshState: () => Promise<boolean>): void {
     joinToggle.disabled = busy || checking || !current?.enabled;
     options.classList.toggle("join-options--disabled", !current?.enabled);
     check.disabled = busy || checking;
-    check.textContent = checking ? "Denetleniyor…" : "Durumu denetle";
+    check.textContent = checking ? t("Denetleniyor…") : t("Durumu denetle");
     check.setAttribute("aria-busy", String(checking));
     status.className = "integration__status";
     joinStatus.className = "integration__status";
-    if (busy) status.textContent = "Teams ayarları güncelleniyor…";
+    if (busy) status.textContent = t("Teams ayarları güncelleniyor…");
     else if (!current) {
       status.className += " integration__status--warning";
-      status.textContent = "Teams durumu okunamadı. Durumu denetle ile tekrar deneyin.";
+      status.textContent = t("Teams durumu okunamadı. Durumu denetle ile tekrar deneyin.");
     }
-    else if (!current.enabled) status.textContent = "Kapalı. Açarken yalnızca Teams'in üç web adresi için site izni istenir.";
+    else if (!current.enabled) status.textContent = t("Kapalı. Açarken yalnızca Teams'in üç web adresi için site izni istenir.");
     else if (!current.scriptsRegistered || current.reloadRequired) {
       status.className += " integration__status--warning";
-      status.textContent = "Teams paylaşım gözlemcisi doğrulanamadı. Açık Teams Web sekmelerini yenileyip tekrar denetleyin.";
-    } else if (current.openTeamsTabs === 0) status.textContent = "Açık. Teams Web toplantı sekmesi açıp durumu denetleyin.";
+      status.textContent = t("Teams paylaşım gözlemcisi doğrulanamadı. Açık Teams Web sekmelerini yenileyip tekrar denetleyin.");
+    } else if (current.openTeamsTabs === 0) status.textContent = t("Açık. Teams Web toplantı sekmesi açıp durumu denetleyin.");
     else {
       status.className += " integration__status--success";
-      status.textContent = `${current.readyTeamsTabs} Teams sekmesinde sinyal köprüsü yanıtladı. Canlı paylaşım testi gerekli.`;
+      status.textContent = t`${current.readyTeamsTabs} Teams sekmesinde sinyal köprüsü yanıtladı. Canlı paylaşım testi gerekli.`;
       if (current.lastEvent) {
         const names: Record<MeetingSignalType, string> = {
-          "meeting-joined": "Katılım algılandı", "capture-requested": "Paylaşım istendi",
-          "capture-started": "Yakalama başladı", "capture-error": "İptal / hata", "capture-ended": "Yakalama bitti",
+          "meeting-joined": t("Katılım algılandı"), "capture-requested": t("Paylaşım istendi"),
+          "capture-started": t("Yakalama başladı"), "capture-error": t("İptal / hata"), "capture-ended": t("Yakalama bitti"),
         };
-        status.textContent += ` Son olay: ${names[current.lastEvent.type]}.`;
+        status.textContent += t` Son olay: ${names[current.lastEvent.type]}.`;
       }
     }
-    if (!current?.enabled) joinStatus.textContent = "Teams otomatik koruması açıkken kullanılabilir. Tercihiniz saklanır.";
-    else if (!current.lockOnJoin) joinStatus.textContent = "Kapalı. Otomatik kilit paylaşım isteğinde uygulanır.";
+    if (!current?.enabled) joinStatus.textContent = t("Teams otomatik koruması açıkken kullanılabilir. Tercihiniz saklanır.");
+    else if (!current.lockOnJoin) joinStatus.textContent = t("Kapalı. Otomatik kilit paylaşım isteğinde uygulanır.");
     else {
       const d = current.joinDetection, messages: string[] = [];
-      if (d.unavailableTabs) messages.push(`${d.unavailableTabs} sekmede katılım gözlemcisi yanıt vermedi. Teams sekmesini yenileyin.`);
-      if (d.unknownTabs) messages.push(`${d.unknownTabs} sekmede görüşme kontrolleri tanınamadı. Katıldıysanız manuel kilidi kullanın.`);
-      if (d.pendingTabs) messages.push("Katılım algılandı; kilit yanıtı bekleniyor. Biraz sonra tekrar denetleyin.");
-      if (d.failedTabs) messages.push("Katılım algılandı ancak WhatsApp kilidi doğrulanamadı. Manuel kilidi kontrol edin.");
+      if (d.unavailableTabs) messages.push(t`${d.unavailableTabs} sekmede katılım gözlemcisi yanıt vermedi. Teams sekmesini yenileyin.`);
+      if (d.unknownTabs) messages.push(t`${d.unknownTabs} sekmede görüşme kontrolleri tanınamadı. Katıldıysanız manuel kilidi kullanın.`);
+      if (d.pendingTabs) messages.push(t("Katılım algılandı; kilit yanıtı bekleniyor. Biraz sonra tekrar denetleyin."));
+      if (d.failedTabs) messages.push(t("Katılım algılandı ancak WhatsApp kilidi doğrulanamadı. Manuel kilidi kontrol edin."));
       if (d.unverifiedTabs) joinStatus.className += " integration__status--warning";
       joinStatus.textContent = messages.join(" ") || (d.joinedTabs
-        ? `${d.joinedTabs} sekmede katılım algılandı ve erken kilit uygulandı. Güncel kilit durumu üstte gösterilir.`
-        : "Katılım bekleniyor. Hazırlık ve bekleme odası katılım sayılmaz.");
+        ? t`${d.joinedTabs} sekmede katılım algılandı ve erken kilit uygulandı. Güncel kilit durumu üstte gösterilir.`
+        : t("Katılım bekleniyor. Hazırlık ve bekleme odası katılım sayılmaz."));
     }
   }
 
@@ -96,7 +97,7 @@ export function initTeamsPanel(refreshState: () => Promise<boolean>): void {
     try {
       // Must remain directly in the click/change event for Chrome's permission prompt.
       if (!join && enabled && !(await chrome.permissions.request({ origins: TEAMS_ORIGIN_PATTERNS }))) {
-        feedback.textContent = "Teams izni verilmedi. Manuel kilit kullanılabilir.";
+        feedback.textContent = t("Teams izni verilmedi. Manuel kilit kullanılabilir.");
         await load(); return;
       }
       const reply = await send({ kind: join ? "SET_TEAMS_JOIN_LOCK" : "SET_TEAMS_INTEGRATION", enabled });
@@ -108,22 +109,22 @@ export function initTeamsPanel(refreshState: () => Promise<boolean>): void {
       }
       await refreshState();
       feedback.textContent = join
-        ? enabled ? "Katılım kilidi açıldı. Görüşme kontrolleri tanındığında bir kez uygulanır." : "Katılım kilidi kapatıldı; mevcut perde korunur."
-        : enabled ? "Teams otomasyonu açıldı. Önceden açık Teams Web sekmelerini yenileyin." : "Teams otomasyonu kapatıldı; mevcut perde korunur.";
+        ? enabled ? t("Katılım kilidi açıldı. Görüşme kontrolleri tanındığında bir kez uygulanır.") : t("Katılım kilidi kapatıldı; mevcut perde korunur.")
+        : enabled ? t("Teams otomasyonu açıldı. Önceden açık Teams Web sekmelerini yenileyin.") : t("Teams otomasyonu kapatıldı; mevcut perde korunur.");
     } catch {
-      feedback.textContent = "Teams ayarı kaydedilemedi. Durumu denetleyin.";
+      feedback.textContent = t("Teams ayarı kaydedilemedi. Durumu denetleyin.");
       await load();
     } finally { busy = false; render(); }
   }
 
   async function inspect(): Promise<void> {
     if (checking || busy) return;
-    checking = true; feedback.textContent = "Teams katılımı ve WhatsApp kilidi denetleniyor…"; render();
+    checking = true; feedback.textContent = t("Teams katılımı ve WhatsApp kilidi denetleniyor…"); render();
     try {
       const ok = await load(), stateOk = await refreshState();
       feedback.textContent = ok && stateOk
-        ? `Denetim tamamlandı (${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(Date.now())}). Sonuç yukarıda.`
-        : "Denetim tamamlanamadı. Tekrar deneyin; gerekirse uzantıyı ve Teams sekmesini yenileyin.";
+        ? t`Denetim tamamlandı (${new Intl.DateTimeFormat(t("tr-TR"), { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(Date.now())}). Sonuç yukarıda.`
+        : t("Denetim tamamlanamadı. Tekrar deneyin; gerekirse uzantıyı ve Teams sekmesini yenileyin.");
     } finally { checking = false; render(); }
   }
 
@@ -134,7 +135,7 @@ export function initTeamsPanel(refreshState: () => Promise<boolean>): void {
       const reply = await send({ kind: erase ? "CLEAR_TEAMS_DIAGNOSTICS" : "GET_TEAMS_DIAGNOSTICS" });
       if (!reply?.ok || !("diagnostics" in reply)) throw new Error("No measurements");
       report.textContent = formatMeetTimingReport(reply.diagnostics.records);
-    } catch { report.textContent = "Teams ölçümleri okunamadı."; }
+    } catch { report.textContent = t("Teams ölçümleri okunamadı."); }
     finally { measuring = false; refresh.disabled = clear.disabled = false; }
   }
 

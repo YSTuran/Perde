@@ -1,3 +1,4 @@
+import { t, errorText } from "../locale/ui.js";
 import { formatMeetTimingReport } from "../shared/meet-timing-report.js";
 import { initZoomPanel } from "./zoom-panel.js";
 import { initTeamsPanel } from "./teams-panel.js";
@@ -67,7 +68,7 @@ async function refreshDiagnostics(clear = false): Promise<void> {
     if (!reply.ok || !("diagnostics" in reply)) throw new Error("Missing diagnostics");
     timingReport.textContent = formatMeetTimingReport(reply.diagnostics.records);
   } catch {
-    timingReport.textContent = "Ölçümler okunamadı. Manuel kilidi kontrol edin.";
+    timingReport.textContent = t("Ölçümler okunamadı. Manuel kilidi kontrol edin.");
   } finally {
     diagnosticsBusy = false;
     refreshTimingButton.disabled = false;
@@ -101,15 +102,15 @@ function describeVerification(result: VerificationResult | undefined): void {
 
   if (result.totalTabs === 0) {
     verification.hidden = false;
-    verification.textContent = "Açık WhatsApp Web sekmesi bulunamadı. Sonradan açılan sekmeler kilitli başlayacak.";
+    verification.textContent = t("Açık WhatsApp Web sekmesi bulunamadı. Sonradan açılan sekmeler kilitli başlayacak.");
     return;
   }
 
   if (result.verifiedTabs !== result.totalTabs) {
     verification.hidden = false;
-    verification.textContent = `${result.totalTabs} sekmenin ${result.verifiedTabs} tanesi perdeyi doğruladı. Paylaşmadan önce yanıtsız sekmeleri kontrol edin.`;
+    verification.textContent = t`${result.totalTabs} sekmenin ${result.verifiedTabs} tanesi perdeyi doğruladı. Paylaşmadan önce yanıtsız sekmeleri kontrol edin.`;
     statusBadge.className = "status status--warning";
-    statusBadge.textContent = "Koruma doğrulanamadı";
+    statusBadge.textContent = t("Koruma doğrulanamadı");
     return;
   }
 
@@ -119,7 +120,7 @@ function describeVerification(result: VerificationResult | undefined): void {
 
 function render(result?: VerificationResult): void {
   if (!currentState) {
-    setBusy("Kontrol ediliyor");
+    setBusy(t("Kontrol ediliyor"));
     return;
   }
 
@@ -135,12 +136,12 @@ function render(result?: VerificationResult): void {
 
   if (locked) {
     statusBadge.className = "status";
-    statusBadge.textContent = currentPresentation?.phase === "showing" ? "Seçili metin gösteriliyor" : "Kilitli";
+    statusBadge.textContent = currentPresentation?.phase === "showing" ? t("Seçili metin gösteriliyor") : t("Kilitli");
     summary.textContent = awaitingUnlockConfirmation
-      ? (currentPresentation?.captureBusy ? "Paylaşım algılandı. Kilidi açarsanız WhatsApp izleyiciye görünebilir. Onaylıyor musunuz?"
-        : "Kilidi açmak WhatsApp içeriğini yeniden görünür yapar. Devam etmek istediğinizi onaylayın.")
-      : "Sunum kilidi açık. Yeni WhatsApp sekmeleri de kilitlenir.";
-    unlockButton.textContent = awaitingUnlockConfirmation ? "Evet, kilidi aç" : "Kilidi aç";
+      ? (currentPresentation?.captureBusy ? t("Paylaşım algılandı. Kilidi açarsanız WhatsApp izleyiciye görünebilir. Onaylıyor musunuz?")
+        : t("Kilidi açmak WhatsApp içeriğini yeniden görünür yapar. Devam etmek istediğinizi onaylayın."))
+      : t("Sunum kilidi açık. Yeni WhatsApp sekmeleri de kilitlenir.");
+    unlockButton.textContent = awaitingUnlockConfirmation ? t("Evet, kilidi aç") : t("Kilidi aç");
   } else {
     const active = currentDaily && dailyActive(currentDaily.settings);
     const uncertain = !currentDaily || currentDaily.unavailableTabs > 0 || currentDaily.blockedTabs > 0 || currentDaily.partialTabs > 0;
@@ -148,11 +149,11 @@ function render(result?: VerificationResult): void {
       currentDaily.blockedTabs === 0 && currentDaily.headerBlockedTabs === 0 && currentDaily.messageBlockedTabs === 0 && currentDaily.mediaBlockedTabs === 0 && currentDaily.composerBlockedTabs === 0 && currentDaily.searchBlockedTabs === 0 && currentDaily.infoBlockedTabs === 0;
     statusBadge.className = currentDaily?.hiddenItemsOnly ? "status status--info"
       : uncertain ? "status status--warning" : active ? "status" : "status status--off";
-    statusBadge.textContent = onlyPartial ? "Günlük koruma kısmi"
-      : uncertain ? "Günlük koruma doğrulanamadı" : active ? "Günlük gizlilik" : "Koruma kapalı";
+    statusBadge.textContent = onlyPartial ? t("Günlük koruma kısmi")
+      : uncertain ? t("Günlük koruma doğrulanamadı") : active ? t("Günlük gizlilik") : t("Koruma kapalı");
     summary.textContent = active
-      ? "Sunum kilidi kapalı. Paylaşmadan önce tüm sayfayı kilitleyin."
-      : "Sunum kilidi kapalı. Tüm WhatsApp sekmelerini kilitleyin.";
+      ? t("Sunum kilidi kapalı. Paylaşmadan önce tüm sayfayı kilitleyin.")
+      : t("Sunum kilidi kapalı. Tüm WhatsApp sekmelerini kilitleyin.");
     lockButton.disabled = false;
   }
 
@@ -163,9 +164,9 @@ function render(result?: VerificationResult): void {
   showLockOverview(currentState.mode, currentPresentation, check);
   if (currentPresentation?.unverified) {
     statusBadge.className = "status status--warning";
-    statusBadge.textContent = "Koruma doğrulanamadı";
+    statusBadge.textContent = t("Koruma doğrulanamadı");
     verification.hidden = false;
-    verification.textContent = "Metin kaldırma veya perde uygulaması tüm sekmelerde doğrulanamadı. WhatsApp sekmelerini kontrol edin.";
+    verification.textContent = t("Metin kaldırma veya perde uygulaması tüm sekmelerde doğrulanamadı. WhatsApp sekmelerini kontrol edin.");
   }
 }
 
@@ -192,18 +193,18 @@ function isMeetReply(
 }
 
 function describeMeetEvent(event: MeetLastEvent): string {
-  const time = new Intl.DateTimeFormat("tr-TR", {
+  const time = new Intl.DateTimeFormat(t("tr-TR"), {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
   }).format(event.receivedAt);
 
   const labels: Record<MeetingSignalType, string> = {
-    "meeting-joined": "Toplantıya katılım algılandı",
-    "capture-requested": "Paylaşım isteği algılandı",
-    "capture-started": "Ekran yakalama başladı",
-    "capture-error": "Paylaşım iptal edildi veya hata oluştu",
-    "capture-ended": "Ekran yakalama sona erdi",
+    "meeting-joined": t("Toplantıya katılım algılandı"),
+    "capture-requested": t("Paylaşım isteği algılandı"),
+    "capture-started": t("Ekran yakalama başladı"),
+    "capture-error": t("Paylaşım iptal edildi veya hata oluştu"),
+    "capture-ended": t("Ekran yakalama sona erdi"),
   };
 
   return `${labels[event.type]} (${time}).`;
@@ -216,14 +217,14 @@ function renderMeetIntegration(): void {
 
   if (meetBusy) {
     meetStatus.className = "integration__status integration__status--warning";
-    meetStatus.textContent = "Meet izni ve içerik betikleri güncelleniyor...";
+    meetStatus.textContent = t("Meet izni ve içerik betikleri güncelleniyor...");
     return;
   }
 
   if (!currentMeetStatus) {
     meetToggle.checked = false;
     meetStatus.className = "integration__status integration__status--warning";
-    meetStatus.textContent = "Meet entegrasyonu doğrulanamadı.";
+    meetStatus.textContent = t("Meet entegrasyonu doğrulanamadı.");
     return;
   }
 
@@ -232,7 +233,7 @@ function renderMeetIntegration(): void {
   if (currentMeetStatus.reloadRequired) {
     meetStatus.className = "integration__status integration__status--warning";
     meetStatus.textContent =
-      "Açık Meet sekmesi erken yükleme betiğini doğrulamadı. Paylaşmadan önce Meet sekmesini yenileyin.";
+      t("Açık Meet sekmesi erken yükleme betiğini doğrulamadı. Paylaşmadan önce Meet sekmesini yenileyin.");
     return;
   }
 
@@ -242,14 +243,14 @@ function renderMeetIntegration(): void {
       : "";
     meetStatus.className = "integration__status integration__status--success";
     meetStatus.textContent =
-      `Sinyal köprüsü hazır. İlk kare güvenliği henüz canlı test edilmedi.${lastEvent}`;
+      t`Sinyal köprüsü hazır. İlk kare güvenliği henüz canlı test edilmedi.${lastEvent}`;
     return;
   }
 
   meetStatus.className = "integration__status";
   meetStatus.textContent = currentMeetStatus.permissionGranted
-    ? "Otomasyon kapalı. Meet site izni verilmiş; anahtarı açarak yeniden etkinleştirebilirsiniz."
-    : "Kapalı. Anahtarı açtığınızda yalnızca meet.google.com için izin istenir.";
+    ? t("Otomasyon kapalı. Meet site izni verilmiş; anahtarı açarak yeniden etkinleştirebilirsiniz.")
+    : t("Kapalı. Anahtarı açtığınızda yalnızca meet.google.com için izin istenir.");
 }
 
 function renderJoinOption(): void {
@@ -258,46 +259,46 @@ function renderJoinOption(): void {
   meetJoinToggle.disabled = meetBusy || joinCheckBusy || !active;
   meetJoinOptions.classList.toggle("join-options--disabled", !active);
   refreshJoinButton.disabled = meetBusy || joinCheckBusy || (currentMeetStatus !== null && !active);
-  refreshJoinButton.textContent = joinCheckBusy ? "Denetleniyor…" : "Durumu denetle";
+  refreshJoinButton.textContent = joinCheckBusy ? t("Denetleniyor…") : t("Durumu denetle");
   refreshJoinButton.setAttribute("aria-busy", String(joinCheckBusy));
   meetJoinStatus.className = "integration__status";
   if (!active) {
-    meetJoinStatus.textContent = "Google Meet otomatik koruması açıldığında kullanılabilir. Tercihiniz saklanır.";
+    meetJoinStatus.textContent = t("Google Meet otomatik koruması açıldığında kullanılabilir. Tercihiniz saklanır.");
   } else if (!currentMeetStatus?.lockOnJoin) {
-    meetJoinStatus.textContent = "Kapalı. WhatsApp yalnızca paylaşım isteğinde otomatik kilitlenir.";
+    meetJoinStatus.textContent = t("Kapalı. WhatsApp yalnızca paylaşım isteğinde otomatik kilitlenir.");
   } else if (currentMeetStatus.reloadRequired || !currentMeetStatus.scriptsRegistered) {
     meetJoinStatus.className += " integration__status--warning";
-    meetJoinStatus.textContent = "Katılım gözlemcisi doğrulanamadı. Meet sekmesini yenileyip durumu denetleyin.";
+    meetJoinStatus.textContent = t("Katılım gözlemcisi doğrulanamadı. Meet sekmesini yenileyip durumu denetleyin.");
   } else if (currentMeetStatus.joinDetection.unverifiedTabs > 0) {
     meetJoinStatus.className += " integration__status--warning";
     const result = currentMeetStatus.joinDetection;
     const messages: string[] = [];
-    if (result.unavailableTabs > 0) messages.push(`${result.unavailableTabs} Meet sekmesinde katılım gözlemcisi yanıt vermedi veya etkin değil. Meet sekmesini yenileyin.`);
-    if (result.unknownTabs > 0) messages.push(`${result.unknownTabs} Meet sekmesinde görüşme kontrolleri tanınamadı. Katıldıysanız manuel kilidi kullanın.`);
-    if (result.pendingTabs > 0) messages.push(`${result.pendingTabs} sekmede katılım algılandı; kilit yanıtı bekleniyor. Biraz sonra tekrar denetleyin.`);
-    if (result.failedTabs > 0) messages.push(`${result.failedTabs} sekmede katılım algılandı ancak WhatsApp kilidi doğrulanamadı. Manuel kilidi kontrol edin.`);
-    meetJoinStatus.textContent = messages.join(" ") || "Katılım doğrulanamadı. Meet sekmesini yenileyip tekrar denetleyin.";
+    if (result.unavailableTabs > 0) messages.push(t`${result.unavailableTabs} Meet sekmesinde katılım gözlemcisi yanıt vermedi veya etkin değil. Meet sekmesini yenileyin.`);
+    if (result.unknownTabs > 0) messages.push(t`${result.unknownTabs} Meet sekmesinde görüşme kontrolleri tanınamadı. Katıldıysanız manuel kilidi kullanın.`);
+    if (result.pendingTabs > 0) messages.push(t`${result.pendingTabs} sekmede katılım algılandı; kilit yanıtı bekleniyor. Biraz sonra tekrar denetleyin.`);
+    if (result.failedTabs > 0) messages.push(t`${result.failedTabs} sekmede katılım algılandı ancak WhatsApp kilidi doğrulanamadı. Manuel kilidi kontrol edin.`);
+    meetJoinStatus.textContent = messages.join(" ") || t("Katılım doğrulanamadı. Meet sekmesini yenileyip tekrar denetleyin.");
   } else if (currentMeetStatus.joinDetection.joinedTabs > 0) {
-    meetJoinStatus.textContent = `${currentMeetStatus.joinDetection.joinedTabs} sekmede katılım algılandı ve erken kilit uygulandı. Güncel kilit durumu üstte gösterilir.`;
+    meetJoinStatus.textContent = t`${currentMeetStatus.joinDetection.joinedTabs} sekmede katılım algılandı ve erken kilit uygulandı. Güncel kilit durumu üstte gösterilir.`;
   } else {
-    meetJoinStatus.textContent = "Açık. Toplantıya katılım bekleniyor; hazırlık ekranında kilitlenmez.";
+    meetJoinStatus.textContent = t("Açık. Toplantıya katılım bekleniyor; hazırlık ekranında kilitlenmez.");
   }
 }
 
 async function checkJoinStatus(): Promise<void> {
   if (joinCheckBusy || meetBusy) return;
   joinCheckBusy = true;
-  joinCheckFeedback.textContent = "Meet katılımı ve WhatsApp kilidi denetleniyor…";
+  joinCheckFeedback.textContent = t("Meet katılımı ve WhatsApp kilidi denetleniyor…");
   renderMeetIntegration();
   try {
     const meetOk = await refreshMeetIntegration();
     // Checking Meet may itself trigger the join lock. Read state afterwards.
     const stateOk = await refreshState();
     joinCheckFeedback.textContent = meetOk && stateOk
-      ? `Denetim tamamlandı (${new Intl.DateTimeFormat("tr-TR", {
+      ? t`Denetim tamamlandı (${new Intl.DateTimeFormat(t("tr-TR"), {
         hour: "2-digit", minute: "2-digit", second: "2-digit",
       }).format(Date.now())}). Sonuç yukarıda gösteriliyor.`
-      : "Denetim tamamlanamadı. Tekrar deneyin; sürerse uzantıyı ve Meet sekmesini yenileyin.";
+      : t("Denetim tamamlanamadı. Tekrar deneyin; sürerse uzantıyı ve Meet sekmesini yenileyin.");
   } finally {
     joinCheckBusy = false;
     renderMeetIntegration();
@@ -314,10 +315,10 @@ async function updateJoinOption(enabled: boolean): Promise<void> {
     if (!isMeetReply(reply)) throw new Error("Join setting failed");
     currentMeetStatus = reply.meet;
     feedback.textContent = enabled
-      ? "Katılım kilidi açıldı. Zaten görüşmedeyseniz, tanındığında bir kez kilit uygulanır." : "Katılım kilidi kapatıldı; mevcut perde korunur.";
+      ? t("Katılım kilidi açıldı. Zaten görüşmedeyseniz, tanındığında bir kez kilit uygulanır.") : t("Katılım kilidi kapatıldı; mevcut perde korunur.");
     await refreshState();
   } catch {
-    feedback.textContent = "Katılım ayarı kaydedilemedi. Meet durumunu denetleyin.";
+    feedback.textContent = t("Katılım ayarı kaydedilemedi. Meet durumunu denetleyin.");
     await refreshMeetIntegration();
   } finally {
     meetBusy = false;
@@ -354,7 +355,7 @@ async function updateMeetIntegration(enabled: boolean): Promise<void> {
       });
 
       if (!permissionGranted) {
-        feedback.textContent = "Google Meet izni verilmedi. Manuel kilit kullanılmaya devam edebilir.";
+        feedback.textContent = t("Google Meet izni verilmedi. Manuel kilit kullanılmaya devam edebilir.");
         await refreshMeetIntegration();
         return;
       }
@@ -376,7 +377,7 @@ async function updateMeetIntegration(enabled: boolean): Promise<void> {
       await refreshMeetIntegration();
     }
   } catch {
-    feedback.textContent = "Meet entegrasyonu güncellenemedi. Manuel kilidi kullanın.";
+    feedback.textContent = t("Meet entegrasyonu güncellenemedi. Manuel kilidi kullanın.");
     await refreshMeetIntegration();
   } finally {
     meetBusy = false;
@@ -386,7 +387,7 @@ async function updateMeetIntegration(enabled: boolean): Promise<void> {
 
 async function setMode(mode: ProtectionMode): Promise<void> {
   stateReadGeneration++;
-  setBusy(mode === "locked" ? "Kilit uygulanıyor" : "Kilit açılıyor");
+  setBusy(mode === "locked" ? t("Kilit uygulanıyor") : t("Kilit açılıyor"));
 
   try {
     const message = {
@@ -401,7 +402,7 @@ async function setMode(mode: ProtectionMode): Promise<void> {
       awaitingUnlockConfirmation = reply.pinRequired === true;
       if (reply.pinRequired) pinEnabled = true;
       await refreshState();
-      feedback.textContent = reply.error;
+      feedback.textContent = errorText(reply.error);
       if (!unlockPinField.hidden) unlockPin.focus();
       return;
     }
@@ -417,7 +418,7 @@ async function setMode(mode: ProtectionMode): Promise<void> {
     awaitingUnlockConfirmation = false;
     render(reply.verification);
   } catch {
-    feedback.textContent = "İşlem tamamlanamadı. Popup'ı yeniden açıp koruma durumunu kontrol edin.";
+    feedback.textContent = t("İşlem tamamlanamadı. Popup'ı yeniden açıp koruma durumunu kontrol edin.");
     await refreshState();
   }
 }
@@ -439,10 +440,10 @@ async function refreshState(): Promise<boolean> {
   } catch {
     if (generation !== stateReadGeneration) return currentState !== null;
     currentState = null;
-    setBusy("Durum bilinmiyor");
-    setOverview("lock", "Durum okunamadı", "Sunum durumunu yeniden denetleyin.", "warning");
+    setBusy(t("Durum bilinmiyor"));
+    setOverview("lock", t("Durum okunamadı"), t("Sunum durumunu yeniden denetleyin."), "warning");
     statusBadge.className = "status status--warning";
-    feedback.textContent = "Koruma durumu okunamadı. Paylaşıma başlamayın.";
+    feedback.textContent = t("Koruma durumu okunamadı. Paylaşıma başlamayın.");
     return false;
   }
 }

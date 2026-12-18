@@ -1,3 +1,5 @@
+declare var perdeLanguage: { text(source: string): string; onChange(listener: () => void): void } | undefined;
+
 type ProtectionMode = "unlocked" | "locked";
 type MeetingPlatform = "meet" | "zoom" | "teams";
 

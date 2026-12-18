@@ -55,6 +55,9 @@ h3 { margin: 0 5px 12px; }
 .info, .shortcut { border-top: 1px solid #d5dfd4; }
 .shortcut { background: #edf2ea; }
 kbd { font: 600 12px system-ui; background: #fffef9; padding: 4px 8px; border: 1px solid #c1cec3; border-bottom-width: 2px; border-radius: 5px; }
+.mast { flex-wrap: wrap; }
+.language-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; }
+.language-choice select { font: inherit; padding: 6px; color: inherit; }
 .mast a { color: #155847; text-underline-offset: 3px; }
 #preferences { max-width: 720px; margin: 0 auto; }
 .settings-box { margin-top: 24px; padding: clamp(14px, 3vw, 24px); background: #fffef9; border: 1px solid #c5d0c6; border-radius: 14px; }

@@ -1,3 +1,4 @@
+import { t, errorText } from "../dist/locale/ui.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -32,7 +33,7 @@ async function setup() {
     click() { elements.refreshJoinButton.listeners.click(); },
   };
   vm.runInNewContext(code, {
-    setOverview() {}, showLockOverview() {}, showMeetingOverview() {}, document: { getElementById: (id) => elements[id] },
+    setOverview() {}, showLockOverview() {}, showMeetingOverview() {}, t, errorText, document: { getElementById: (id) => elements[id] },
     chrome: { storage: { onChanged: { addListener() {} } }, runtime: { sendMessage: (message) => {
       requests.push(message.kind); return h.respond(message);
     } } },

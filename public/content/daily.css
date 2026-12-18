@@ -46,6 +46,8 @@
   font: 600 17px/1.5 system-ui, sans-serif !important; text-align: center !important;
   pointer-events: auto !important;
 }
+:root:where([data-perde-lang="en"])[data-perde-state="unlocked"]:not([data-perde-daily-ready="true"])::before,
+:root:where([data-perde-lang="en"])[data-perde-state="unlocked"][data-perde-daily-blocked="true"]::before { content: "Everyday protection is unverified. Check or disable the profile in the Perde menu."; }
 :root[data-perde-state="unlocked"]:not([data-perde-daily-ready="true"]),
 :root[data-perde-state="unlocked"][data-perde-daily-blocked="true"] { overflow: hidden !important; }
 

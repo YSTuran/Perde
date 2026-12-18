@@ -74,6 +74,7 @@ export async function browserHarness(fixture, preload) {
     });
     await call("Page.enable"); await call("Runtime.enable");
     const privacyStorageMock = `
+      if (window.chrome && !window.chrome.i18n) window.chrome.i18n = { getUILanguage: () => "tr-TR" };
       if (window.chrome?.storage && !window.chrome.storage.local) {
         window.chrome.storage.local = { async get() { return {}; }, async set() {} };
       }`;

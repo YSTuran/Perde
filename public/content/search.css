@@ -41,7 +41,9 @@
   font: 13px system-ui, sans-serif !important; color: #e6f7ee !important; -webkit-text-fill-color: #e6f7ee !important;
   background: #23463c !important; pointer-events: none !important; border-radius: 5px !important;
 }
+:root:where([data-perde-lang="en"])[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) :is([data-perde-search-part="field"], [data-perde-search-part="row"], [data-perde-search-part="control"], [data-perde-search-part="back"])::after { content: "Result hidden" !important; }
 :root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="field"]::after { content: "Arama metni gizli" !important; }
+:root:where([data-perde-lang="en"])[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="field"]::after { content: "Search text hidden" !important; }
 :root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="control"]::after { content: "×" !important; }
 :root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="back"]::after { content: "←" !important; }
 :root[data-perde-search-active="true"] :is(#side, [data-perde-search-surface]) [data-perde-search-part="row"] { min-height: 36px !important; }

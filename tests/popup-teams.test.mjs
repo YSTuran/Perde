@@ -1,3 +1,4 @@
+import { t, errorText } from "../dist/locale/ui.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -24,7 +25,7 @@ async function setup(initial = status()) {
     permission: async () => true,
     fire(id, event = "click") { elements[id].listeners[event](); } };
   vm.runInNewContext(code + "\ninitTeamsPanel(refreshState);", {
-    showMeetingOverview() {}, document: { getElementById: (id) => elements[id] }, Intl, Date,
+    showMeetingOverview() {}, t, errorText, document: { getElementById: (id) => elements[id] }, Intl, Date,
     TEAMS_ORIGIN_PATTERNS: ["https://teams.microsoft.com/*", "https://teams.live.com/*", "https://teams.cloud.microsoft/*"], formatMeetTimingReport: (records) => "records:" + records.length,
     refreshState: async () => { calls.push("GET_STATE"); return true; },
     chrome: { runtime: { sendMessage(request) { calls.push(request.kind); return h.respond(request); } },

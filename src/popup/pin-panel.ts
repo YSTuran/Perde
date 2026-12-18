@@ -1,3 +1,4 @@
+import { t, errorText } from "../locale/ui.js";
 export function initPinPanel(onStatus: (enabled: boolean) => void): void {
   const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const details = element<HTMLDetailsElement>("pinSettings");
@@ -29,18 +30,18 @@ export function initPinPanel(onStatus: (enabled: boolean) => void): void {
     try {
       const reply: RuntimeReply = await chrome.runtime.sendMessage(message);
       if (!reply.ok) throw new Error(reply.error);
-      if (!("pinEnabled" in reply)) throw new Error("PIN durumu okunamadı.");
+      if (!("pinEnabled" in reply)) throw new Error(t("PIN durumu okunamadı."));
       enabled = reply.pinEnabled;
       clearForms();
       prepareSetup();
-      element("pinState").textContent = enabled ? "Açık" : "Kapalı";
+      element("pinState").textContent = enabled ? t("Açık") : t("Kapalı");
       setup.hidden = enabled;
       element("pinManagement").hidden = !enabled;
       feedback.textContent = message.kind === "GET_PIN_STATUS" ? ""
-        : enabled ? "PIN etkinleştirildi." : "Yerel PIN kaldırıldı.";
+        : enabled ? t("PIN etkinleştirildi.") : t("Yerel PIN kaldırıldı.");
       onStatus(enabled);
     } catch (error) {
-      feedback.textContent = error instanceof Error ? error.message : "PIN işlemi tamamlanamadı.";
+      feedback.textContent = error instanceof Error ? errorText(error.message) : t("PIN işlemi tamamlanamadı.");
     } finally {
       busy = false;
       buttons.forEach(button => { button.disabled = false; });
@@ -54,7 +55,7 @@ export function initPinPanel(onStatus: (enabled: boolean) => void): void {
   setup.addEventListener("submit", event => {
     event.preventDefault();
     if (input("newPin").value !== input("repeatPin").value) {
-      feedback.textContent = "Girdiğiniz iki PIN eşleşmiyor.";
+      feedback.textContent = t("Girdiğiniz iki PIN eşleşmiyor.");
       input("repeatPin").select();
       return;
     }

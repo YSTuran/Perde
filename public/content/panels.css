@@ -26,6 +26,7 @@
   font: 14px system-ui, sans-serif !important; -webkit-text-fill-color: #e4f5ec !important;
   visibility: visible !important; opacity: 1 !important; pointer-events: none !important;
 }
+:root:where([data-perde-lang="en"])[data-perde-info-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) body [data-perde-info-surface]::before { content: "Info panel hidden" !important; }
 :root[data-perde-info-active="true"][data-perde-state="unlocked"][data-perde-daily-ready="true"]:not([data-perde-daily-blocked="true"]) body [data-perde-info-control] {
   visibility: visible !important; pointer-events: auto !important;
   background: #285947 !important; color: transparent !important; -webkit-text-fill-color: transparent !important;

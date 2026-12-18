@@ -19,6 +19,7 @@
   pointer-events: auto !important;
   cursor: default !important;
 }
+:root:where([data-perde-lang="en"]):not([data-perde-state="unlocked"])::before { content: "Checking Perde protection…"; }
 
 :root[data-perde-state="locked"]::before {
   content: "";

@@ -1,3 +1,4 @@
+import { t } from "../locale/ui.js";
 // Presentation-only navigation: keep the existing panels alive, including local
 // drafts and preview tickets. This module never sends extension messages.
 const element = <T extends HTMLElement>(id: string): T => {
@@ -68,8 +69,8 @@ document.addEventListener("click", event => {
 element("inspectNotices").addEventListener("click", () => reveal("currentWarnings"));
 
 const sources = [
-  { id: "dailyStatus", label: "Gizlilik", target: "dailyReport" },
-  { id: "presentationStatus", label: "Sunum", target: "presentationStatus" },
+  { id: "dailyStatus", label: t("Gizlilik"), target: "dailyReport" },
+  { id: "presentationStatus", label: t("Sunum"), target: "presentationStatus" },
   ...["meet", "zoom", "teams"].flatMap(platform => ["Status", "JoinStatus"].map(suffix => ({
     id: platform + suffix, label: platform === "meet" ? "Meet" : platform === "zoom" ? "Zoom" : "Teams",
     target: platform + "Settings",
@@ -81,7 +82,7 @@ function refresh(): void {
   for (const platform of ["meet", "zoom", "teams"]) {
     const toggle = element<HTMLInputElement>(platform + "Toggle");
     const warning = sources.some(source => source.id.startsWith(platform) && source.node.classList.contains("integration__status--warning"));
-    element(platform + "Compact").textContent = warning ? "Kontrol gerekli" : toggle.disabled ? "Denetleniyor…" : toggle.checked ? "Açık" : "Kapalı";
+    element(platform + "Compact").textContent = warning ? t("Kontrol gerekli") : toggle.disabled ? t("Denetleniyor…") : toggle.checked ? t("Açık") : t("Kapalı");
     element(platform + "JoinOptions").hidden = !toggle.checked;
   }
   const warnings = sources.filter(source => source.node.classList.contains("integration__status--warning"))
@@ -91,12 +92,12 @@ function refresh(): void {
   previousWarnings = signature;
   notice.hidden = !warnings.length;
   element("currentWarnings").hidden = !warnings.length;
-  noticeText.textContent = "Dikkat: " + [...new Set(warnings.map(warning => warning.label))].join(", ");
+  noticeText.textContent = t("Dikkat: ") + [...new Set(warnings.map(warning => warning.label))].join(", ");
   noticeList.replaceChildren();
   for (const warning of warnings) {
     const item = document.createElement("div"), button = document.createElement("button"), text = document.createElement("p");
     button.type = "button"; button.className = "button button--text";
-    button.dataset.reveal = warning.target; button.textContent = warning.label + " bölümünü aç";
+    button.dataset.reveal = warning.target; button.textContent = warning.label + t(" bölümünü aç");
     text.textContent = warning.text; item.append(button, text); noticeList.append(item);
   }
 }
