@@ -48,11 +48,29 @@ const go = async () => {
   await b.waitFor("!document.getElementById('profiles').disabled");
 };
 const click = selector => b.evaluate("document.querySelector(" + JSON.stringify(selector) + ").click()");
+async function checkNotificationGuide(scopePhrases, settingsPath, blockedList, confirmAction) {
+  const scope = await b.evaluate("document.querySelector('#notifications').innerText");
+  for (const phrase of scopePhrases) assert.ok(scope.includes(phrase), phrase);
+  await click("#notifications summary");
+  const steps = await b.evaluate("document.querySelector('#notifications details[open] ol').innerText");
+  const expected = [settingsPath, blockedList, "https://web.whatsapp.com", confirmAction];
+  let position = 0;
+  for (const phrase of expected) {
+    const index = steps.indexOf(phrase, position);
+    assert.ok(index >= 0, phrase);
+    position = index + phrase.length;
+  }
+  await click("#notifications summary");
+}
 try {
   await b.call("Emulation.setDeviceMetricsOverride", { width: 1200, height: 830, deviceScaleFactor: 1, mobile: false });
   await go();
   assert.equal(await b.evaluate("document.querySelector('#profiles :checked').value"), "custom");
   assert.equal(await b.evaluate("document.querySelector('#shortcut').textContent"), "Ctrl+Shift+Y");
+  await checkNotificationGuide(
+    ["Sunum kilidi", "Son mesaj önizlemeleri", "Chrome ve işletim sistemi", "okunmamış mesaj sayısı", "masaüstü bildirimlerini Chrome’da kapat"],
+    "Ayarlar → Gizlilik ve güvenlik → Site ayarları → Bildirimler", "Bildirim göndermesine izin verilmeyen siteler", "Ekle"
+  );
   for (const profile of ["off", "shared", "intensive", "custom"]) {
     await click('input[value="' + profile + '"]');
     const visible = await b.evaluate(`Object.fromEntries([...document.querySelectorAll('[data-mask]')].map(node =>
@@ -117,6 +135,10 @@ try {
   await b.evaluate("const s=document.querySelector('#languageChoice');s.value='en';s.dispatchEvent(new Event('change'))");
   await b.waitFor("document.documentElement.lang==='en' && !document.querySelector('#profiles').disabled");
   assert.equal(await b.evaluate("document.querySelector('#setup h1').textContent"), "Choose your privacy profile");
+  await checkNotificationGuide(
+    ["presentation lock", "Last message previews", "Chrome and your operating system", "unread count", "Turn off WhatsApp Web desktop notifications"],
+    "Settings → Privacy and security → Site settings → Notifications", "Not allowed to send notifications", "Add"
+  );
   assert.equal(await b.evaluate("document.querySelector('input[value=custom]').checked && document.querySelector('input[name=composer]').checked"), true);
   await click("#preferencesLink");
   await b.waitFor("document.querySelector('[data-access=teams] small').textContent==='Partially granted'");

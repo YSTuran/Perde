@@ -57,10 +57,10 @@ Katılım tanınmazsa ekrandaki uyarıyı, arayüz dilini ve çıkış/ses/payla
 | Hazırlık ve bekleme odasında yanlış kilit olmaması | Canlı test bekliyor |
 | Katılımda önceden kilit | 0.4.1 sonrası üç katılım algılandı; ikisi 1/1 DOM onaylı, ilkinde perde gözlendi ancak onay alınamadı |
 | Zoom'da manuel açmadan sonra tekrar kilitlenmeme | Otomatik test geçti; canlı sonuç ayrıca bildirilmedi |
-| Sekme / pencere / tüm ekran paylaşımı | Canlı test bekliyor |
+| Sekme / pencere / tüm ekran paylaşımı | Sekme ve pencere paylaşımında üçer tekrar geçti. Tüm ekran denemesi yapıldı. Normal seçim, hızlı seçim ve durdurulmuş worker için izleyicide görülen sızıntı karesi sayıları henüz bildirilmedi. |
 | İptal, tarayıcıdan ve Zoom'dan durdurma | Paylaşılan iki iptal ve bir bitiş kaydında kilit değişmedi; tüm durdurma yolları ayrı doğrulanmadı |
-| Meet ile eşzamanlı kullanım | Canlı test bekliyor |
-| İzleyici kaydında ilk kare dahil sıfır sızıntı | Canlı test bekliyor |
+| Meet ile eşzamanlı kullanım | Aynı Chrome profilinde iki paylaşım etkinken Meet sekmesi kapatıldı. Zoom paylaşımı sürdü, izleyici yalnızca yeşil perdeyi gördü ve yerel WhatsApp sekmesi kilitli kaldı. [T06 kabul kaydı](kabul-matrisi.md) |
+| İzleyici kaydında ilk kare dahil sıfır sızıntı | Sekme ve pencere paylaşımında normal seçim, hızlı seçim ve durdurulmuş worker ile başlayan denemelerin her birinde 0 kare. [T04 kabul matrisi](kabul-matrisi.md) |
 
 Test raporunda Chrome/OS sürümü, dil, rol, paylaşım kaynağı ve worker sıcak/soğuk durumu belirtilmelidir. İlk kare kabulünde sentetik WhatsApp içeriği ve ikinci cihaz kaydı kullanılır; desteklenecek her kaynak için en az üç tekrar ve kare kare inceleme gerekir. Sonuç alınmadan Zoom desteği doğrulanmış veya mağazaya hazır olarak ilan edilmez.
 

@@ -6,7 +6,7 @@
 
 3 Aralık'taki ilk canlı denemede kullanıcı sorunsuz çalıştığını bildirdi. Paylaşılan kayıtlarda ana belgeden bir katılım ve iki paylaşım döngüsü gözlendi: katılım, iki paylaşım isteği ve iki yakalama başlangıcının tamamında 1/1 WhatsApp DOM onayı alındı; iki yakalama bitişinde kilit değişmedi. Katılımda sinyalden son DOM uygulamasına yaklaşık 7 ms ölçüldü.
 
-Otomatik testlerdeki düğme kümeleri sentetiktir; canlı kayıt bütün etiket varyantlarını, hesapları, rolleri ve paylaşım kaynaklarını doğrulamaz. İzleyici görüntüsü ve ilk kare koruması ayrıca doğrulanmayı bekler.
+Otomatik testlerdeki düğme kümeleri sentetiktir; canlı kayıt bütün etiket varyantlarını, hesapları, rolleri ve paylaşım kaynaklarını doğrulamaz. Sonraki izleyici denemelerinin kaynak bazında sonuçları aşağıdaki kabul kaydında yer alıyor.
 
 ## Çalışma biçimi
 
@@ -58,11 +58,11 @@ Sonuç paylaşırken popup uyarısını ve Teams ölçümlerini ekleyin. Katıl�
 | Ayrıl metni, açıklama ve başlık eşleşmesi | Geçti | Kullanıcının arayüzünde katılım algılandı; ayrı etiket varyantları denenmedi |
 | Hazırlık, bekleme ve eksik/gizli kontroller | Sentetik örnekler geçti | Bekliyor |
 | Katılımda kilit, manuel açmaya saygı ve yeniden katılım | Geçti | Bir katılımda 1/1 DOM onayı, yaklaşık 7 ms; diğer iki davranış için ayrı sonuç bildirilmedi |
-| Paylaşım isteği, başlangıç, iptal ve bitiş | API benzetimi geçti | İki istek ve iki başlangıçta 1/1 DOM onayı; iki bitişte kilit değişmedi; iptal kaydı yok |
+| Paylaşım isteği, başlangıç, iptal ve bitiş | API benzetimi geçti | İki istek ve iki başlangıçta 1/1 DOM onayı alındı. İki bitişte kilit korundu. Kullanıcı seçiciyi iptal ettiğinde de yeşil perdenin kaldığını doğruladı. İptal denemesinin olay sırası ayrıca bildirilmedi. |
 | İzin, ana/alt çerçeve ve yabancı gönderici denetimi | Geçti | Ana belgeden sinyaller gözlendi; diğer senaryolar bekliyor |
 | Meet/Zoom ile bağımsız ayarlar ve mesaj yönlendirmesi | Geçti | Bekliyor |
 | Durumu denetle ve ölçüm temizleme | Geçti | Bekliyor |
-| İzleyicide ilk kare dahil koruma | DOM testiyle ölçülemez | Bekliyor |
+| İzleyicide ilk kare dahil koruma | DOM testiyle ölçülemez | Sekme paylaşımında kullanıcı yalnızca perde gördüğünü bildirdi. Sekmenin koşul bazında kare sayıları ve katılım türü belirtilmedi. Pencere ve tüm ekran paylaşımlarında izleyici ilk kareden itibaren yalnızca yeşil perde gördü. Normal seçim, hızlı seçim ve durdurulmuş worker için pencere paylaşımında 0/0/0, tüm ekran paylaşımında 0/0/0 sızıntı karesi bildirildi. [T04 kabul matrisi](kabul-matrisi.md) |
 
 ## 3 Aralık 2026 — ilk canlı deneme kayıtları
 
