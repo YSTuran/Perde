@@ -85,6 +85,18 @@ Günlük maskeler açıkken WhatsApp sayfasındaki **Geçici göster** düğmesi
 
 **PIN ile perdeyi aç** seçeneği varsayılan olarak kapalıdır. Açmak için 6–12 rakamlı bir PIN belirleyip kurtarma kodunu kaydedin. Bundan sonra manuel, toplantı veya hareketsizlik kilidini açarken PIN istenir. Hatalı denemelerde bekleme süresi artar. PIN’i mevcut PIN ile kaldırabilir veya **PIN’imi unuttum** bölümünden kurtarma koduyla sıfırlayabilirsiniz. Her iki işlem de yalnızca yerel PIN ayarını kaldırır. Perdeyi açmak için ayrıca onay vermeniz gerekir.
 
+## Teslim ZIP’i
+
+Windows’ta PowerShell 7 ile depo kökünden çalıştırın:
+
+```powershell
+pwsh -File scripts/package-release.ps1 v0.15.0
+```
+
+Komut etiketteki kaynağı geçici bir klasörde açar, kilit dosyasındaki bağımlılıklarla derler ve `releases/perde-0.15.0.zip` dosyasını üretir. ZIP’in kökünde `manifest.json` bulunur. Chrome’da denemek için ZIP’i boş bir klasöre çıkarın ve **Paketlenmemiş öğe yükle** ile bu klasörü seçin.
+
+**0.15.0 paket doğrulaması.** `054bf45` kaynağından iki derleme aynı ZIP dosyasını üretti (SHA-256 `cd79367704a4bb9e045c708c3da79e82ba9bd4730b99ec5e5d5004d648eb1320`). Arşivden çıkarılan uzantı temiz Chrome 159.0.8154.113 profilinde ilk kurulum ekranını açtı. Yerel sentetik WhatsApp Web sayfasında menünün kilit düğmesi yeşil perdeyi gösterdi, test sohbetini gizledi ve sayfa etkileşimini engelledi.
+
 ## Komutlar
 
 ```powershell
