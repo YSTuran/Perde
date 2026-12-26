@@ -6,7 +6,6 @@ main { width: min(1140px, 100%); margin: auto; padding: 0 clamp(16px, 4vw, 54px)
 .mast, .brand, .caption, .contact, .person, .actions, .info, .shortcut { display: flex; align-items: center; gap: 12px; }
 .mast { justify-content: space-between; min-height: 84px; border-bottom: 1px solid #cbd7ce; color: #53675d; }
 .brand { color: #125748; font-size: 22px; font-weight: 700; }
-.brand b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #125748; color: white; }
 h1, h2, h3, p { margin: 0; }
 h1 { margin: 42px 0 8px; font-size: clamp(32px, 5vw, 54px); line-height: 1.1; letter-spacing: -.045em; }
 .intro { max-width: 65ch; color: #4e635a; }

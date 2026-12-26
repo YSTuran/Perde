@@ -90,12 +90,19 @@ Günlük maskeler açıkken WhatsApp sayfasındaki **Geçici göster** düğmesi
 Windows’ta PowerShell 7 ile depo kökünden çalıştırın:
 
 ```powershell
-pwsh -File scripts/package-release.ps1 v0.15.0
+pwsh -File scripts/package-release.ps1 v0.15.1
 ```
 
-Komut etiketteki kaynağı geçici bir klasörde açar, kilit dosyasındaki bağımlılıklarla derler ve `releases/perde-0.15.0.zip` dosyasını üretir. ZIP’in kökünde `manifest.json` bulunur. Chrome’da denemek için ZIP’i boş bir klasöre çıkarın ve **Paketlenmemiş öğe yükle** ile bu klasörü seçin.
+Komut etiketteki kaynağı geçici bir klasörde açar, kilit dosyasındaki bağımlılıklarla derler ve `releases/perde-0.15.1.zip` dosyasını üretir. ZIP’in kökünde `manifest.json` bulunur. Chrome’da denemek için ZIP’i boş bir klasöre çıkarın ve **Paketlenmemiş öğe yükle** ile bu klasörü seçin.
 
 **0.15.0 paket doğrulaması.** `054bf45` kaynağından iki derleme aynı ZIP dosyasını üretti (SHA-256 `cd79367704a4bb9e045c708c3da79e82ba9bd4730b99ec5e5d5004d648eb1320`). Arşivden çıkarılan uzantı temiz Chrome 159.0.8154.113 profilinde ilk kurulum ekranını açtı. Yerel sentetik WhatsApp Web sayfasında menünün kilit düğmesi yeşil perdeyi gösterdi, test sohbetini gizledi ve sayfa etkileşimini engelledi.
+
+## Chrome Web Store belgeleri
+
+- [Gizlilik politikası (Türkçe ve İngilizce)](docs/privacy-policy.md)
+- [Mağaza paneli için izin gerekçeleri](docs/store-permissions.md)
+- [Türkçe ve İngilizce mağaza başlığı ve açıklamaları](docs/store-listing.md)
+- [Bakım notu ve son paket kontrolü](docs/bakim-notu.md)
 
 ## Komutlar
 

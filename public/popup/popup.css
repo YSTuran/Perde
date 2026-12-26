@@ -33,7 +33,6 @@ h2 { font-size: 16px; font-weight: 650; }
 .topbar, .brand, .section-heading, .integration__heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .topbar { margin-bottom: 8px; }
 .brand { font-size: 19px; letter-spacing: -.03em; flex-shrink: 0; }
-.mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: #195648; color: #fffcf6; font-weight: 750; }
 .status { border-radius: 20px; padding: 5px 8px; background: #e7f0e7; color: #245747; font-size: 11px; font-weight: 650; text-align: right; overflow-wrap: anywhere; }
 .status--pending, .status--warning { background: #fff0d7; color: #764608; }
 .status--off { background: #ecece7; color: #53615c; }
