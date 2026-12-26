@@ -27,3 +27,10 @@ T04–T07 bu akışların kanıtlarını içerir. İşletim sistemi izin istemed
 1. Depo kökünde `npm.cmd run check`, ardından `npm.cmd test` çalıştırın. Derlenmiş uzantı için `node --test --test-concurrency=2 tests/*.browser.mjs` komutunu kullanın.
 2. [Paketleme komutunu](../README.md#teslim-zipi) adayın etiketiyle iki kez çalıştırın. İki çalıştırmanın SHA-256 değerlerini karşılaştırın. Arşivin kökünde doğru sürümü içeren `manifest.json` ve manifestte tanımlı dört PNG bulunmalı. Mağaza ekran görüntüleri `docs/store-assets` altında tutulur.
 3. ZIP’i boş bir klasöre çıkarın ve temiz bir Chrome profilinde bu klasörü paketlenmemiş uzantı olarak yükleyin. İlk kurulum, simgeler, menüden kilitleme ve sekmenin kilit onayını kontrol edin. Test sohbeti perde arkasında gizli kalmalı ve etkileşime kapalı olmalı.
+
+## 0.15.1 adayının kontrol kaydı
+
+- Yerel etiket `v0.15.1`, paket kaynak commiti `4994e8e`. Etiketten yapılan iki bağımsız derleme aynı `releases/perde-0.15.1.zip` dosyasını üretti. Boyutu 231857 bayt, SHA-256 değeri `d4abb39a8208417fe77a8968e68e055a44e4fa296fea96d9dc4e34038245b0b5`.
+- Tip denetimi, 204 birim testi ve 17 sentetik Chrome test dosyası geçti. Arşivdeki dört simge kaynak PNG’leriyle eşleşti.
+- ZIP’ten çıkarılan uzantı temiz Chrome 159.0.8154.113 profilinde yüklendi. İlk kurulum açıldı ve tarayıcı dört simgeyi de okuyabildi. Menüden kilitlemede örnek WhatsApp sohbeti yeşil perdeyle örtüldü, sayfa etkileşime kapandı ve Durum özeti 1/1 sekme onayı gösterdi.
+- Bu adayda canlı toplantı denemeleri tekrarlanmadı. Önceki izleyici kayıtlarının kapsamı ve kısmi kalan koşullar [kabul matrisinde](kabul-matrisi.md) yer alıyor.
