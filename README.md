@@ -1,177 +1,147 @@
-# Perde
+<p align="center">
+  <img src="public/icons/perde-128.png" width="112" height="112" alt="Perde simgesi">
+</p>
 
-Perde, WhatsApp Web icin gunluk gizlilik ve ekran paylasimi korumasi saglamayi hedefleyen bir Chrome Manifest V3 eklentisidir.
+<h1 align="center">Perde</h1>
 
-Bu depo temel güvenlik iskeletini, Google Meet/Zoom Web/Teams Web fizibilitelerini, onaylı mesajı ve liste, konuşma başlığı, mesaj metni, medya, yazma alanı, arama ve bilgi panelleri için günlük gizlilik prototipini içerir:
+<p align="center">WhatsApp Web’de yanınızdakilerin ve ekranınızı paylaştığınız kişilerin neleri görebileceğini seçin.</p>
 
-- Gizlilik, Sunum ve Toplantılar sekmeleri; sabit kilit düğmesi ve Yardım ve tanı bölümü
-- Popup'tan manuel sunum kilidi
-- Yalnizca kilitleyen Chrome klavye kisayolu
-- Ayni profildeki WhatsApp Web sekmelerine merkezi durum yayini
-- Yeni veya yenilenen belgede durum dogrulanana kadar opak baslangic perdesi
-- Yanitsiz sekmeler icin acik dogrulama sonucu
-- Kilidi acmadan once ikinci kullanici onayi
-- Kullanıcı isteğiyle verilen Google Meet site izni
-- Meet ekran paylaşımı girişiminde otomatik kilit sinyali
-- Açık Meet sekmeleri için erken yükleme/yenileme doğrulaması
-- Paylaşım isteğinde sadeleştirilmiş kilit yolu ve oturumluk zamanlama ölçümleri
-- Google Meet altında varsayılan kapalı “Toplantıya katılırken de kilitle” seçeneği
-- Zoom Web için ayrı isteğe bağlı izin, paylaşım kilidi, katılım alt seçeneği ve test ölçümleri
-- Teams Web için bağımsız site izni, paylaşım/katılım kilidi ve ayrı test ölçümleri
-- Seçili veya elle girilmiş düz metni önizleyip yalnızca hedef WhatsApp belgesinde gösterme
-- Onaylı metin için 5 dakikalık süre, paylaşım bitişi ve belge yenilenmesinde boş perdeye dönüş
-- Kapalı, Ortak alan, Özel ve Yoğun gizlilik günlük profilleri; sohbet listesindeki isim, avatar ve son mesaj maskeleri
-- Açık konuşma başlığı için bağımsız isim/alt bilgi ve profil fotoğrafı maskeleri; eski özel tercihleri koruyan şema geçişi
-- Açık konuşmada bağımsız mesaj metni maskesi; alıntı, gönderen ve bağlantı yazılarının gizlenmesi
-- Medya içeren mesajlar, açıklamalar, dosya kartları ve açılan görüntüleyici için bağımsız opak maske
-- Yazma alanındaki taslak için bağımsız maske; yazma, düzenleme ve gönderme korunur
-- Genel arama ve konuşma içi aramada bağımsız sorgu/sonuç maskesi; yazma, temizleme ve tanınan sonuç seçimi korunur
-- Kişi/grup bilgi panelleri ve ilgili pencerelerde bağımsız opak maske; yalnızca tanınan kapat/geri kontrolleri kullanılabilir
-- Liste, başlık, mesaj, medya, yazma, arama ve bilgi panelleri için ayrı doğrulama; tanınmayan alanların gizlenmesi
-- Tanınmayan satırlar/liste ve yanıtsız sekmeler için açık uyarı ve günlük profili kapatarak kurtarma
+<p align="center"><strong>Teslim adayı 0.15.1</strong> · Chrome 116 ve üzeri · Türkçe / English</p>
 
-Google Meet desteği bir fizibilite prototipidir. Katılım kilidi ve durum denetimi, 2 Aralık 2026 tarihinde kullanıcının Türkçe Meet arayüzündeki canlı denemelerinde doğrulanmıştır; o denemelerde izleyiciye ulaşan ilk kare ayrıca ölçülmemişti. Zoom Web için 3 Aralık'ta alt çerçevedeki paylaşım ve katılım sinyalleri gözlenmiştir. Katılım düzeltmesi sonrası iki denemede 1/1 WhatsApp DOM onayı ve yaklaşık 4–5 ms ölçülmüş; önceki bir denemede kullanıcı perdeyi görmesine rağmen DOM onayı alınamamıştır. Teams Web'in 3 Aralık'taki ilk canlı denemesinde ana belgeden bir katılım ve iki paylaşım döngüsü gözlenmiştir. Beş kilit olayının tamamında 1/1 DOM onayı alınmış, katılımda yaklaşık 7 ms ölçülmüş ve iki paylaşım bitişinde kilit değişmemiştir. Onaylı mesaj görünümü 0.6.0'da eklendi; kullanıcı 4 Aralık'ta paylaşımda görünmesini ve bitişte boş perdeye dönmesini gözledi. Sonraki denemelerin sonuçları aşağıdaki kabul matrisinde yer alır. 0.7.x sonrası kullanıcı canlı kontrollerinde sorun bildirmedi. 0.8.2 sonrası kullanıcı başlık maskelerinin çalıştığını, 0.8.3 sonrası hata kaydının tekrarlanmadığını bildirdi. Kullanıcı 0.9.0 mesaj metni maskesinin canlı denemede düzgün çalıştığını bildirdi. Kullanıcı 0.10.0 medya maskesinin canlı denemede sorunsuz çalıştığını bildirdi. Kullanıcı 0.11.0 yazma alanı maskesinin de sorunsuz çalıştığını bildirdi. Kullanıcı 0.12.0 arama maskesinde de sorun gözlemlemediğini bildirdi. 0.13.0 bilgi paneli maskesini, 0.14.0 tüm günlük maskeleri birlikte açan Yoğun gizlilik profilini ekledi. Hareketsizlik kilidi ve isteğe bağlı yerel PIN aşağıda açıklanmıştır.
+[Kurulum](#kurulum) · [Sunum kilidi](#sunum-kilidi) · [Günlük profiller](#günlük-profiller) · [Onaylı mesaj](#onaylı-mesaj) · [Yama notları](#yama-notları)
 
-Canlı Google Meet test adımları için [`docs/meet-feasibility.md`](docs/meet-feasibility.md) dosyasını kullanın.
-Zoom Web kapsamı, izin gerekçesi ve canlı deneme adımları [`docs/zoom-feasibility.md`](docs/zoom-feasibility.md) dosyasındadır.
-Teams Web için aynı bilgiler [`docs/teams-feasibility.md`](docs/teams-feasibility.md) dosyasındadır.
-Onaylı metin kullanımı, saklama ve yeni izin gerekçesi, sınırlar ve canlı test adımları [`docs/approved-message.md`](docs/approved-message.md) dosyasındadır.
+## Sunum kilidi
 
-Mesaj maskesi kapsamı ve deneme adımları [`docs/message-privacy.md`](docs/message-privacy.md) dosyasındadır.
+![Solda izleyicinin gördüğü yeşil perde, sağda sunum kilidini doğrulayan uzantı menüsü](docs/store-assets/tr/01-presentation-lock.png)
 
-Medya maskesinin kapsamı ve canlı denemesi [`docs/media-privacy.md`](docs/media-privacy.md) dosyasındadır.
+1. Ekran paylaşımını açmadan önce Perde menüsünden **Sunumu kilitle** düğmesine basın. Aynı Chrome profilindeki WhatsApp Web sekmeleri örtülür. Windows ve Linux’ta `Alt+Shift+L`, macOS’ta `Command+Shift+L` aynı işi yapar.
+2. **Durum özeti** bölümünü kontrol edin. Örneğin `2/2`, sorgulanan iki sekmenin de perdeyi uyguladığını bildirdiğini gösterir. Yanıt vermeyen bir sekme varsa paylaşmadan önce o sekmeyi kontrol edin.
+3. Paylaşımı başlatın. Paylaşım sona erdiğinde perde yerinde kalır. Sohbetlerinize dönmek için menüden **Kilidi aç** işlemini onaylayın. Kısayola tekrar basmak kilidi korur.
 
-Yazma alanı maskesi, sınırları ve canlı denemesi [`docs/composer-privacy.md`](docs/composer-privacy.md) dosyasındadır.
+**Otomatik kilit.** Toplantılar sekmesinde Google Meet, Zoom Web ve Microsoft Teams Web’i ayrı ayrı etkinleştirebilirsiniz. Her hizmet kendi site iznini ister. **Toplantıya katılırken de kilitle** seçeneği, WhatsApp’ı paylaşım seçicisini açmadan önce örter. WhatsApp henüz kilitlenmediyse sohbet, paylaşan kişinin yerel önizlemesinde kısa süre görünebilir. [İzleyici ve önizleme denemeleri](docs/kabul-matrisi.md)
 
-Arama maskesinin kapsamı ve canlı denemesi [`docs/search-privacy.md`](docs/search-privacy.md) dosyasındadır.
+## Günlük profiller
 
-Bilgi paneli maskesinin kapsamı ve canlı denemesi [`docs/panel-privacy.md`](docs/panel-privacy.md) dosyasındadır.
+![Ortak alan profilinin önizlemesi. Listede adlar ve fotoğraflar maskeli, açık sohbette düz yazı okunabiliyor.](docs/store-assets/tr/02-privacy-profiles.png)
 
-Günlük profil kapsamı, DOM uyumluluğu, kurtarma ve canlı test adımları [`docs/daily-privacy.md`](docs/daily-privacy.md) dosyasındadır.
+| Profil | Ekranda ne değişir? |
+| --- | --- |
+| **Kapalı** | Günlük maskeler kapanır. Sunum kilidi ayrıca kullanılabilir. |
+| **Ortak alan** | Sohbet listesindeki adlar, fotoğraflar ve son mesaj önizlemeleri örtülür. Açık sohbetin başlığındaki kişisel bilgiler ve medya kartları gizlenir. Mesaj metinleri okunabilir. |
+| **Yoğun gizlilik** | Mesaj metinleri, yazma taslağı, arama ve bilgi panelleri dâhil on günlük maskenin tümü uygulanır. |
+| **Özel** | Listeden açık konuşmaya kadar gizlemek istediğiniz alanları tek tek seçersiniz. |
 
-0.7.1'deki altı P1 düzeltmesi, regresyon testleri ve canlı tekrar adımları [`docs/p1-fixes.md`](docs/p1-fixes.md) dosyasındadır.
+**Geçici göster** ile desteklenen bir öğeyi basılı tuttuğunuz sürece, en fazla sekiz saniye görebilirsiniz. İsteğe bağlı fareyle üzerine gelme önizlemesi üç saniye sürer. Sunum kilidi her iki gösterimi de kapatır. İsterseniz 1, 5 veya 15 dakikalık hareketsizlik kilidi seçebilir ve perdeyi açmak için yerel bir PIN belirleyebilirsiniz.
 
-0.7.2'deki üç P2 düzeltmesi ve canlı tekrar adımları [`docs/p2-fixes.md`](docs/p2-fixes.md) dosyasındadır.
+## Onaylı mesaj
 
-0.15.0 tesliminde 14 test kabul edildi, 2 test kısmi kaldı ve 1 test atlandı. Test edilen paylaşım akışları ve kapsam sınırları [T01–T17 kabul matrisinde](docs/kabul-matrisi.md) yer alır.
+![Yeşil perde üzerinde kullanıcının onayladığı tek bir atölye duyurusu](docs/store-assets/tr/03-approved-message.png)
 
-## Gereksinimler
+Sunumda tek bir mesaj göstermek için paylaşımı başlatmadan önce **Sunum** sekmesini açın. Hedef WhatsApp sekmesini seçin, metni girin veya seçili metni alın. **Önizle** ile içeriği kontrol edip **Onayla ve göster** düğmesine basın. Metin o sekmede en fazla beş dakika görünür. Diğer WhatsApp sekmelerinde boş perde kalır. Hedef sekme yenilendiğinde veya algılanan paylaşım bittiğinde metin kaldırılır. [Onaylı mesajın çalışma biçimi](docs/approved-message.md)
 
-- Node.js 20 veya daha yeni
-- npm
-- Google Chrome 116 veya daha yeni
+<details>
+<summary>İngilizce mağaza görsellerini görüntüle</summary>
+
+![Presentation lock and tab verification](docs/store-assets/en/01-presentation-lock.png)
+
+![Everyday privacy profile preview](docs/store-assets/en/02-privacy-profiles.png)
+
+![Approved message on the presentation curtain](docs/store-assets/en/03-approved-message.png)
+
+</details>
 
 ## Kurulum
 
+**Hazır ZIP ile.** `perde-0.15.1.zip` dosyasını boş bir klasöre çıkarın. Chrome’da `chrome://extensions` sayfasını açıp **Geliştirici modu** seçeneğini etkinleştirin. **Paketlenmemiş öğe yükle** düğmesiyle içinde `manifest.json` bulunan klasörü seçin. İlk kurulumda profilleri örnek sohbet üzerinde deneyebilirsiniz. ZIP’ten kurulum için Node.js gerekmez.
+
+**Kaynak koddan.** Aşağıdaki geliştirme komutlarıyla derleme yaptıktan sonra Chrome’da `dist/` klasörünü seçin. Uzantıyı güncellediğinizde **Yeniden yükle** düğmesine basın ve açık WhatsApp Web ile toplantı sekmelerini yenileyin. Kilit kısayolu atanmadıysa `chrome://extensions/shortcuts` sayfasından seçebilirsiniz.
+
+## Gizlilik ve kapsam
+
+Perde, WhatsApp Web sayfasının görünümünü değiştirir. Masaüstü bildirimleri ve sekme başlığındaki okunmamış mesaj sayısı görünmeye, bildirim sesleri duyulmaya devam edebilir. İlk kurulumda WhatsApp’ın masaüstü bildirimlerini Chrome’dan kapatmak için bir rehber bulunur.
+
+Maskeleme tarayıcıda yapılır. Tercihler Chrome profilinde yerel olarak saklanır. Önizleme beş dakika geçerlidir. Onaydan sonra ayrı bir beş dakikalık gösterim süresi başlar. Metin geçici oturum belleğinde tutulur. **Numarayla sohbet aç** işleminde onayladığınız numara, açılan `wa.me` bağlantısıyla WhatsApp’a iletilir. [Gizlilik politikası (TR/EN)](docs/privacy-policy.md) · [İzin gerekçeleri](docs/store-permissions.md)
+
+## Kaynaktan geliştirme
+
+Derleme için depo kökünde Node.js 20 veya üzeri ve npm ile çalışın. Tarayıcı testleri için Node.js 22 veya üzeri ve yüklü Chrome gerekir. Komutlar Windows PowerShell içindir.
+
 ```powershell
-npm install
-npm run build
+npm.cmd ci
+npm.cmd run build
 ```
 
-Ardindan Chrome'da:
+`public/` manifesti ve arayüz dosyalarını, `src/` uzantının TypeScript kodunu, `tests/` birim ve tarayıcı testlerini içerir. Derleme, Chrome’a yüklenebilen dosyaları `dist/` altında toplar.
 
-1. `chrome://extensions` sayfasini acin.
-2. **Gelistirici modu** secenegini etkinlestirin.
-3. **Paketlenmemis oge yukle** secenegini secin.
-4. Bu depodaki `dist` klasorunu gosterin.
-
-Varsayilan kilitleme kisayolu Windows/Linux icin `Alt+Shift+L`, macOS icin `Command+Shift+L` olarak onerilir. Chrome cakisma nedeniyle kisayolu atamazsa `chrome://extensions/shortcuts` sayfasindan secilebilir.
-
-## Geçici gösterim ve hareketsizlik kilidi
-
-Günlük maskeler açıkken WhatsApp sayfasındaki **Geçici göster** düğmesinden bir öğe seçilebilir. **Basılı tut** düğmesini fareyle veya klavyede Boşluk ya da Enter ile basılı tutunca yerel önizleme görünür. Bırakınca, odak kaybolunca, öğe değişince veya en geç 8 saniye sonra kapanır. Desteklenmeyen medya için önizleme boş kalabilir. Sunum kilidinde geçici gösterim kapalıdır.
-
-**Gizlilik → Geçici gösterim, otomatik kilit ve PIN** bölümünden üzerine gelince gösterim isteğe bağlı açılabilir. Bu önizleme en fazla 3 saniye sürer. Aynı bölümde 1, 5 veya 15 dakikalık hareketsizlik kilidi seçilebilir. Chrome bunun için isteğe bağlı `idle` izni ister. Bilgisayar etkinleştiğinde WhatsApp kilidi kendiliğinden açılmaz.
-
-**PIN ile perdeyi aç** seçeneği varsayılan olarak kapalıdır. Açmak için 6–12 rakamlı bir PIN belirleyip kurtarma kodunu kaydedin. Bundan sonra manuel, toplantı veya hareketsizlik kilidini açarken PIN istenir. Hatalı denemelerde bekleme süresi artar. PIN’i mevcut PIN ile kaldırabilir veya **PIN’imi unuttum** bölümünden kurtarma koduyla sıfırlayabilirsiniz. Her iki işlem de yalnızca yerel PIN ayarını kaldırır. Perdeyi açmak için ayrıca onay vermeniz gerekir.
+```powershell
+npm.cmd run check
+npm.cmd test
+node --test --test-concurrency=2 tests/*.browser.mjs
+```
 
 ## Teslim ZIP’i
 
-Windows’ta PowerShell 7 ile depo kökünden çalıştırın:
+Windows’ta PowerShell 7 ile depo kökünden çalıştırın. Betik, etiketteki kaynağı ve kilit dosyasındaki bağımlılıkları kullanarak `releases/perde-0.15.1.zip` üretir.
 
 ```powershell
 pwsh -File scripts/package-release.ps1 v0.15.1
+Get-FileHash -Algorithm SHA256 -LiteralPath releases/perde-0.15.1.zip
 ```
 
-Komut etiketteki kaynağı geçici bir klasörde açar, kilit dosyasındaki bağımlılıklarla derler ve `releases/perde-0.15.1.zip` dosyasını üretir. ZIP’in kökünde `manifest.json` bulunur. Chrome’da denemek için ZIP’i boş bir klasöre çıkarın ve **Paketlenmemiş öğe yükle** ile bu klasörü seçin.
+`v0.15.1` etiketi için paket kaynağı `4994e8e` commitidir. İki bağımsız derlemenin SHA-256 değeri `d4abb39a8208417fe77a8968e68e055a44e4fa296fea96d9dc4e34038245b0b5` olarak doğrulandı.
 
-**0.15.0 paket doğrulaması.** `054bf45` kaynağından iki derleme aynı ZIP dosyasını üretti (SHA-256 `cd79367704a4bb9e045c708c3da79e82ba9bd4730b99ec5e5d5004d648eb1320`). Arşivden çıkarılan uzantı temiz Chrome 159.0.8154.113 profilinde ilk kurulum ekranını açtı. Yerel sentetik WhatsApp Web sayfasında menünün kilit düğmesi yeşil perdeyi gösterdi, test sohbetini gizledi ve sayfa etkileşimini engelledi.
+**0.15.1 doğrulaması.** Tip denetimi, 204 birim testi ve 17 tarayıcı test dosyası geçti. ZIP’ten çıkarılan uzantı temiz Chrome profilinde ilk kurulumu açtı ve dört simge boyutu yüklendi. Menüden kilitlemede örnek sohbet örtüldü ve Durum özeti 1/1 sekme onayı gösterdi. [Bakım notu ve paket kontrol kaydı](docs/bakim-notu.md)
 
-## Chrome Web Store belgeleri
+**Canlı kabul testleri.** 0.15.0 kabul matrisinde 14 test kabul edildi, 2 test kısmi kaldı ve 1 test atlandı. İşletim sistemi izin istemediği için T05 kısmi kaldı. WA Web Plus kurulu olmadığı için T10 atlandı ve T16 yalnız Perde ile denendi. 0.15.1 adayında canlı toplantı denemeleri tekrarlanmadı. [T01–T17 kabul matrisi](docs/kabul-matrisi.md)
 
-- [Gizlilik politikası (Türkçe ve İngilizce)](docs/privacy-policy.md)
-- [Mağaza paneli için izin gerekçeleri](docs/store-permissions.md)
-- [Türkçe ve İngilizce mağaza başlığı ve açıklamaları](docs/store-listing.md)
-- [Bakım notu ve son paket kontrolü](docs/bakim-notu.md)
+## Yama notları
 
-## Komutlar
+Sürümler yeniden eskiye sıralanmıştır. Git’te teslim etiketi bulunan sürümler `v0.15.1` ve `v0.15.0`’dır. Önceki ara sürümler manifest geçmişi ve özellik belgelerinde kayıtlıdır.
 
-```powershell
-npm run check
-npm run build
-npm test
-```
+### Teslim, menü ve kurulum
 
-## Klasorler
+| Sürüm | Değişiklikler |
+| --- | --- |
+| **0.15.1** | Yeşil zeminli stor perde simgesi 16, 32, 48 ve 128 piksel olarak pakete eklendi. Menü ve kurulum ekranında aynı simge kullanılmaya başlandı. İki dilde mağaza açıklamaları, gizlilik politikası, izin gerekçeleri ve altı ekran görüntüsü hazırlandı. Etiketten ZIP üretimi, temiz profil kurulumu ve bakım adımları belgelendi. |
+| **0.15.0** | Menü 520 × 600 piksel boyutunda **Gizlilik**, **Sunum**, **Toplantılar** ve **Durum özeti** sekmelerine ayrıldı. İlk kuruluma etkileşimli profil önizlemesi ve masaüstü bildirim rehberi eklendi. Arayüz Türkçe ve İngilizce oldu. İzinleri ayrı geri alma ve kilitle PIN’i koruyarak tercihleri sıfırlama eklendi. |
+| **0.15.0 kapsamındaki diğer yenilikler** | Günlük maskelere basılı tutarak veya isteğe bağlı olarak fareyle geçici gösterim, hareketsizlik kilidi, yerel PIN ve kurtarma kodu eklendi. Ortak alan profilinde düz yazının üzerine gelince medya maskesinin yanıp sönmesi giderildi. Numarayla sohbet açma için doğrulama ve açık onay eklendi. Paylaşım kaynağı ve eşzamanlı toplantıların bitişi izlenmeye başlandı. T01–T17 kabul matrisi kapatıldı. |
 
-- `src/background`: Merkezi kilit durumu ve sekme koordinasyonu
-- `src/content`: WhatsApp Web'e enjekte edilen guvenli perde
-- `src/popup`: Eklenti popup davranisi
-- `src/shared`: Saf durum gecisleri
-- `public`: Manifest, popup HTML/CSS ve erken yuklenen perde CSS'i
-- `tests`: Node yerlesik test kosucusuyla calisan birim testleri
+### Günlük gizlilik ve WhatsApp Web uyumluluğu
 
-## Guvenlik siniri
+| Sürüm | Değişiklikler |
+| --- | --- |
+| **0.14.2** | Açık sohbet yokken WhatsApp’ın yeni karşılama ekranı tanındı. Mesaj, medya ve taslak maskelerinin boş ekranda sayfayı doğrulama perdesi altında bırakması düzeltildi. |
+| **0.14.1** | Günlük korumanın hangi aşamada doğrulanamadığını ayıran tanı bilgileri eklendi. Sekmeden yanıt alınamaması, sürüm uyuşmazlığı ve zaman aşımı ayrı raporlandı. |
+| **0.14.0** | **Yoğun gizlilik** profili on maskeyi birlikte uygulamaya başladı. Profiller arasında geçişte kullanıcının Özel seçimleri korundu. |
+| **0.13.0** | Kişi ve grup bilgi panelleri ile ilgili açılır pencereler için maske eklendi. Tanınan geri ve kapatma kontrolleri kullanılabilir kaldı. |
+| **0.12.0** | Genel aramada ve konuşma içi aramada sorgu ve sonuçları gizleme eklendi. Arama alanına yazma ve temizleme işlemleri korundu. |
+| **0.11.0** | Açık sohbette yazılan taslak ve yazma alanındaki önizlemeler için ayrı maske eklendi. Mesajı düzenleme ve gönderme çalışmaya devam etti. |
+| **0.10.0** | Medya, dosya kartları ve açılan medya görüntüleyicisi için bağımsız maske eklendi. Ortak alan profiline medya koruması dâhil edildi. |
+| **0.9.0** | Açık konuşmadaki mesaj metinleri, alıntılar, gönderen bilgileri ve bağlantı yazıları için maske eklendi. |
+| **0.8.3** | Uzantı yeniden yüklendikten sonra eski WhatsApp belgesi kapanırken oluşan `Extension context invalidated` hatası ele alındı. |
+| **0.8.2** | Başlıktaki tanınmayan ek öğeler ayrı ayrı gizlenmeye başladı. Tanınan düğmeler ve seçili isim/fotoğraf maskeleri kullanılabilir kaldı. |
+| **0.8.1** | İç içe geçmiş ve farklı işaretler kullanan sohbet başlıklarının tanınması iyileştirildi. Uyarılar, doğrulanamayan başlık alanını belirtecek biçimde ayrıntılandırıldı. |
+| **0.8.0** | Açık konuşmanın başlığında isim/alt bilgi ile profil fotoğrafını birbirinden bağımsız gizleme eklendi. Liste ve başlık için ayrı doğrulama sonuçları gösterildi. |
+| **0.7.2** | Bozuk kilit kaydı güvenli biçimde kilitli duruma alınmaya başladı. Meet bağlantısı güncel belgeden doğrulandı. İlgisiz bir sekmenin kapanması veya yenilenmesi nedeniyle sunum taslağının silinmesi önlendi. |
+| **0.7.1** | Açılır pencerelerin, tam ekran içeriğin ve geri/ileri geçişlerinin perdeyi aşmasına karşı düzeltmeler yapıldı. Tanınmayan liste öğeleri kapalı tutuldu. Mesaj temizliği, toplantı kaydı hataları ve yavaş sekme sorgularının yeni kilidi geciktirmesi veya engellemesi giderildi. |
+| **0.7.0** | Günlük gizlilik profilleri ve sohbet listesinde kişi/grup adı, profil fotoğrafı ve son mesaj önizlemesini maskeleme eklendi. |
 
-Tam sunum kilidi yalnızca WhatsApp Web sayfasını kapatır. Günlük profiller sohbet listesinin, konuşma başlığının ve seçildiğinde açık konuşmadaki mesaj metinlerini, medyayı, yazma ve arama alanlarını maskeler. Medya içeren mesajın açıklaması ve dosya adı da gizlenir. Kişi/grup bilgi panelleri ve tanınan ilgili pencereler ayrı bilgi paneli seçeneğiyle kapanır. Tanınmayan WhatsApp yüzeyleri için tam kapsam garantisi verilmez. İşletim sistemi bildirimlerini, sesi, başka Chrome profillerini, yerel WhatsApp uygulamasını veya Chrome araç çubuğunu gizlemez. Google Meet denemelerinde izleyici yeşil perdeyi gördü. Paylaşanın yerel önizlemesinde WhatsApp içeriğinin kısa süre göründüğü denemeler de oldu. Güvenli kullanım için paylaşım öncesinde manuel kilit uygulanıp WhatsApp sekmelerindeki perde doğrulanmalıdır.
+### Sunum kilidi ve toplantı entegrasyonları
 
-`0.15.0` güncellemesinden sonra uzantıyı yeniden yükleyip WhatsApp, Meet, Zoom Web ve Teams Web sekmelerini yenileyin. Toplantı ölçümleri **Yardım ve tanı → Toplantı test ölçümleri** bölümündedir; platform başına son 30 olayı oturum belleğinde tutar. DOM yanıt süresini gösterir, izleyiciye giden kareyi ölçmez.
+| Sürüm | Değişiklikler |
+| --- | --- |
+| **0.6.0** | Seçilen metni önizleyip tek bir WhatsApp sekmesinde onayla gösterme eklendi. Beş dakikalık süre sonunda, hedef belge yenilendiğinde veya algılanan paylaşım bittiğinde boş perdeye dönüş sağlandı. |
+| **0.5.0** | Microsoft Teams Web için ayrı site izni, paylaşım algılama, toplantıya katılırken kilitleme ve ölçüm raporu eklendi. Türkçe **Ayrıl** kontrolüyle katılım denendi. |
+| **0.4.1** | Zoom’un Türkçe **Bitiş** düğmesi tanındı. Toplantıya girildiği hâlde katılım kilidinin uygulanmadığı durum düzeltildi. |
+| **0.4.0** | Zoom Web entegrasyonu eklendi. Web istemcisinin iç çerçevesindeki paylaşım olayları, isteğe bağlı katılım kilidi ve Zoom’a özel ölçümler desteklendi. |
+| **0.3.1** | Meet’in Türkçe **Görüşmeden çık** kontrolü tanındı. **Durumu denetle** düğmesine işlem durumu, tamamlanma zamanı ve yanıtsız denetimler için süre sınırı eklendi. |
+| **0.3.0** | Google Meet’e **Toplantıya katılırken de kilitle** seçeneği eklendi. Paylaşım seçicisi açılmadan önce WhatsApp sekmelerinin örtülmesi sağlandı. |
+| **0.2.1** | Meet paylaşım isteğinde kilitleme adımları kısaltıldı ve sekmelere paralel bildirim eklendi. İzin kontrolü, kilit kaydı ve sekmenin perdeyi uygulama süreleri oturumluk ölçümlerde ayrıştırıldı. |
+| **0.2.0** | İsteğe bağlı Google Meet izni ve web üzerinden ekran paylaşımı algılama eklendi. Paylaşım girişiminde WhatsApp sekmeleri kilitlendi, iptal ve bitişte kilit korundu. |
+| **0.1.0** | İlk Manifest V3 uzantısı hazırlandı. Menü ve klavye kısayoluyla aynı profildeki WhatsApp Web sekmelerini opak perdeyle kilitleme, sekme onaylarını toplama ve kullanıcı onayıyla kilidi açma eklendi. |
 
-`0.15.0`, menüyü **Gizlilik / Sunum / Toplantılar** sekmelerine ayırır. Kilit ve önemli uyarılar üstte, yardım bağlantısı altta kalır; yalnızca içerik bölümü kayar. Hazır profiller kısa özetle gösterilir, maske ayrıntıları ve platform ayarları gerektiğinde açılır. Ayrıntılı raporlar Yardım ve tanıdadır. Taslak/önizleme sekme geçişlerinde korunur. 185 otomatik test ve 407 sentetik Chrome kontrolü geçti. Kullanım ve canlı kabul adımları [sekmeli menü](docs/popup-menu.md) belgesindedir.
+## Proje belgeleri
 
-`0.14.2`, sohbet açık değilken yeni Windows indirme ekranının tanınmaması nedeniyle kalan doğrulama perdesini düzeltir. Ortak karşılama kontrolü ayrı küçük bir modüldedir; başlık, mesaj, medya ve yazma alanları açık konuşma yok olarak raporlanırken liste maskeleri sürer. Sohbet açma/kapatma, kayıtlı profille yenileme, bilinmeyen ekranın kapalı kalması ve tam kilit önceliği sınandı. 185 otomatik test ve 367 sentetik Chrome kontrolü geçti. Görsellerdeki sabit uygulama yazıları temel alındı; kullanıcı sonraki gerçek WhatsApp denemesinde sorunun çözüldüğünü doğruladı.
-
-`0.14.1`, günlük koruma sorunlarını ayırmak için tanı raporlaması ekler. Bağlantı, zaman aşımı, sürüm/revizyon farkı, tutarsız rapor ve denetimin kesildiği alan menüde ayrı gösterilir. Yalnızca sabit neden kodları ve sekme sayıları aktarılır; hata metni, yığın izi veya sohbet içeriği saklanmaz. 185 otomatik test ve 318 sentetik Chrome kontrolü geçti. Bu tanı sürümünde canlı hatanın tetikleyicisi henüz kesinleşmemişti; sonraki sohbet kapalı ekran bulgusu 0.14.2 bölümündedir.
-
-`0.14.0`, **Yoğun gizlilik — tüm günlük maskeler** profilini etkinleştirir. On maske birlikte uygulanır; profil seçerek geçiş yapmak kaydedilmiş Özel tercihlerini korur. Yoğun profilde bir kutuyu değiştirmek ekrandaki seçimlerle Özel’e geçer. Mevcut maskeleme modülleri kullanılır; şema 7, izinler ve bağımlılıklar değişmez. 181 otomatik test ve 307 sentetik Chrome kontrolü geçti. Gerçek WhatsApp’ta birleşik profilin canlı denemesi gereklidir; günlük profil tam Sunum kilidinin yerini almaz.
-
-`0.13.0`, bağımsız **Kişi/grup bilgileri ve ilgili pencereler** seçeneğini ekler. Panel içeriği kapalı kalır; güvenle tanınan kapat/geri düğmeleri çalışır. Bilgi paneli, arama ve medya maskelerinin aynı yüzeyde çakışması önlenir. Mevcut tercihler şema 7’ye taşınır; yeni seçenek varsayılan kapalıdır. 178 otomatik test ve 281 sentetik Chrome kontrolü geçti. Yeni izin veya bağımlılık yoktur; bilgi panelinin canlı kabulü bekliyor.
-
-`0.12.0`, bağımsız **Arama metni ve sonuçları** seçeneğini ekler. Genel arama kutusu, arama sırasındaki sonuçlar ve konuşma içi arama paneli maskelenir. Ortak alan bu seçeneği açmaz; eski tercihler korunur. 175 otomatik test ve 244 sentetik Chrome kontrolü geçti. Yeni izin veya bağımlılık yoktur; kullanıcı sonraki canlı denemesinde sorun gözlemlemediğini bildirdi.
-
-`0.11.0`, bağımsız **Yazma alanındaki taslak** seçeneğini ekler. Taslak ve bu alandaki alıntı/bağlantı önizlemesi gizlenir; gerçek düzenleyici ve gönderme işlevi korunur. Ortak alan yazma maskesini açmaz; eski özel tercihler korunur. 171 otomatik test ve 202 sentetik Chrome kontrolü geçti. Yeni izin veya bağımlılık eklenmedi; kullanıcı yazma alanı maskesinin sorunsuz çalıştığını bildirdi.
-
-`0.9.0`, Özel profilde bağımsız mesaj metni maskesi ekler; Ortak alan mesajları açık bırakır. Eski tercihler şema 3'e taşınırken yeni maske kapalı başlar. Mesaj kodu ve stilleri ayrı küçük dosyalardadır; yeni mesajlar liste/başlığı yeniden taratmaz. 165 otomatik test ve 126 sentetik Chrome kontrolü geçti. Yeni izin eklenmedi; kullanıcı sonraki canlı denemesinde mesaj metinlerinin düzgün çalıştığını bildirdi.
-
-`0.8.0`, konuşma başlığı için iki bağımsız maske ve liste/başlık doğrulama sayıları ekler. Eski özel tercihler korunur; Ortak alan beş maskeyi açar. Başlık tanınamazsa gizlenir. Yeni izin yoktur. 155 otomatik test ve 67 sentetik Chrome kontrolü geçti; başlığın canlı kabulü bekliyor. Testler: `node tests/header.browser.mjs`, `node tests/daily.browser.mjs` ve `node tests/p1.browser.mjs`.
-
-`0.7.2`, bozuk kilit kaydını açık varsayıma dönmek yerine kilitli duruma onarır. Meet köprüsü güncel paylaşım gözlemcisinden yanıt alarak ve belge kimliği üzerinden denetlenir; eski sekme kaydı hazır sayılmaz. İlgisiz sekmelerin yenilenmesi/kapanması metin taslağını ve önizlemeyi korur; hedef veya etkin paylaşım kaynağı değişince gerekli temizleme devam eder. 21 yeni regresyon testiyle toplam 149 otomatik test ve mevcut 40 sentetik Chrome kontrolü geçti. Yeni izin eklenmedi; kullanıcı sonraki canlı kontrollerinde sorun bildirmedi.
-
-`0.7.1`, yerel incelemede bulunan altı P1 sorununu giderir: tarayıcının üst katmanındaki içerikler tam perde sırasında gizlenir; geçmişten dönüşte yeniden doğrulama beklenir; tanımlayıcısını kaybeden veya tamamen yeni tanınmayan liste alanları kapalı kalır. Manuel/kısayol kilidi mesaj temizliği hatalarından, katılım kilidi yardımcı kayıt hatalarından ayrılmıştır. Hedef, durum ve seçim sorgularının sekme yanıtını bekleyen kısmı kilit kuyruğu dışındadır; eski yanıtlar yeni işlemi geçersiz kılamaz. 128 otomatik test ve toplam 40 sentetik Chrome kontrolü geçti. Gerçek WhatsApp üzerinde bu sürümün canlı kabulü bekliyor; ilk yayın karesi için ek garanti verilmez.
-
-`0.7.0`, **Günlük gizlilik** panelini ekler. Varsayılan Kapalı'dır. Ortak alan üç sohbet listesi maskesini açar; Özel bunları ayrı ayrı yönetir. Yoğun gizlilik henüz pasiftir. Profil tercihleri sunum kilidinden bağımsız saklanır; kilit açılınca günlük profil devam eder. Yeni izin yoktur. 123 otomatik test ve 22 sentetik Chrome kontrolü geçti; kullanıcı sonraki canlı kontrollerinde sorun bildirmedi. Tarayıcı kontrolü için Node.js 22+ ile `node tests/daily.browser.mjs` çalıştırılabilir.
-
-`0.6.0`, **Onaylı mesaj** panelini ekler. Toplantıya katıldıktan sonra, paylaşımı başlatmadan önce hedef WhatsApp sekmesini seçin; seçili metni alın veya elle yapıştırın, **Önizle → Onayla ve göster** adımlarını tamamlayın. Metin yalnızca hedef belgede görünür, en geç 5 dakikada temizlenir. İlk paylaşım girişimi metni korur; yeni girişim veya algılanmış bitiş boş perdeye döner. Metin kalıcı depolamaya ve loglara yazılmaz. Yeni `alarms` izni süre sonunda temizleme içindir. Toplantı ayarları ve ölçümleri açılabilir bölümde bulunur. 114 otomatik test ve sentetik Chrome arayüz denemesi geçti. Kullanıcı 4 Aralık'ta metnin paylaşımda görünmesini ve bitişte boş perdeye dönüşünü gözledi; diğer kabul maddeleri bekliyor.
-
-`0.5.0`, Teams Web prototipini ve kullanıcının bildirdiği **Ayrıl** düğmesini ekler. Derleme ve 97 otomatik test geçmiştir. İlk canlı denemede katılım ve iki paylaşım döngüsü DOM onayıyla gözlenmiştir; izleyici görüntüsü ve ilk kare koruması henüz doğrulanmamıştır. Teams anahtarı açıldığında yalnızca `teams.microsoft.com`, `teams.live.com` ve `teams.cloud.microsoft` için izin istenir. İlk izin sonrasında Teams sekmesini yenileyin. Katılım alt seçeneği aynı görüşmede bir kez kilitler; paylaşım isteği yeniden kilitler, ayrılma ve bitiş perdeyi açmaz. Teams masaüstü uygulaması kapsam dışındadır.
-
-`0.4.1`, Zoom'un Türkçe arayüzünde kullanıcı tarafından bildirilen **Bitiş** düğmesini katılım algılayıcısına ekler. Bu metnin düğme açıklaması veya görünür metin olarak kullanılması test edilmiştir. 73 otomatik test geçmiştir. Kullanıcı düzeltme sonrası toplantıya girişte kilitlenmeyi tekrarlı olarak gözlemlemiştir; başarılı ve onaysız denemeler fizibilite notlarında ayrı tutulur.
-
-**Zoom Web** varsayılan kapalıdır. Açıldığında yalnızca `zoom.us` ve alt alanları için isteğe bağlı izin istenir; Meet izni ve ayarları değişmez. İlk izin verildikten sonra önceden açık Zoom Web sekmesini yenileyin. Katılım alt seçeneği tanınan görüşmede bir kez kilitler; manuel açmadan sonra aynı katılım yeniden kilitlemez. Paylaşım isteği tekrar kilitler; iptal ve bitiş perdeyi açmaz. Bu otomasyon Zoom masaüstü uygulamasını kapsamaz.
-
-**Toplantıya katılırken de kilitle** yalnızca Google Meet otomatik koruması açıkken etkinleştirilebilir. Ana seçenek kapatılırsa alt tercih saklanır ve mevcut perde korunur. Katılım, TR/EN arayüzde görünür görüşmeden ayrılma ve görüşme araçları üzerinden algılanır; ana sayfa ve kamera hazırlığı katılım sayılmaz. Bilinmeyen arayüzlerde **Durumu denetle** katılımın doğrulanamadığını bildirir. Katılım kilidi her katılımda bir kez uygulanır; manuel açmadan sonra aynı katılımın arayüz değişiklikleri tekrar kilitlemez. Paylaşım isteği yine kilitler.
-
-Katılım seçeneği görüşme sırasında açılırsa tanınan mevcut katılım için de bir kez kilit uygulanır. Sayfa yenileme veya toplantıdan çıkıp yeniden katılma yeni bir katılım sayılır. Kullanıcının paylaştığı beş canlı katılım kaydının tamamında 1/1 WhatsApp sekmesi DOM onayı vermiş, sinyalden son DOM uygulamasına kadar yaklaşık 3–4 ms ölçülmüştür. Ayrıntılı sonuçlar ve test kapsamı fizibilite yönergesindedir.
-
-`0.3.1`, kullanıcının canlı arayüzde bildirdiği **Görüşmeden çık** metnini de tanır. **Durumu denetle** ilerlemeyi ve tamamlanma saatini gösterir; katılım gözlemcisinin yanıt vermemesi, kontrollerin tanınmaması, kilidin beklenmesi ve doğrulanamaması ayrı bildirilir. Denetim kilit yanıtını sınırlı süre bekler, ardından güncel koruma durumunu okur. Kullanıcı, katılım kilidini, manuel açmadan sonra tekrar kilitlenmemeyi, yeniden katılımda kilitlenmeyi, erken kilitli paylaşım önizlemesini ve denetleme düğmesini sorunsuz denediğini doğrulamıştır.
-
-
-`0.8.1`, başlık tanımında eksik test işareti, iç içe yerleşim ve ismi saran kişi bilgisi düğmesi için uyumluluk ekler. Belirsiz başlık gizli kalır; menü artık hangi alanın tanınamadığını belirtir. Kullanıcının 9 Aralık bildirimi sonrası hazırlandı; gerçek arayüzde yeniden deneme gereklidir. 156 otomatik test ve 78 sentetik Chrome kontrolüyle doğrulandı.
-
-`0.8.2`, başlıktaki ek bir öğenin tanınamaması nedeniyle tüm başlığın gizlenmesini düzeltir. Seçili isim/fotoğraf maskeleri ve tanınan düğmeler çalışır; yalnızca bilinmeyen ek öğeler gizli kalır. Menü bu sonucu tam doğrulamadan ayrı gösterir. 158 otomatik test ve 85 sentetik Chrome kontrolü geçti. Kullanıcı sonraki canlı denemesinde başlık maskelerinin çalıştığını bildirdi.
-
-`0.8.3`, uzantı yeniden yüklendiğinde eski WhatsApp belgesinin kapanışında görülen `Extension context invalidated` hatasını ele alır. `sendMessage` çağrısı Promise döndürmeden hata fırlatabilir; WhatsApp içerik betiğinin kapanış bildirimi ve ilk yükleme/geçmişten dönüş sorgusu artık hem senkron hataları hem Promise reddini mevcut hata akışına taşır. Kapanışta onaylı metin yerel olarak temizlenir ve perde uygulanır; bildirim başarısız olsa da bu adımlar tamamlanır. 162 otomatik test ve 20 P1 Chrome kontrolü geçti. Chrome kontrolü geçersiz bağlantıyı taklit eder; gerçek uzantı yeniden yükleme denemesi ayrıca yapılmalıdır.
-
-Uzantıyı güncelledikten sonra önce Chrome uzantılar sayfasından Perde'yi yeniden yükleyin, ardından tüm açık WhatsApp Web sekmelerini yenileyin. Sonra Perde'nin Hatalar ekranındaki eski kayıtları temizleyin. Önceden yüklenmiş betik yeni hata yakalama kodunu içermez; ilk yenilemede eski bir kayıt daha oluşabilir. Yeni sayfayla kapanış/yenileme denemesini tekrarlayın. Bu düzeltme eski belge bağlantısını yeniden kurmaz; sayfanın yenilenmesi hâlâ gereklidir.
-
-Teknik başvuru: [Chrome mesajlaşma API'si](https://developer.chrome.com/docs/extensions/develop/concepts/messaging) ve [uzantı güncellemesi sonrası eski içerik betiği bağlantısı](https://stackoverflow.com/questions/53939205/how-to-avoid-extension-context-invalidated-errors-when-messaging-after-an-exte).
+- [Türkçe ve İngilizce mağaza açıklamaları ve ekran görüntüleri](docs/store-listing.md)
+- [Google Meet](docs/meet-feasibility.md), [Zoom Web](docs/zoom-feasibility.md) ve [Teams Web](docs/teams-feasibility.md) entegrasyon notları
+- [Günlük gizlilik](docs/daily-privacy.md), [onaylı mesaj](docs/approved-message.md) ve [menü düzeni](docs/popup-menu.md)
