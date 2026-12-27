@@ -52,7 +52,17 @@ Sunumda tek bir mesaj göstermek için paylaşımı başlatmadan önce **Sunum**
 
 ## Kurulum
 
-**Hazır ZIP ile.** `perde-0.15.1.zip` dosyasını boş bir klasöre çıkarın. Chrome’da `chrome://extensions` sayfasını açıp **Geliştirici modu** seçeneğini etkinleştirin. **Paketlenmemiş öğe yükle** düğmesiyle içinde `manifest.json` bulunan klasörü seçin. İlk kurulumda profilleri örnek sohbet üzerinde deneyebilirsiniz. ZIP’ten kurulum için Node.js gerekmez.
+### GitHub Releases üzerinden kurulum
+
+Hazır paketi kurmak için Chrome 116 veya üzeri yeterlidir. Node.js kurmanız ya da projeyi derlemeniz gerekmez.
+
+1. [Perde’nin GitHub Releases sayfasını](https://github.com/YSTuran/Perde/releases) açın ve kurmak istediğiniz sürümü seçin.
+2. Sürümün **Assets** bölümünden Perde adını ve sürüm numarasını taşıyan ZIP’i indirin. Örneğin `v0.15.1` için kurulum dosyası **`perde-0.15.1.zip`** adını taşır. GitHub’ın aynı bölümde gösterdiği **Source code** arşivleri projenin kaynak kodunu içerir.
+3. ZIP’in tamamını bilgisayarınızda kalıcı olarak tutacağınız bir klasöre çıkarın. Klasörü açtığınızda `manifest.json` dosyasını görmelisiniz.
+4. Chrome’un adres çubuğuna `chrome://extensions` yazın. Sağ üstten **Geliştirici modu** seçeneğini açın ve **Paketlenmemiş öğe yükle** düğmesine tıklayın.
+5. `manifest.json` dosyasını içeren **klasörü** seçin. Uzantı listesinde **Perde** göründüğünde kurulum tamamlanmıştır. Açık WhatsApp Web sekmelerini yenileyin. Perde menüsünden **Sunumu kilitle** düğmesine basarak yeşil perdenin geldiğini kontrol edebilirsiniz.
+
+Chrome uzantıyı seçtiğiniz klasörden çalıştırır. Perde’yi kullandığınız sürece bu klasörü aynı konumda tutun.
 
 **Kaynak koddan.** Aşağıdaki geliştirme komutlarıyla derleme yaptıktan sonra Chrome’da `dist/` klasörünü seçin. Uzantıyı güncellediğinizde **Yeniden yükle** düğmesine basın ve açık WhatsApp Web ile toplantı sekmelerini yenileyin. Kilit kısayolu atanmadıysa `chrome://extensions/shortcuts` sayfasından seçebilirsiniz.
 
